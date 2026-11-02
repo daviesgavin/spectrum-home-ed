@@ -13,8 +13,14 @@
       "America/New_York": "United States", "America/Chicago": "United States", "America/Denver": "United States", "America/Los_Angeles": "United States", "America/Phoenix": "United States",
       "America/Toronto": "Canada", "America/Vancouver": "Canada", "Asia/Singapore": "Singapore", "Asia/Kolkata": "India", "Asia/Tokyo": "Japan", "Asia/Manila": "Philippines", "Africa/Johannesburg": "South Africa" };
     var country = COUNTRY[tz] || COUNTRY[region] || region || "Unknown";
+    // Only keep the page name from the hash: never sign-in tokens, codes or record ids
+    function safeHash() {
+      var h = (location.hash || "").split("?")[0];
+      if (/[=&]|token|code/i.test(h)) return "";
+      return h.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ":id");
+    }
     var w = window.innerWidth || 1024;
-    var body = { visitor_id: vid, path: (location.pathname + (location.hash.split("?")[0] || "")).slice(0, 200), referrer: (document.referrer || "").slice(0, 300),
+    var body = { visitor_id: vid, path: (location.pathname + safeHash()).slice(0, 200), referrer: (document.referrer || "").slice(0, 300),
       time_zone: tz.slice(0, 64), country: country, city: place || null, language: (navigator.language || "").slice(0, 20), device: w < 768 ? "mobile" : w < 1100 ? "tablet" : "desktop" };
     fetch(URL_, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: KEY, Prefer: "return=minimal" }, body: JSON.stringify(body) }).catch(function () {});
   } catch (e) { /* never break the page */ }
