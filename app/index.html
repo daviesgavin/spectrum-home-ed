@@ -368,6 +368,7 @@ function mondayOf(dt){ const d = new Date(dt); const day = d.getDay(); const dif
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const IS_PRO = () => user?.user_metadata?.account_type === "pro";
 const KID = (pl) => IS_PRO() ? (pl ? "students" : "student") : (pl ? "children" : "child");
+const kidLimit = (acc) => acc.is_admin ? 999 : (acc.plan === "pro" || acc.comp) ? 15 : 3;
 const PRO_ROLES = ["Classroom teacher", "Special education teacher", "Education assistant", "Speech pathologist", "Occupational therapist", "Psychologist or behaviour support", "Tutor", "Other"];
 const SETTINGS = ["Classroom", "Small group or withdrawal", "Therapy sessions", "Tutoring", "Home visits", "Other"];
 const daysTo = d => Math.round((new Date(d).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 864e5);
@@ -430,7 +431,7 @@ function accessLabel(a){
 async function homeView(){
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
   try { acc.is_admin ? localStorage.setItem("she-admin", "1") : localStorage.removeItem("she-admin"); } catch(e){}
-  const pro = IS_PRO(), limit = acc.is_admin ? 999 : pro ? 15 : 3, full = LIVE && kids.length >= limit;
+  const pro = IS_PRO(), limit = kidLimit(acc), full = LIVE && kids.length >= limit;
   view.innerHTML = `<div class="stack">${banner()}
     ${LIVE && pro && !user?.user_metadata?.pro_consent_at ? `<div class="card stack" style="border-color:var(--accent)"><h2>Before you add students</h2>
       <p>Student information is private. Please use <b>initials or a nickname</b>, not full names, and keep details general.</p>
@@ -454,8 +455,8 @@ async function childFormView(id){
   let interests = [...(c.interests || [])];
   const pro = IS_PRO();
   if (LIVE && pro && !user?.user_metadata?.pro_consent_at) { location.hash = "#/"; return; }
-  if (LIVE && !id) { const [kids, acc] = await Promise.all([db.children(), db.access()]); const limit = acc.is_admin ? 999 : pro ? 15 : 3;
-    if (kids.length >= limit) { view.innerHTML = `<div class="card stack"><h2>You've reached ${limit} ${KID(true)}</h2><p>Your plan includes up to ${limit} ${KID(true)}. ${pro ? "Remove a student you no longer work with to add another, or email hello@spectrumhomeed.com about a larger plan." : "Remove a profile to add another, or email hello@spectrumhomeed.com."}</p><p><a href="#/">← Back</a></p></div>`; return; } }
+  if (LIVE && !id) { const [kids, acc] = await Promise.all([db.children(), db.access()]); const limit = kidLimit(acc);
+    if (kids.length >= limit) { view.innerHTML = `<div class="card stack"><h2>You've reached ${limit} ${KID(true)}</h2><p>Your plan includes up to ${limit} ${KID(true)}. ${pro && limit < 15 ? `The <a href="#/billing">Professional plan</a> includes up to 15 students.` : pro ? "Remove a student you no longer work with to add another, or email hello@spectrumhomeed.com about a larger plan." : "Remove a profile to add another, or email hello@spectrumhomeed.com."}</p><p><a href="#/">← Back</a></p></div>`; return; } }
   view.innerHTML = `<form class="stack" id="cForm" novalidate>${banner()}
     <h1>${id ? `Edit ${esc(c.name)}'s profile` : `Add a ${KID()}`}</h1>
     <div class="card stack">
@@ -626,13 +627,13 @@ async function planView(id, dayIdx = 0){
     <div class="stack" style="gap:6px"><h1>${esc(ct.title || "Weekly plan")}</h1><p class="muted">${ct.kind === "session" ? `${esc(ct.group?.length ? ct.group.join(", ") : c.name)} · ${ct.group?.length ? "Group session" : "Session"} · ${nice(p.week_start)}${ct.session_minutes ? ` · ${ct.session_minutes} minutes` : ""}` : `${esc(c.name)} · Week of ${nice(p.week_start)}`} · ${esc(ct.framework || "")}</p></div>
     ${ct.home_practice ? `<div class="teach"><b>Home practice idea for families</b><p>${esc(ct.home_practice)}</p></div>` : ""}
     ${ct.summary ? `<p>${esc(ct.summary)}</p>` : ""}
-    <div class="card stack"><div class="row" style="justify-content:space-between"><h3>This week's progress</h3><span class="small muted">${done} of ${total} lessons recorded</span></div><div class="progress"><i style="width:${total ? Math.round(done/total*100) : 0}%"></i></div></div>
+    <div class="card stack"><div class="row" style="justify-content:space-between"><h3>${ct.kind === "session" ? "Session progress" : "This week's progress"}</h3><span class="small muted">${done} of ${total} lessons recorded</span></div><div class="progress"><i style="width:${total ? Math.round(done/total*100) : 0}%"></i></div></div>
     ${ct.focus_goals?.length ? `<div class="card stack"><h3>Focus goals</h3><ul style="margin:0;padding-left:20px">${ct.focus_goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
-    ${(() => { const tg = ct.targets || null; const tot = Object.values(cov).reduce((a,b) => a + b, 0); const short = Object.entries(cov).filter(([a,n]) => !n || (tg && tg[a] && n < tg[a] * 0.75));
+    ${ct.kind === "session" ? "" : (() => { const tg = ct.targets || null; const tot = Object.values(cov).reduce((a,b) => a + b, 0); const short = Object.entries(cov).filter(([a,n]) => !n || (tg && tg[a] && n < tg[a] * 0.75));
       return `<div class="card stack"><div class="row" style="justify-content:space-between"><h3>Learning time by area</h3><span class="small muted">${hm(tot)} this week${tg ? ` · recommended ${hm(Object.values(tg).reduce((a,b)=>a+b,0))}` : ""}</span></div>
       <div class="cover">${Object.entries(cov).map(([a,n]) => { const t = tg?.[a]; const ok = n && (!t || n >= t * 0.75); return `<div class="area ${ok ? "ok" : "miss"}"><span>${esc(a)}</span><b>${n ? hm(n) : "none"}${t ? `<span class="muted" style="font-weight:400"> / ${hm(t)}</span>` : ""}</b></div>`; }).join("")}</div>
       ${short.length ? `<p class="small" style="color:var(--bad)">Below the recommended time: ${short.map(([a]) => esc(a)).join(", ")}. Add or lengthen a lesson in ${short.length > 1 ? "these areas" : "this area"}.</p>` : `<p class="small" style="color:var(--good)">Every learning area ${tg ? "meets its recommended time" : "is covered"} this week.</p>`}</div>`; })()}
-    <div class="daytabs noprint" role="tablist">${ct.days.map((d,i) => `<button type="button" role="tab" data-day="${i}" aria-pressed="${i === dayIdx}">${esc(d.day)}</button>`).join("")}</div>
+    <div class="daytabs noprint" role="tablist"${ct.days.length < 2 ? " hidden" : ""}>${ct.days.map((d,i) => `<button type="button" role="tab" data-day="${i}" aria-pressed="${i === dayIdx}">${esc(d.day)}</button>`).join("")}</div>
     ${ct.days.map((d,i) => `<section class="day stack" data-d="${i}" ${i === dayIdx ? "" : "hidden"}><h2>${esc(d.day)}</h2>${d.regulation ? `<p class="banner">Regulation: ${esc(d.regulation)}</p>` : ""}${d.lessons.map((l,k) => lessonHTML(l,i,k)).join("")}<div class="noprint"><button class="btn quiet" type="button" data-add="${i}">Add your own lesson</button></div></section>`).join("")}
     <div class="row noprint"><button class="btn" type="button" id="pPrint">Print this plan</button><span id="pDelArea"><button class="btn danger" type="button" id="pDel">Delete plan</button></span></div>
   </div>`;
@@ -735,7 +736,8 @@ function wsItemHTML(it, n){
   }[it.type] || (() => lines(2));
   return `<li class="witem"><p class="wq"><b>${n}.</b> ${esc(it.prompt).replace(/_{2,}/g, '<span class="wblank"></span>')}</p>${body()}</li>`;
 }
-function sheetHTML(w){ const ct = w.content || { sections: [] }; let n = 0;
+const sheetContent = (w) => { const ct = w.content || {}; if (!Array.isArray(ct.sections)) ct.sections = []; ct.sections.forEach(x => { if (!Array.isArray(x.items)) x.items = []; }); return ct; };
+function sheetHTML(w){ const ct = sheetContent(w); let n = 0;
   return `<article class="sheet"><h1>${esc(ct.title || w.topic)}</h1><p class="muted small">${esc(w.subject)}${w.level ? ` · ${esc(w.level)}` : ""}</p>${ct.intro ? `<p>${esc(ct.intro)}</p>` : ""}
     ${ct.teach ? `<div class="teach"><b>Let's learn</b><p>${esc(ct.teach)}</p></div>` : ""}${ct.sections.map(s => `<section class="wsec"><h2>${esc(s.heading)}</h2><ol class="witems">${s.items.map(it => wsItemHTML(it, ++n)).join("")}</ol></section>`).join("")}</article>`; }
 async function compareView(a, b){
@@ -752,7 +754,7 @@ async function compareView(a, b){
   $("useSonnet").onclick = async () => { try { await db.setSetting("worksheet_model", "claude-sonnet-5-5"); toast("Worksheets stay on Sonnet 5.5"); } catch(e){ toast(e.message); } };
 }
 async function worksheetView(id){
-  const w = await db.worksheet(id); const c = await db.child(w.child_id).catch(() => ({ name: "" })); const ct = w.content || { sections: [] };
+  const w = await db.worksheet(id); const c = await db.child(w.child_id).catch(() => ({ name: "" })); const ct = sheetContent(w);
   let n = 0; const items = ct.sections.flatMap(s => s.items);
   let showKey = false;
   view.innerHTML = `<div class="stack">${banner()}

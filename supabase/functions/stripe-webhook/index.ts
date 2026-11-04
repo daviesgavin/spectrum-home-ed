@@ -17,7 +17,7 @@ function planFor(priceId?: string) {
   try {
     const prices: Record<string, string> = JSON.parse(Deno.env.get("STRIPE_PRICES") ?? "{}");
     const key = Object.keys(prices).find((k) => prices[k] === priceId);
-    return key ? key.split("_")[0] : null; // "family" or "plus"
+    return key ? key.split("_")[0] : null; // "family" or "pro"
   } catch { return null; }
 }
 

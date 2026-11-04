@@ -1,5 +1,5 @@
 // Spectrum Home Ed: start a Stripe Checkout for a plan, or open the Stripe customer portal.
-// Secrets: STRIPE_SECRET_KEY, STRIPE_PRICES (JSON: {"family_month":"price_...","family_year":"price_...","plus_month":"price_...","plus_year":"price_..."})
+// Secrets: STRIPE_SECRET_KEY, STRIPE_PRICES (JSON: {"family_month":"price_...","family_year":"price_...","pro_month":"price_...","pro_year":"price_..."})
 // Settings: turn OFF "Verify JWT with legacy secret" (this function checks the signed-in user itself).
 import Stripe from "npm:stripe@22.6.2";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -101,6 +101,10 @@ Deno.serve(async (req) => {
 
     const price = prices[body.plan];
     if (!price) return json({ error: "Choose a plan." }, 400);
+    const isPro = user.user_metadata?.account_type === "pro";
+    if (String(body.plan).startsWith("pro_") !== isPro) {
+      return json({ error: isPro ? "Professional accounts use the Professional plan." : "The Professional plan is for teacher and therapist accounts. Switch your account type first." }, 400);
+    }
     if (sub && ["active", "trialing", "past_due"].includes(sub.status)) {
       return json({ error: "You already have a subscription. Use Manage subscription to change it." }, 409);
     }
