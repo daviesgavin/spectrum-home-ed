@@ -12,7 +12,7 @@ const CORS = {
 // Learning areas by state. Keep in sync with app/frameworks.js.
 const FRAMEWORKS: Record<string, { name: string; regulator: string; areas: string[] }> = {
   WA: { name: "Western Australian Curriculum", regulator: "Department of Education WA (home education moderator)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  NSW: { name: "NSW syllabuses (NESA)", regulator: "NSW Education Standards Authority (NESA)", areas: ["English", "Mathematics", "Science and Technology", "HSIE", "Creative Arts", "PDHPE", "Languages"] },
+  NSW: { name: "NSW syllabuses (NESA)", regulator: "the NSW Department of Education Home Schooling Directorate", areas: ["English", "Mathematics", "Science and Technology", "HSIE", "Creative Arts", "PDHPE", "Languages"] },
   VIC: { name: "Victorian Curriculum 2.0", regulator: "Victorian Registration and Qualifications Authority (VRQA)", areas: ["English", "Mathematics", "Science", "Humanities", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
   QLD: { name: "Australian Curriculum v9 (as used in Queensland)", regulator: "Home Education Unit, Queensland Department of Education", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
   SA: { name: "Australian Curriculum v9", regulator: "Department for Education SA (home education exemption)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
@@ -39,12 +39,12 @@ const PROGRAM_DOCS: Record<string, { doc: string; sections: [string, string][] }
     ["Wellbeing, social interaction and physical activity", "Social and emotional support, social interaction and community involvement, physical activity and health."],
     ["Learning routine and time", "Typical week, recommended learning time, where learning happens."],
     ["Recording and evaluating progress", "How progress is recorded and reviewed, evidence kept for the moderator."]] },
-  NSW: { doc: "educational program", sections: [
-    ["My child's learning needs", "Strengths, interests, needs and how the program addresses them."],
-    ["Educational program by key learning area", `Based on the NESA syllabuses, adjusted to the child's level. Use the key learning areas for their stage (K-6: English, Mathematics, Science and Technology, HSIE, Creative Arts, PDHPE). ${COMMON_AREAS}`],
-    ["Time allocated to learning", "Weekly schedule and approximate time per key learning area."],
-    ["Recording progress and achievement", "The system for recording progress and achievement."],
-    ["Learning environment and resources", "Where learning happens and resources available."]] },
+  NSW: { doc: "education plan", sections: [
+    ["My child's current strengths and needs", "Strengths, interests, how they communicate and learn, current learning needs in general terms, and how the plan meets them."],
+    ["Education plan by key learning area", `Based on the NESA syllabuses, choosing the parts that suit the child's needs, age or stage, so NESA syllabus learning is identifiable. K-6 key learning areas: English, Mathematics, Science and Technology, HSIE (including content about Australia), Creative Arts (art and music), PDHPE. Years 7-10: English, Mathematics, Science, one HSIE syllabus, plus two from Creative Arts, PDHPE, Languages or Technology. ${COMMON_AREAS}`],
+    ["Time allocated to learning", "Typical week and approximate share of time per key learning area. As a primary guide about half the time is English and Mathematics (Mathematics at least 20%), with Science and Technology, HSIE, PDHPE and Creative Arts about 8% each; explain any adjustment for the child's needs."],
+    ["Supervising and recording learning", "Who supervises learning, and the system for recording learning, progress and achievement (for example photos, journals, checklists, a digital portfolio)."],
+    ["Learning environment and resources", "Where learning happens, a space to concentrate when needed, community venues used, and the resources available."]] },
   VIC: { doc: "learning plan", sections: [
     ["Child details", "Name and date of birth (leave a [date of birth] placeholder)."],
     ["Overview", "Where learning takes place, general schedule, how learning outcomes are recorded, any learning area exemptions being considered."],

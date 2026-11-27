@@ -3,7 +3,7 @@
    Each step: id, phase ("start" = registering, "year" = ongoing), title, body, app (which app feature helps), recurring (for yearly steps).
    app keys: pack = registration pack, plans = weekly plans, time = learning time tracking, evidence = photos and records, report = progress report. */
 (function () {
-  const VERIFIED = "28 October 2026";
+  const VERIFIED = "28 October 2026"; // guides re-checked later carry their own "verified" date
   const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const D = s => (s ? new Date(s + "T00:00:00") : null);
@@ -43,22 +43,28 @@
 
     NSW: {
       name: "New South Wales",
-      authority: "NSW Education Standards Authority (NESA), Home Schooling",
-      contact: [["Phone 02 8340 8510", "tel:+61283408510"], ["homeschooling@det.nsw.edu.au", "mailto:homeschooling@det.nsw.edu.au"], ["Applying to register", "https://www.nsw.gov.au/education-and-training/home-schooling/applying-to-register"]],
+      verified: "27 November 2026",
+      authority: "NSW Department of Education, Home Schooling Directorate (it took over from NESA in May 2025)",
+      contact: [["Phone 02 8340 8510", "tel:+61283408510"], ["homeschooling@det.nsw.edu.au", "mailto:homeschooling@det.nsw.edu.au"], ["Home Schooling Platform (apply and renew)", "https://homeschool.enrol.education.nsw.gov.au"]],
       dates: { reg_date: "Registration start date (on your certificate)", reg_end: "Registration end date (on your certificate)" },
-      overview: "You apply through the Home Schooling Parent Portal. An Authorised Person visits to talk through your educational program (your child isn't assessed). Registration lasts up to 2 years, and first registrations are usually shorter. Renewals look at records of what you actually taught.",
+      overview: "You apply through the Home Schooling Platform. An Authorised Person visits your home to look at your education plan and needs to see your child (it isn't a test or an interview). First registrations are usually 1 year or less, and renewals can be up to 2 years. From 1 January 2027, the department's new Requirements for Home Schooling in NSW replace the old NESA guidelines for all applications.",
       steps: [
-        { id: "nsw-program", phase: "start", title: "Prepare your educational program", app: "pack", body: "Base it on the NESA syllabuses, adjusted for your child's needs. From Kindergarten to Year 6 it covers English, Mathematics, Science and Technology, HSIE, Creative Arts and PDHPE. In Years 7 to 10 it covers English, Mathematics, Science and HSIE, plus two more from different key learning areas. Show your child's learning needs and how you'll meet them, how time is allocated to learning, how you'll record progress, and your learning space and resources." },
-        { id: "nsw-apply", phase: "start", title: "Apply through the Home Schooling Parent Portal", body: "Apply any time of year. Applications for children with disability or additional learning needs are accepted. It usually takes about 7 weeks, and up to 12. Apply about 3 months before you want to start." },
-        { id: "nsw-visit", phase: "start", title: "Authorised Person visit", body: "An Authorised Person visits your home to discuss your program and look at your planning materials. They don't test your child. They recommend whether to register and for how long." },
-        { id: "nsw-records", phase: "year", title: "Keep records of what you teach", app: "evidence", body: "Keep your planning, records of learning activities, and how you track progress and achievement. At renewal, the Authorised Person reviews the program as it was actually taught, not just the plan." },
-        { id: "nsw-renew", phase: "year", title: "Apply to renew (3 months before it ends)", app: "report", body: "Use the renewal application. NESA advises applying 3 months before your registration ends. If you were given a short first period, that may be early in the period." },
-        { id: "nsw-changes", phase: "year", title: "Tell NESA about changes", body: "Let NESA know about changes such as a new address or contact details." }
+        { id: "nsw-school", phase: "start", title: "Keep your child enrolled until you're registered", body: "Children of school age must stay enrolled at school until registration is approved and you have your Certificate of Registration. If school is hard on your child's health or wellbeing while you wait, ask the principal about a partial attendance plan or an exemption from attendance." },
+        { id: "nsw-program", phase: "start", title: "Prepare your education plan", app: "pack", body: "Base it on the NESA syllabuses, choosing the parts that suit your child's needs, age or stage (you don't have to cover every outcome). From Kindergarten to Year 6 it covers English, Mathematics, Science and Technology, HSIE (including content about Australia), Creative Arts (art and music) and PDHPE. In Years 7 to 10 it covers English, Mathematics, Science and HSIE, plus two syllabuses from different areas: Creative Arts, PDHPE, Languages or Technology. Show your child's current strengths and needs and how you'll meet them, how time is allocated, how you'll supervise and record learning, and your learning space and resources. As a guide for primary years, about half the time goes to English and Mathematics (Mathematics at least 20%)." },
+        { id: "nsw-apply", phase: "start", title: "Apply through the Home Schooling Platform", body: "Apply any time of year, at least 12 weeks before you want to start: the process can take up to 12 weeks. Each child needs their own application. You'll need a birth certificate or other proof of identity, proof of address, and any court orders or guardianship papers." },
+        { id: "nsw-visit", phase: "start", title: "Authorised Person home visit", body: "The Authorised Person reviews your plan, records system, resources and learning space, and must see your child. Seeing your child isn't a test, and your child doesn't have to talk. Tell the Authorised Person about your child's needs when they book, so you can agree how it will work. In exceptional cases you can ask in your application for your child not to be seen, with information from a doctor, psychologist or allied health professional. You can't record the visit." },
+        { id: "nsw-records", phase: "year", title: "Keep records of learning and progress", app: "evidence", body: "Any format works: photos, learning journals, checklists, excursion records or digital portfolios. At renewal, the Authorised Person looks at how your plan was actually delivered." },
+        { id: "nsw-renew", phase: "year", title: "Renew with a progress overview", app: "report", body: "The Home Schooling Platform accepts renewals up to 15 weeks before your registration ends; aim to apply at least 12 weeks before. Include an overview of your child's progress in each key learning area, showing where they progressed and where they didn't (any format). Without one, you may get a shorter registration. Spectrum Home Ed's progress report is written this way." },
+        { id: "nsw-changes", phase: "year", title: "Tell the department about changes", body: "Let the Home Schooling Directorate know about changes such as a new address or contact details, or plans for extended travel." }
       ],
-      deadlines(c) { const e = D(c.reg_end); return e ? [{ step: "nsw-renew", title: "Apply to renew registration", due: addMonths(e, -3) }, { step: null, title: "Registration ends", due: e, info: true }] : []; },
+      deadlines(c) { const e = D(c.reg_end); return e ? [{ step: "nsw-renew", title: "Renewals open on the Home Schooling Platform", due: addDays(e, -105), opens: true }, { step: "nsw-renew", title: "Apply to renew (at least 12 weeks before it ends)", due: addDays(e, -84) }, { step: null, title: "Registration ends", due: e, info: true }] : []; },
       sources: [
-        ["Registration at a glance", "https://www.nsw.gov.au/education-and-training/home-schooling/registration-guidelines/registration-at-a-glance"],
-        ["Application and assessment process", "https://www.nsw.gov.au/nesa/regulation/home-schooling/registration-guidelines/application-and-assessment-process"]
+        ["Home schooling in NSW", "https://www.nsw.gov.au/education-and-training/home-schooling"],
+        ["Requirements for Home Schooling in NSW", "https://www.nsw.gov.au/education-and-training/home-schooling/requirements-home-schooling"],
+        ["How to apply and the process at a glance", "https://www.nsw.gov.au/education-and-training/home-schooling/requirements-home-schooling/fact-sheets/how-to-apply"],
+        ["Minimum curriculum requirements and timing", "https://www.nsw.gov.au/education-and-training/home-schooling/requirements-home-schooling/fact-sheets/minimum-curriculum-requirements-and-guidance-about-timing"],
+        ["Preparing for the home visit", "https://www.nsw.gov.au/education-and-training/home-schooling/requirements-home-schooling/fact-sheets/preparing-for-home-visit"],
+        ["Period of registration", "https://www.nsw.gov.au/education-and-training/home-schooling/requirements-home-schooling/period-of-registration"]
       ]
     },
 
@@ -67,10 +73,11 @@
       authority: "Victorian Registration and Qualifications Authority (VRQA), Home Schooling",
       contact: [["Phone 03 9637 2806", "tel:+61396372806"], ["home.schooling@education.vic.gov.au", "mailto:home.schooling@education.vic.gov.au"], ["VRQA home education", "https://www2.vrqa.vic.gov.au/home-education"]],
       dates: { reg_date: "Date registration was approved" },
-      overview: "You email an application form and a learning plan to the VRQA, who decide within 28 days of a complete application. Each year you confirm you're continuing. Up to 10% of families are selected for a review each year.",
+      verified: "27 November 2026",
+      overview: "You email an application form and a learning plan to the VRQA, who decide within 28 days of a complete application. Children aged 6 to 17 stay enrolled at school until you're approved. Each year you confirm you're continuing. Up to 10% of families are selected for a review each year.",
       steps: [
         { id: "vic-plan", phase: "start", title: "Write a learning plan", app: "pack", body: "Every application needs one. Include your child's details, where learning happens, your general schedule, and how you'll record learning. Then describe your program by subject or by activity, showing how it substantially covers the 8 learning areas, with specific resources (not just \"books\" or \"the internet\"). A section on your child's needs is optional: keep it to a general comment, with no medical details. You can apply for an exemption from some learning areas, and disability is a recognised reason, but not from all 8." },
-        { id: "vic-apply", phase: "start", title: "Email your application", body: "Fill in the VRQA application form and email it with your evidence documents and the learning plan, as separate PDFs, to home.schooling@education.vic.gov.au. Send copies, not originals. Assessment takes up to 28 days once your application is complete. Home education can start from approval or a future date you choose." },
+        { id: "vic-apply", phase: "start", title: "Email your application", body: "Fill in the VRQA application form and email it with your evidence documents and the learning plan, as separate PDFs, to home.schooling@education.vic.gov.au. Send copies, not originals. Assessment takes up to 28 days once your application is complete. Home education can start from approval or a future date you choose. Children aged 6 to 17 must stay enrolled at a registered school until the application is approved. If parents share equal parental responsibility under court orders, both need to consent. Partial enrolment at a school is possible at the principal's discretion, and should be in your learning plan. You don't have to follow the Victorian Curriculum." },
         { id: "vic-records", phase: "year", title: "Keep records in case you're reviewed", app: "evidence", body: "If selected, you'll be told and can choose a desktop review (email evidence) or a phone or video meeting. Have ready: an overview of your approach, your child's interests and needs, your program by learning area or activity, and evidence such as work samples, photos, journals or activity records. The review checks your program, not your child's results." },
         { id: "vic-confirm", phase: "year", recurring: true, title: "Confirm your registration each year", body: "Towards the end of each year, the VRQA emails you for each child. Choose to continue or cancel." },
         { id: "vic-changes", phase: "year", title: "Tell the VRQA about changes", body: "Let them know if your child's name, the responsible parent, your contact details or your home schooling address change." }
@@ -203,6 +210,7 @@
     const start = g.steps.filter(s => s.phase === "start");
     return { done: start.filter(s => done[s.id]).length, total: start.length };
   }
+  Object.values(G).forEach(g => { g.verified = g.verified || VERIFIED; });
   window.SHE_GUIDES = G; window.SHE_GUIDE_VERIFIED = VERIFIED;
   window.SHE_deadlines = deadlines; window.SHE_guideProgress = progress;
 })();
