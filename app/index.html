@@ -368,6 +368,9 @@ function mondayOf(dt){ const d = new Date(dt); const day = d.getDay(); const dif
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const IS_PRO = () => user?.user_metadata?.account_type === "pro";
 const KID = (pl) => IS_PRO() ? (pl ? "students" : "student") : (pl ? "children" : "child");
+const guessState = () => { let k = null; try { k = localStorage.getItem("she-state"); } catch {} if (window.SHE_GUIDES?.[k]) return k;
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  return { "Australia/Perth": "WA", "Australia/Sydney": "NSW", "Australia/Melbourne": "VIC", "Australia/Brisbane": "QLD", "Australia/Lindeman": "QLD", "Australia/Adelaide": "SA", "Australia/Broken_Hill": "NSW", "Australia/Hobart": "TAS", "Australia/Darwin": "NT" }[tz] || "WA"; };
 const kidLimit = (acc) => acc.is_admin ? 999 : (acc.plan === "pro" || acc.comp) ? 15 : 3;
 const PRO_ROLES = ["Classroom teacher", "Special education teacher", "Education assistant", "Speech pathologist", "Occupational therapist", "Psychologist or behaviour support", "Tutor", "Other"];
 const SETTINGS = ["Classroom", "Small group or withdrawal", "Therapy sessions", "Tutoring", "Home visits", "Other"];
@@ -451,7 +454,7 @@ async function homeView(){
 }
 
 async function childFormView(id){
-  const c = id ? await db.child(id) : { name:"", birth_year:"", state:"WA", support_level:"high", communication:"", interests:[], sensory_notes:"", goals:"", minutes_per_day:180, time_mode:"recommended", time_reason:"" };
+  const c = id ? await db.child(id) : { name:"", birth_year:"", state:guessState(), support_level:"high", communication:"", interests:[], sensory_notes:"", goals:"", minutes_per_day:180, time_mode:"recommended", time_reason:"" };
   let interests = [...(c.interests || [])];
   const pro = IS_PRO();
   if (LIVE && pro && !user?.user_metadata?.pro_consent_at) { location.hash = "#/"; return; }

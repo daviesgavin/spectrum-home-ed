@@ -92,6 +92,7 @@
 
     QLD: {
       name: "Queensland",
+      verified: "27 November 2026",
       authority: "Queensland Home Education (QHE), Department of Education",
       contact: [["Phone 1800 677 176", "tel:1800677176"], ["homeeducation@qed.qld.gov.au", "mailto:homeeducation@qed.qld.gov.au"], ["Registration", "https://education.qld.gov.au/schools-educators/other-education/home-education/registration"]],
       dates: { reg_date: "Registration date (on your registration letter)" },
