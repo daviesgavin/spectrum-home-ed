@@ -18,7 +18,7 @@ const FRAMEWORKS: Record<string, { name: string; regulator: string; areas: strin
   SA: { name: "Australian Curriculum v9", regulator: "Department for Education SA (home education exemption)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
   TAS: { name: "Australian Curriculum v9", regulator: "Office of the Education Registrar, Tasmania", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
   ACT: { name: "Australian Curriculum v9", regulator: "ACT Education Directorate (home education liaison)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  NT: { name: "Australian Curriculum v9", regulator: "NT Department of Education", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
+  NT: { name: "Australian Curriculum v9", regulator: "the NT Department of Education and Training (Home Education unit)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
 };
 
 const SUPPORT: Record<string, string> = {
@@ -63,28 +63,38 @@ const PROGRAM_DOCS: Record<string, { doc: string; sections: [string, string][] }
     ["Monitoring and assessment", "How progress is monitored and assessed, with literacy and numeracy evidence."],
     ["Learning environment", "Primarily at home; describe the space and routine."],
     ["Social interaction", "Planned social interaction, adapted to the child."]] },
-  TAS: { doc: "Home Education Summary and Program (HESP)", sections: [
-    ["Diverse Learning Needs", "The child's learning needs and how the program responds."],
-    ["Research", "How the parent has researched home education approaches and the child's needs."],
-    ["Pedagogy", "The teaching approach and why it suits the child."],
-    ["Literacy", "Literacy plan at the child's level, including communication."],
-    ["Numeracy", "Numeracy plan at the child's level."],
-    ["Range of Learning Areas", `${COMMON_AREAS}`],
-    ["Wellbeing", "Physical, emotional and sensory wellbeing."],
-    ["Interpersonal Skills", "Social and interpersonal skill development."],
+  TAS: { doc: "Home Education Program (HEP)", sections: [
+    ["Diverse Learning Needs", "The child's learning needs (diagnosis only in general terms) and how the program responds to them."],
+    ["Research", "How the parent has researched home education approaches, resources and the child's needs, and how planning and evaluation will work."],
+    ["Pedagogy", "How the parent educates the child: approach, routine and why it suits this child."],
+    ["Literacy", "Literacy plan at the child's level, including communication (AAC, signs, symbols count) as a tool for learning and expression."],
+    ["Numeracy", "Numeracy plan at the child's level, using numbers and mathematical ideas in daily life."],
+    ["Range of Learning Areas", `Opportunities to explore interests, passions, curiosity and talents across learning areas. ${COMMON_AREAS}`],
+    ["Wellbeing", "Physical, emotional and sensory wellbeing, age-appropriate within the family's values."],
+    ["Interpersonal Skills", "Regular, adapted opportunities for social interaction."],
     ["Future Directions", "Only if the child is 13 or over; otherwise write 'Not applicable (under 13)'."],
-    ["Evaluation", "How the program and progress will be evaluated."]] },
-  ACT: { doc: "Statement of Intent draft", sections: [
-    ["About my child", "Strengths, interests, needs."],
-    ["Goals", "3 to 5 goals."],
-    ["Learning program", `By learning area. ${COMMON_AREAS}`],
-    ["Learning environment, routine and social connection", "Where, when, and community activities."],
-    ["Recording and reviewing progress", "How progress is recorded for the yearly report."]] },
-  NT: { doc: "teaching, learning and assessment plan draft", sections: [
-    ["About my child", "Strengths, interests, needs."],
-    ["Teaching and learning by learning area", `${COMMON_AREAS}`],
-    ["Assessment", "How learning will be assessed and recorded."],
-    ["Learning environment and routine", "Where, when and how."]] },
+    ["Evaluation", "How learning is recorded, assessed and evaluated, and how that informs the program."]] },
+  ACT: { doc: "Statement of Intent", sections: [
+    ["About my child", "Strengths, interests, aptitudes, how they communicate and learn, and their needs in general terms."],
+    ["Educational opportunities", `The learning opportunities offered, by learning area or theme. ${COMMON_AREAS}`],
+    ["Strategies to encourage learning", "The teaching strategies used to encourage this child to learn (for example interest-led activities, visual supports, play, real-life tasks)."],
+    ["Developing the whole child", "How the approach develops the child's spiritual, emotional, physical, social and intellectual needs and abilities, and values their individual needs, interests and aptitudes."],
+    ["Preparing for independence and citizenship", "How the approach prepares the child to become an independent and effective local and global citizen, pitched at their level (for example self-care, choice-making, community participation)."],
+    ["Records and reporting", "How learning is recorded through the year for the yearly Home Education Report (intellectual including literacy and numeracy, social and emotional, physical progress)."]] },
+  NT: { doc: "home education program draft", sections: [
+    ["About my child", "Strengths, interests, needs, and any learning adjustments recommended by a health practitioner (in general terms)."],
+    ["Program by subject", `For each Australian Curriculum learning area: the content to be covered, the assessment tasks, and the resources. ${COMMON_AREAS}`],
+    ["Assessment and evidence", "How each assessment task is done and recorded, matching the subjects above, and the evidence kept (work samples, photos, videos, audio, artwork)."],
+    ["Learning environment and routine", "The dedicated learning space, resources and weekly routine."]] },
+};
+
+// What each state's yearly report or renewal summary needs to show
+const REPORT_NOTES: Record<string, string> = {
+  NSW: "For NSW renewal, this is the progress overview: cover each key learning area, saying where progress was made and where it wasn't yet.",
+  ACT: "For the ACT Home Education Report, make sure it covers progress intellectually (including literacy and numeracy), socially and emotionally, and physically.",
+  TAS: "For a Tasmanian renewal HESP, this is the summary of the past registration year: what happened and what learning was achieved, with a short evaluation of how the program met the child's needs in Literacy, Numeracy, Range of Learning Areas and Wellbeing.",
+  QLD: "For the Queensland yearly report, describe the child's educational progress over the registration year.",
+  SA: "For the South Australian annual review, give literacy and numeracy evidence first.",
 };
 
 // Goal plan (IEP/ILP style) for professional accounts
@@ -440,6 +450,7 @@ Use ONLY these records from the family's app. Don't invent results, test scores 
 
 ${String(facts).slice(0, 12000)}
 
+${!audience || audience === "regulator" ? (REPORT_NOTES[child.state] ?? "") : ""}
 Sections, in this order, with these exact headings:
 1. Overview: 2 or 3 short paragraphs on the period: what we focused on, how ${child.name} engaged, the biggest wins.
 2. Progress by learning area: for each learning area with records, 2 to 4 sentences on what was covered and what changed (for example more lessons done independently). Start each area on a new line with the area name and a colon.
@@ -538,6 +549,7 @@ Rules:
 - Name specific resources and activities, not just "books" or "the internet". Only list resources the parent mentioned or common free Australian ones (library, local pool, ABC Kids, Auslan Signbank).
 - Keep medical detail out: describe needs in general terms only.
 - Don't invent facts about the family. Where something is unknown, write a short line the parent can fill in, in square brackets.
+- Make it specific to ${child.name} and this family, never generic. ${child.state === "TAS" ? "The Registrar only accepts a program in the parent's own words, so in each Standard add a short [square bracket] prompt asking the parent to add a personal example or detail in their own words." : "Where a personal example would strengthen a section, add a short [square bracket] prompt for the parent."}
 - Mention that weekly plans, learning time by area, progress records, notes, photos and videos are kept in the Spectrum Home Ed app.`;
     const goalPrompt = `${profile}
 

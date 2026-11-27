@@ -113,12 +113,13 @@
 
     SA: {
       name: "South Australia",
+      verified: "27 November 2026",
       authority: "Home Education unit, Department for Education",
-      contact: [["Phone 08 8226 1327 (best on Mondays and Fridays)", "tel:+61882261327"], ["Education.HomeEducation@sa.gov.au", "mailto:Education.HomeEducation@sa.gov.au"], ["Home education in SA", "https://www.sa.gov.au/topics/education-skills-and-learning/schools/alternative-schooling/home-education"]],
+      contact: [["Phone 08 8226 1327 (best on Mondays and Fridays)", "tel:+61882261327"], ["Education.HomeEducation@sa.gov.au", "mailto:Education.HomeEducation@sa.gov.au"], ["Start the request form", "https://www.education.sa.gov.au/webforms/ext/home-education-request-form"]],
       dates: { reg_date: "Exemption start date", reg_end: "Exemption end date" },
       overview: "In South Australia, home education is an exemption from school. Your child must be enrolled at a school when you apply. A home education officer visits, and exemptions are usually granted for 12 months, then reviewed each year.",
       steps: [
-        { id: "sa-apply", phase: "start", title: "Request and complete the application", body: "Your child must be 6 to 17 and enrolled at a South Australian school. Email the Home Education unit for the application. Everyone with parental responsibility needs to consent. Include the birth certificate and any court orders or parenting plans. Incomplete applications are declined after 14 days. While you wait, you can ask the school principal for a 4-week exemption." },
+        { id: "sa-apply", phase: "start", title: "Request and complete the application", body: "Your child must be 6 to 17 and enrolled at a South Australian school. Start with the online request form on the SA Government website, and the Home Education unit sends you the application. Everyone with parental responsibility needs to consent. Include the birth certificate and any court orders or parenting plans. Incomplete applications are declined after 14 days. While you wait, you can ask the school principal for a 4-week exemption." },
         { id: "sa-program", phase: "start", title: "Write a 12-month learning program", app: "pack", body: "Cover all 8 learning areas of the Australian Curriculum. Set 3 learning goals, list topics, activities and resources for each area, and describe how you'll monitor progress, your learning environment, and planned social interaction. Programs can be individualised and combine functional life skills, therapy goals and academic goals. A therapist's or doctor's report is requested to confirm a diagnosis or health needs." },
         { id: "sa-visit", phase: "start", title: "Home visit", body: "A home education officer visits during school terms, in business hours, and your child needs to be there. Assessment usually takes 4 to 5 weeks. The officer recommends, and the Minister's delegate decides." },
         { id: "sa-records", phase: "year", title: "Keep evidence of learning", app: "evidence", body: "Your yearly review needs evidence of learning. Literacy and numeracy evidence is looked at first." },
@@ -127,44 +128,46 @@
       ],
       deadlines(c) { const e = D(c.reg_end); return e ? [{ step: "sa-review", title: "Send your review form (well before expiry)", due: addDays(e, -42), cycleStart: addMonths(e, -12) }, { step: null, title: "Exemption ends", due: e, info: true }] : []; },
       sources: [
-        ["Home education (SA Government)", "https://www.sa.gov.au/topics/education-skills-and-learning/schools/alternative-schooling/home-education"],
-        ["Guide to home education in South Australia (PDF)", "https://www.education.sa.gov.au/docs/sa.gov/guide-to-home-education-in-south-australia.pdf"]
+        ["Home education (SA Government)", "https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education"],
+        ["Guide to home education in South Australia (PDF)", "https://www.education.sa.gov.au/docs/curriculum/guide-to-home-education-in-south-australia.pdf"]
       ]
     },
 
     TAS: {
       name: "Tasmania",
+      verified: "27 November 2026",
       authority: "Office of the Education Registrar (OER)",
-      contact: [["Office of the Education Registrar", "https://oer.tas.gov.au/"], ["Apply for home education", "https://service.tas.gov.au/services/education-and-skills/schools/apply-for-home-education"]],
-      caution: "We couldn't read every page of the Registrar's website, so some details here come from the Registrar's published standards and from home education support groups. Please confirm them with the Office of the Education Registrar.",
+      contact: [["Phone 03 6165 6135", "tel:+61361656135"], ["home.education@oer.tas.gov.au", "mailto:home.education@oer.tas.gov.au"], ["New registration guide", "https://oer.tas.gov.au/home-education-registration/register-for-home-education/"]],
+      caution: "The Registrar asks for each child's program to be written in your own words, and doesn't accept generic text from paid document services in place of one. Use Spectrum Home Ed's draft as a starting point: rewrite it in your voice, add your family's own details, and make sure every Standard is addressed.",
       dates: { reg_date: "Registration start date", reg_end: "Registration end date" },
-      overview: "You must register with the Office of the Education Registrar. Each child needs a Home Education Summary and Program (HESP), and a registration officer meets your child. When you renew, the HESP also summarises the past year.",
+      overview: "Children can be registered from 5 years old (by 1 January). You apply online with a Home Education Program (HEP) for each child, addressing each of the Registrar's Standards under its own heading. You're usually provisionally registered within about 3 to 4 weeks, a registration officer visits about 6 to 8 weeks later, and registration is then approved for 12 months. Renewals use a Home Education Summary and Program (HESP).",
       steps: [
-        { id: "tas-hesp", phase: "start", title: "Write a Home Education Summary and Program (HESP)", app: "pack", body: "One for each child, with a bold heading for each of the Registrar's standards: Diverse Learning Needs (if relevant), Research, Pedagogy, Literacy, Numeracy, Range of Learning Areas, Wellbeing, Interpersonal Skills, Future Directions (age 13 and over) and Evaluation. Give enough detail for the registration officer to understand your program." },
-        { id: "tas-apply", phase: "start", title: "Apply to the Registrar", body: "One application per family, naming each child. Include a certified copy of each child's birth certificate, proof of Tasmanian residence, any court orders, a HESP for each child, and how you'll record learning and progress. Support groups report that provisional registration usually comes within 1 to 2 weeks." },
-        { id: "tas-visit", phase: "start", title: "Meet your registration officer", body: "A registration officer needs to see your child, at home, another place you choose, or by video." },
-        { id: "tas-records", phase: "year", title: "Keep records of what you teach", app: "evidence", body: "Your renewal compares what you planned with what you delivered, so keep notes and samples as you go." },
-        { id: "tas-renew", phase: "year", recurring: true, title: "Renew with an updated HESP", app: "report", body: "Reapply before registration ends, with an updated HESP for each child that includes a summary and evaluation of the previous year." }
+        { id: "tas-hesp", phase: "start", title: "Write a Home Education Program (HEP) for each child", app: "pack", body: "Use the Registrar's template or your own layout, but address each Standard separately with its title as a heading: Diverse Learning Needs (if relevant), Research, Pedagogy, Literacy, Numeracy, Range of Learning Areas, Wellbeing, Interpersonal Skills, Future Directions (age 13 and over) and Evaluation. A HEP that misses a Standard isn't accepted. Write it in your own words, with enough detail about your planned learning to show how you'll meet each Standard over 12 months. You don't have to follow the Australian Curriculum." },
+        { id: "tas-apply", phase: "start", title: "Apply online", body: "Complete the online application, signed by each person to be registered, and attach a HEP for each child, any Family Court orders, and certified identification showing your child's name, date of birth and your name (a birth certificate, or a birth certificate extract or passport with your Medicare card). You can also email documents to home.education@oer.tas.gov.au as Word or PDF. Provisional registration usually comes in weeks 3 to 4, and you can start home educating then." },
+        { id: "tas-visit", phase: "start", title: "Registration visit (about 6 to 8 weeks later)", body: "A registration officer visits, usually at home (sometimes at the office or by video), to see evidence of your program. Your child must be present, in any format, but doesn't need to stay or take part for the whole visit: a short appearance is fine, and the Registrar recognises children with significant needs may not be able to participate. Visits take 1 to 2 hours. Registration is then approved for 12 months." },
+        { id: "tas-records", phase: "year", title: "Keep records of what you teach", app: "evidence", body: "Your renewal summarises what happened over the year and evaluates how the program met your child's needs, so keep notes, samples, photos and lists of books and resources as you go." },
+        { id: "tas-renew", phase: "year", recurring: true, title: "Renew with a HESP", app: "report", body: "For each child, send a Home Education Summary and Program (HESP): a summary of the past registration year's activities and learning, and a plan for the coming year for each Standard. For Literacy, Numeracy, Range of Learning Areas and Wellbeing, also evaluate how the program met your child's needs and how that shapes next year. The Evaluation Standard covers how you recorded and evaluated your program overall. Spectrum Home Ed's progress report helps with the summary." }
       ],
-      deadlines(c) { const e = D(c.reg_end); return e ? [{ step: "tas-renew", title: "Start your renewal and updated HESP", due: addMonths(e, -2), cycleStart: addMonths(e, -12) }, { step: null, title: "Registration ends", due: e, info: true }] : []; },
+      deadlines(c) { const e = D(c.reg_end); return e ? [{ step: "tas-renew", title: "Start your renewal HESP", due: addMonths(e, -2), cycleStart: addMonths(e, -12) }, { step: null, title: "Registration ends", due: e, info: true }] : []; },
       sources: [
-        ["Apply for home education (Service Tasmania)", "https://service.tas.gov.au/services/education-and-skills/schools/apply-for-home-education"],
-        ["HESP requirements and standards (OER, PDF)", "https://oer.tas.gov.au/wp-content/uploads/2017/11/Home-Education-Summary-and-Program-Requirements-and-Standards-Oct-2017-OER-005-V2.pdf"],
-        ["Tasmania registration and reporting (Simply Homeschool)", "https://simplyhomeschool.com.au/support/registration-and-reporting/tas/"]
+        ["Home Education registration (OER)", "https://oer.tas.gov.au/home-education-registration/"],
+        ["New registration guide (OER)", "https://oer.tas.gov.au/home-education-registration/register-for-home-education/"],
+        ["Writing your HESP (OER)", "https://oer.tas.gov.au/home-education-registration/understanding-the-standards/writing-your-home-education-summary-and-program-hesp/"]
       ]
     },
 
     ACT: {
       name: "Australian Capital Territory",
+      verified: "27 November 2026",
       authority: "ACT Education Directorate, Home Education team",
-      contact: [["HomeEd@act.gov.au", "mailto:HomeEd@act.gov.au"], ["Home education in the ACT", "https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling"]],
+      contact: [["Phone 02 6205 5429 (option 3)", "tel:+61262055429"], ["HomeEd@act.gov.au", "mailto:HomeEd@act.gov.au"], ["Home education in the ACT", "https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling"]],
       dates: { reg_date: "Start date on your Registration Certificate", reg_end: "Registration end date" },
       overview: "You apply online and can start once a complete application is in. Within 3 months you send a Statement of Intent and have a short online meeting. Each year you send a Home Education Report by 31 December. There are no home visits.",
       steps: [
         { id: "act-apply", phase: "start", title: "Apply online", body: "Your child must be 6 to 17 and live in the ACT. Attach certified copies of their birth certificate or passport, proof of ACT residence (driver's licence, rental agreement or utility bill), and a Medicare card or court orders if your name isn't on the birth certificate. A doctor, pharmacist or JP can certify them, but family can't. You can start once you've submitted a complete application. The aim is to respond within 28 days." },
-        { id: "act-soi", phase: "start", title: "Statement of Intent and online meeting (within 3 months)", app: "pack", body: "Send your Statement of Intent within 3 months of the start date on your Registration Certificate. You'll also be invited to an online review meeting of about 30 minutes in that time." },
+        { id: "act-soi", phase: "start", title: "Statement of Intent and online meeting (within 3 months)", app: "pack", body: "Send your Statement of Intent within 3 months of the start date on your Registration Certificate. It must set out the educational opportunities you'll offer, the strategies you'll use to encourage your child to learn, and how your approach develops their spiritual, emotional, physical, social and intellectual needs and abilities, values their individual needs, interests and aptitudes, and prepares them to become an independent and effective local and global citizen. You'll also be invited to an online review meeting of about 30 minutes in that time. Part-time school arrangements are possible by agreement with a principal." },
         { id: "act-records", phase: "year", title: "Keep records of learning", app: "evidence", body: "There are no home visits, but you may be asked for photos or videos of your learning space. Keep notes and samples for your yearly report." },
-        { id: "act-report", phase: "year", recurring: true, title: "Home Education Report by 31 December", app: "report", body: "Send a Home Education Report for each registered child by 31 December every year, online or by email." },
+        { id: "act-report", phase: "year", recurring: true, title: "Home Education Report by 31 December", app: "report", body: "Send a Home Education Report for each registered child by 31 December every year, online or by email. It describes your child's progress intellectually (including literacy and numeracy), socially and emotionally, and physically. The Directorate's templates are optional." },
         { id: "act-renew", phase: "year", title: "Renew at least 3 months before expiry", body: "Registration lasts up to 2 years. To renew, send proof of responsibility for your child, a Written Statement and a Home Education Report." }
       ],
       deadlines(c) {
@@ -179,17 +182,19 @@
 
     NT: {
       name: "Northern Territory",
-      authority: "NT Department of Education, Home Education",
-      contact: [["Phone 08 8944 9214", "tel:+61889449214"], ["homeeducation.doe@education.nt.gov.au", "mailto:homeeducation.doe@education.nt.gov.au"], ["Home education in the NT", "https://nt.gov.au/learning/primary-and-secondary-students/home-education"]],
+      verified: "27 November 2026",
+      authority: "NT Department of Education and Training, Home Education unit",
+      contact: [["Phone 08 8901 4902", "tel:+61889014902"], ["homeeducation.doe@education.nt.gov.au", "mailto:homeeducation.doe@education.nt.gov.au"], ["Home education in the NT", "https://nt.gov.au/learning/primary-and-secondary-students/home-education"]],
       dates: { reg_date: "Date approved" },
-      overview: "You apply online with a teaching, learning and assessment plan. Your child stays at school until you're approved. Approval lasts one school year, so you reapply every year.",
+      overview: "You apply online with a home education program that meets the Australian Curriculum. Your child stays enrolled and attending school until you're approved. Approval lasts one school year, so you reapply every year, by late November for the next year.",
       steps: [
-        { id: "nt-plan", phase: "start", title: "Write a teaching, learning and assessment plan", app: "pack", body: "Use the plan for your child's year level. If you use a commercial curriculum, combine it into one PDF. If you write your own, or mix, also complete the self-developed curriculum plan." },
-        { id: "nt-apply", phase: "start", title: "Apply online", body: "Submit the online application with your documents. Your child must stay enrolled and attending school until you're approved. Assessment can take up to 4 weeks." },
-        { id: "nt-records", phase: "year", title: "Keep records of learning", app: "evidence", body: "Keep notes and samples. They'll help with next year's application." },
-        { id: "nt-reapply", phase: "year", recurring: true, title: "Reapply for next year", app: "pack", body: "Approval is for one school year. Continuing families have a deadline late in the year (in the past it has been in November for Transition to Year 10). Check the current date with the department." }
+        { id: "nt-plan", phase: "start", title: "Prepare your home education program", app: "pack", body: "It must clearly show each subject, its content, assessment tasks and resources, and meet the Australian Curriculum. You can buy a commercial program aligned to the Australian Curriculum, or write your own. If you write your own, you must use the department's self-developed plan (Transition to Year 10, or Years 11 and 12): other documents aren't accepted. Spectrum Home Ed's draft gives you the content to copy into it." },
+        { id: "nt-docs", phase: "start", title: "Gather your documents", body: "Your child's birth certificate, 2 or 3 photos of the learning space (desk, computer and resources), your program, advice from a health practitioner about recommended learning adjustments if this applies, and any court documents. The online application has to be done in one sitting, so have everything ready first." },
+        { id: "nt-apply", phase: "start", title: "Apply online (Territory Services)", body: "New families can apply any time of year. Your child must stay enrolled and attending school until you're approved. If the unit asks for more information, reply within 2 weeks or the application may be cancelled." },
+        { id: "nt-records", phase: "year", title: "Keep evidence in each learning area", app: "evidence", body: "Evidence of learning can be requested at any time, and should match the topics and assessment tasks in your approved program: written work, worksheets, videos, audio, photos or artwork. Tell the unit in writing within 14 days if you stop or change home education." },
+        { id: "nt-reapply", phase: "year", recurring: true, title: "Reapply for next year (late November)", app: "pack", body: "Approval is for one school year. To continue in 2027, families had to reapply by Friday 27 November 2026, so applications are assessed before school starts. Late applications are handled case by case, so contact the unit straight away if you've missed it." }
       ],
-      deadlines() { const d = nov1(); return [{ step: "nt-reapply", title: "Reapply for next year (check this year's deadline)", due: d, cycleStart: addMonths(d, -6), soft: true }]; },
+      deadlines() { const t = new Date(); t.setHours(0, 0, 0, 0); const lastFri = y => { const d = new Date(y, 10, 30); while (d.getDay() !== 5) d.setDate(d.getDate() - 1); return d; }; let d = lastFri(t.getFullYear()); if (d < addDays(t, -14)) d = lastFri(t.getFullYear() + 1); return [{ step: "nt-reapply", title: "Reapply for next year (check this year's exact date)", due: d, cycleStart: addMonths(d, -6) }]; },
       sources: [["Home education (NT Government)", "https://nt.gov.au/learning/primary-and-secondary-students/home-education"]]
     }
   };

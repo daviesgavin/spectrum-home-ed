@@ -556,7 +556,7 @@ async function childView(id){
         ${dl.length ? `<ul class="dues">${dl.map(dueRow).join("")}</ul>` : `<p class="small muted">${c.reg_date ? "No deadlines coming up." : "Add your registration date in the guide to see your deadlines."}</p>`}
         <span class="small" style="color:var(--accent);font-weight:700">Open the step-by-step guide →</span></a>`; })()}
     ${LIVE && !pro && window.SHE_GUIDES?.[c.state] ? `<div class="card stack"><div class="row" style="justify-content:space-between"><h2>Registration pack</h2></div>
-      <p class="small muted">The written ${esc(PACK_NAME[c.state] || "education program")} ${esc(window.SHE_GUIDES[c.state].name)} asks for, drafted from ${esc(c.name)}'s profile. You check and edit it before sending.</p>
+      <p class="small muted">The written ${esc(PACK_NAME[c.state] || "education program")} ${esc(window.SHE_GUIDES[c.state].name)} asks for, drafted from ${esc(c.name)}'s profile. You check and edit it before sending.${c.state === "TAS" ? " Tasmania's Registrar asks for it in your own words, so use the draft as a starting point and rewrite it in your voice, filling in the [square bracket] prompts." : ""}</p>
       ${progs.length ? `<div class="plans">${progs.map(p => `<a class="planrow" href="#/program/${p.id}"><span><b>${esc(p.title || "Program")}</b><br><span class="muted small">Written ${nice(iso(new Date(p.created_at)))}${p.updated_at && iso(new Date(p.updated_at)) !== iso(new Date(p.created_at)) ? ` · edited ${nice(iso(new Date(p.updated_at)))}` : ""}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div>` : ""}
       <div><a class="btn ${progs.length ? "quiet" : "primary"}" href="#/child/${id}/program">${progs.length ? "Write a new version" : `Write ${esc(c.name)}'s ${esc(PACK_NAME[c.state] || "program")}`}</a></div></div>` : ""}
     ${LIVE ? (() => { const t = yp?.content?.terms?.[ti];
@@ -674,7 +674,7 @@ async function planView(id, dayIdx = 0){
 }
 
 const WORK_LEVELS = ["Early skills (before Foundation)", "Foundation", ...Array.from({ length: 10 }, (_, i) => `Year ${i + 1}`), "Years 11 and 12"];
-const PACK_NAME = { WA: "education program", NSW: "education plan", VIC: "learning plan", QLD: "educational program summary", SA: "12-month learning program", TAS: "Home Education Summary and Program (HESP)", ACT: "Statement of Intent draft", NT: "teaching, learning and assessment plan draft" };
+const PACK_NAME = { WA: "education program", NSW: "education plan", VIC: "learning plan", QLD: "educational program summary", SA: "12-month learning program", TAS: "Home Education Program (HEP)", ACT: "Statement of Intent", NT: "home education program draft" };
 const PACK_TIP = {
   VIC: "The VRQA has optional Word templates for learning plans. You can paste these sections into a template or send this as your own plan.",
   QLD: "Queensland Home Education has optional templates. You can paste these sections into a template or attach this as your summary.",
