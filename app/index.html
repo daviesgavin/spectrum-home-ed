@@ -967,6 +967,7 @@ const supportItem = x => `<li class="sup"><div class="row" style="justify-conten
 function supportHTML(state){ const S = window.SHE_SUPPORT; if (!S) return ""; const st = S.states[state] || [], g = window.SHE_GUIDES?.[state];
   return `<div class="card stack" id="support"><h2>Money and support</h2>
     <p class="small muted">Government help many families of children with disability can get. Most of it doesn't depend on going to school. Check each one, because rules and amounts change.</p>
+    ${(S.cards?.[state] || []).length ? `<h3>Free entry for the person with your child</h3><p class="small">${esc(S.cardNote)}</p><ul class="suplist">${S.cards[state].map(x => `<li class="sup"><b>${esc(x.title)}</b><p class="small">${esc(x.how)}</p><p class="small">${x.phone ? `<a href="tel:${esc(x.phone.replace(/\s/g, ""))}">${esc(x.phone)}</a> · ` : ""}<a href="${esc(x.link)}" target="_blank" rel="noopener">Official page: eligibility and how to apply</a></p></li>`).join("")}</ul>` : ""}
     ${st.length ? `<h3>In ${esc(g?.name || state)}</h3><ul class="suplist">${st.map(supportItem).join("")}</ul>` : ""}
     <h3>Australia-wide</h3><ul class="suplist">${S.federal.map(supportItem).join("")}</ul>
     <p class="small muted">Checked against official pages on ${esc(S.checked)}. This is general information, not financial advice.</p></div>`; }
