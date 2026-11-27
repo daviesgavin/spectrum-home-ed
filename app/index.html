@@ -161,6 +161,8 @@ textarea{min-height:72px;resize:vertical}
   .card{border:1px solid #999;break-inside:avoid}
   .day[hidden]{display:block!important}
 }
+.suplist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.suplist .sup{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
 </style>
 </head>
 <body>
@@ -176,6 +178,7 @@ textarea{min-height:72px;resize:vertical}
 <script src="config.js"></script>
 <script src="planner-data.js"></script>
 <script src="state-guides.js"></script>
+<script src="support.js"></script>
 <script>
 (() => {
 const C = window.SHE_CONFIG || {};
@@ -960,6 +963,13 @@ const APP_HELP = {
   evidence: "Use 📷 Add photo or video and the progress buttons on each lesson. They're saved with dates and learning areas.",
   report: "Open Progress report on your child's page. It gathers your records, learning time and photos by learning area and drafts a written summary."
 };
+const supportItem = x => `<li class="sup"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.title)}</b><span class="chip">${esc(x.amount)}</span></div><p class="small">${esc(x.who)}${x.extra ? " " + esc(x.extra) : ""}</p><a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Official page: eligibility and how to apply</a></li>`;
+function supportHTML(state){ const S = window.SHE_SUPPORT; if (!S) return ""; const st = S.states[state] || [], g = window.SHE_GUIDES?.[state];
+  return `<div class="card stack" id="support"><h2>Money and support</h2>
+    <p class="small muted">Government help many families of children with disability can get. Most of it doesn't depend on going to school. Check each one, because rules and amounts change.</p>
+    ${st.length ? `<h3>In ${esc(g?.name || state)}</h3><ul class="suplist">${st.map(supportItem).join("")}</ul>` : ""}
+    <h3>Australia-wide</h3><ul class="suplist">${S.federal.map(supportItem).join("")}</ul>
+    <p class="small muted">Checked against official pages on ${esc(S.checked)}. This is general information, not financial advice.</p></div>`; }
 async function guideView(id){
   const c = await db.child(id); const g = window.SHE_GUIDES[c.state];
   if (!g) { view.innerHTML = `<div class="card">No guide for this state yet.</div>`; return; }
@@ -979,6 +989,7 @@ async function guideView(id){
     </div>
     <div class="stack"><h2>Getting registered</h2><ol class="steps">${g.steps.filter(s => s.phase === "start").map(stepHTML).join("")}</ol></div>
     <div class="stack"><h2>Each year</h2><ol class="steps">${g.steps.filter(s => s.phase === "year").map(stepHTML).join("")}</ol></div>
+    ${supportHTML(c.state)}
     <div class="card stack"><h2>Contacts</h2><ul class="links">${g.contact.map(([t, u]) => `<li><a href="${esc(u)}" ${u.startsWith("http") ? `target="_blank" rel="noopener"` : ""}>${esc(t)}</a></li>`).join("")}</ul></div>
     <div class="stack"><h3>Sources</h3><ul class="small">${g.sources.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>
       <p class="small muted">Checked against official pages on ${esc(g.verified || window.SHE_GUIDE_VERIFIED)}. Rules can change, so confirm anything important with ${esc(g.authority.split(",")[0])}. This guide is general information, not legal advice.</p></div>

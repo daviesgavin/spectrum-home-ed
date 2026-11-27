@@ -55,12 +55,14 @@ section{padding-block:56px}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--display);font-weight:800;font-size:22px}
+.brand{white-space:nowrap;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--display);font-weight:800;font-size:22px}
 .brand .bars{display:flex;gap:2px;height:22px;align-items:flex-end}
 .brand .bars i{display:block;width:5px;border-radius:3px}
 .nav ul{display:flex;gap:18px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
 .nav ul a{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
 .nav ul a:hover{color:var(--accent)}
+@media (max-width:1200px){.nav ul li.wide{display:none}}
+@media (max-width:900px){.nav ul li.mid{display:none}}
 @media (max-width:640px){.nav ul{gap:14px;flex-wrap:nowrap;flex:none}.nav .brand{white-space:nowrap;font-size:18px}.nav ul li:not(.keep){display:none}}
 /* hero */
 .hero{padding-block:56px 40px;display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center}
@@ -182,14 +184,15 @@ section[id],main{scroll-margin-top:72px}
       Spectrum Home Ed
     </a>
     <ul>
-      <li><a href="#ages">Ages</a></li>
-      <li><a href="#curriculum">Curriculum</a></li>
-      <li><a href="#board">Phrase board</a></li>
+      <li class="wide"><a href="#ages">Ages</a></li>
+      <li class="wide"><a href="#curriculum">Curriculum</a></li>
+      <li class="mid"><a href="#board">Phrase board</a></li>
       <li><a href="#states">Your state</a></li>
+      <li><a href="#money">Funding</a></li>
       <li><a href="#pricing">Pricing</a></li>
-      <li><a href="#pros">For professionals</a></li>
-      <li><a href="#faq">FAQ</a></li>
-      <li><a href="mailto:hello@spectrumhomeed.com">Contact us</a></li>
+      <li class="mid"><a href="#pros">Professionals</a></li>
+      <li class="mid"><a href="#faq">FAQ</a></li>
+      <li><a href="mailto:hello@spectrumhomeed.com">Contact</a></li>
       <li class="keep"><a href="app/">Sign in</a></li>
       <li class="keep" id="adminLink" hidden><a href="app/#/admin" style="font-weight:800">Admin</a></li>
     </ul>
@@ -235,6 +238,7 @@ section[id],main{scroll-margin-top:72px}
           <dt>Curriculum</dt><dd data-s="curr"></dd>
           <dt>Ages</dt><dd data-s="ages"></dd>
           <dt>Official information</dt><dd data-s="links"></dd>
+          <dt>Help with costs</dt><dd data-s="money"></dd>
         </dl>
         <p class="small" style="font-size:14px;color:var(--muted)">Checked against official pages on <span data-s="verified"></span>. Rules change, so always confirm with your state.</p>
       </div>
@@ -343,6 +347,14 @@ section[id],main{scroll-margin-top:72px}
     </div>
   </section>
 
+  <section id="money">
+    <div class="wrap stack" style="gap:24px">
+      <div class="stack"><p class="eyebrow">Money and support</p><h2>Help you may be entitled to</h2><p class="lead">Many families of children with disability can get government payments and vouchers, and most don't depend on going to school. The app lists everything for your state in your child's guide. Here's what's available Australia-wide.</p></div>
+      <div class="stgrid" id="fedlist"></div>
+      <p style="font-size:14px;color:var(--muted)">Checked against official pages on <span id="fedchecked"></span>. Rules and amounts change, so check each link. General information, not financial advice.</p>
+    </div>
+  </section>
+
   <section id="pricing">
     <div class="wrap stack" style="gap:28px">
       <div class="stack"><p class="eyebrow">Pricing</p><h2>Simple pricing for families</h2><p class="lead">Start free: your first personalised AI plan, template plans and the Spectrum Talk phrase board cost nothing. When it's working for your child, subscribe.</p></div>
@@ -392,6 +404,7 @@ section[id],main{scroll-margin-top:72px}
         <details><summary>What age does registration start and end?</summary><p>It depends on your state. In <span data-s="name">Western Australia</span> it's <span data-s="ages">from Pre-primary to age 17½ or 18</span>. Choose another state at the top of the page to see its rules.</p></details>
         <details><summary>What about Years 11 and 12?</summary><p>Senior options differ by state. In WA, for example, SCSA offers Preliminary courses for students with an intellectual disability or learning difficulty, and VET, workplace learning and endorsed programs can count toward WACE. Your state's guide in the app links to the official rules for senior years.</p></details>
         <details><summary>My child doesn't talk. Can they still do this?</summary><p>Yes. This curriculum was written for nonverbal and minimally speaking children first. Pointing, signs, a phrase board, AAC and scripts all count as communication, and as progress.</p></details>
+        <details><summary>Can I get financial help?</summary><p>Often, yes. Depending on your situation you may be able to get Carer Allowance (with a Health Care Card for your child), the Child Disability Assistance Payment, Carer Payment, NDIS funding, Medicare-funded therapy sessions, help with continence products, and your state's sport or education vouchers. Many state vouchers only need a Health Care Card, not school enrolment. See <a href="#money">Money and support</a>, and your child's state guide in the app.</p></details>
         <details><summary>How much does it cost?</summary><p>Your first personalised plan, template plans and the phrase board are free. The Family plan is A$24.99 a month or A$229 a year for up to 3 children, and you can cancel any time in the app. Teachers and therapists can use the Professional plan, A$39.99 a month or A$379 a year for up to 15 students.</p></details>
         <details><summary>Is my child's information private?</summary><p>Yes. Profiles, plans, photos and videos are stored in Sydney, Australia, and only your account can see them. We never sell information or show ads, and the phrase board keeps everything on your own device. You can delete anything, or your whole account, yourself at any time. Read the <a href="privacy.html">Privacy Policy</a>.</p></details>
       </div>
@@ -424,6 +437,7 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
   }catch(e){}})();
 </script>
 <script src="app/state-guides.js"></script>
+<script src="app/support.js"></script>
 <script>
 /* State picker: everything marked data-s follows the chosen state */
 (function(){
@@ -444,6 +458,7 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
     var d=S[k],g=G[k]||{};if(!d)return;
     var v={name:g.name||k,short:d.short,curr:d.curr,doc:d.doc,checker:d.checker,firstyear:d.firstyear,ages:d.ages,authority:g.authority||"",overview:g.overview||"",verified:g.verified||""};
     document.querySelectorAll("[data-s]").forEach(function(el){var key=el.getAttribute("data-s");
+      if(key==="money"){var SS=window.SHE_SUPPORT,items=(SS&&SS.states[k])||[];el.innerHTML=items.map(function(x){return'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a> ('+esc(x.amount)+')'}).join(" · ")+(items.length?". ":"")+'Plus Australia-wide payments such as Carer Allowance. <a href="#money">See them all</a>.';return}
       if(key==="links"){el.innerHTML=(g.sources||[]).slice(0,3).map(function(x){return'<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'}).join(" · ");return}
       if(v[key]!==undefined)el.textContent=v[key]});
     document.querySelectorAll("[data-st]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-st")===k))});
@@ -454,6 +469,8 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
   if(!S[k]){var tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
     k={"Australia/Perth":"WA","Australia/Sydney":"NSW","Australia/Melbourne":"VIC","Australia/Brisbane":"QLD","Australia/Lindeman":"QLD","Australia/Adelaide":"SA","Australia/Broken_Hill":"NSW","Australia/Hobart":"TAS","Australia/Canberra":"ACT","Australia/ACT":"ACT","Australia/Darwin":"NT"}[tz]||"NSW"}
   pick(k);
+  var SS=window.SHE_SUPPORT,fl=document.getElementById("fedlist");
+  if(SS&&fl){fl.innerHTML=SS.federal.map(function(x){return'<a class="stcard" style="text-decoration:none" href="'+esc(x.link)+'" target="_blank" rel="noopener"><b style="font-size:18px">'+esc(x.title)+'</b><span style="font-weight:700;color:var(--ink)">'+esc(x.amount)+'</span><span>'+esc(x.who)+'</span></a>'}).join("");document.getElementById("fedchecked").textContent=SS.checked}
 })();
 </script>
 <script src="track.js" defer></script>
