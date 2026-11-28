@@ -163,6 +163,8 @@ textarea{min-height:72px;resize:vertical}
 }
 .suplist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .suplist .sup{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
+.forgot{margin:-6px 0 0;text-align:right}
+.forgot a{font-weight:700;font-size:16px;display:inline-block;padding:6px 0}
 </style>
 </head>
 <body>
@@ -396,14 +398,17 @@ function authView(mode = "in"){
         <label class="level"><input type="radio" name="atype" value="family" checked><span><b>Parent or carer</b><span>Home educating, or supporting my own child's learning</span></span></label>
         <label class="level"><input type="radio" name="atype" value="pro"><span><b>Teacher, therapist or education professional</b><span>Planning for students I work with</span></span></label></div></div>
         <div class="grid2" id="proBox" hidden><label class="f">Your role <select id="aRole">${PRO_ROLES.map(r => `<option>${r}</option>`).join("")}</select></label><label class="f">School, practice or organisation <small>Optional</small><input type="text" id="aOrg" maxlength="80"></label></div>` : ""}
-      <label class="f">Email <input type="email" id="aEmail" autocomplete="email" required></label>
+      <label class="f">Email <input type="email" id="aEmail" autocomplete="email" required value="${esc(sessionStorage.getItem("she-email") || "")}"></label>
       ${mode !== "reset" ? `<label class="f">Password <small>At least 8 characters</small><input type="password" id="aPass" autocomplete="${mode === "up" ? "new-password" : "current-password"}" minlength="8" required></label>` : ""}
+      ${mode === "in" ? `<p class="forgot"><a href="#/reset" id="aForgot">Forgot your password?</a></p>` : ""}
       <p class="small" id="aMsg" role="alert"></p>
       ${mode === "up" ? `<p class="small muted">By creating an account you agree to our <a href="../terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and confirm you're 18 or over.</p>` : ""}
       <button class="btn primary" type="submit" id="aGo">${mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}</button>
     </form>
-    <p class="row small">${mode === "in" ? `<a href="#/signup">Create an account</a> · <a href="#/reset">Forgot password?</a>` : `<a href="#/signin">I already have an account</a>`}</p>
+    <p class="row small">${mode === "in" ? `New here? <a href="#/signup">Create an account</a>` : mode === "reset" ? `<a href="#/signin">Back to sign in</a>` : `<a href="#/signin">I already have an account</a>`}</p>
   </div>`;
+  const keepEmail = () => { try { sessionStorage.setItem("she-email", $("aEmail").value.trim()); } catch {} };
+  $("aEmail").addEventListener("input", keepEmail);
   document.querySelectorAll("input[name=atype]").forEach(r => r.onchange = () => { $("proBox").hidden = document.querySelector("input[name=atype]:checked").value !== "pro"; });
   $("authForm").onsubmit = async e => {
     e.preventDefault();
@@ -416,9 +421,12 @@ function authView(mode = "in"){
       if (mode === "up") { const pro = document.querySelector("input[name=atype]:checked")?.value === "pro";
         const meta = pro ? { account_type: "pro", role: $("aRole").value, organisation: $("aOrg").value.trim() || null } : { account_type: "family" };
         const r = await db.signUp(email, pass, meta); if (r.session) { user = r.user; location.hash = pro ? "#/" : "#/child/new"; route(); } else { msg.style.color = "var(--good)"; msg.textContent = "Check your email and tap the link to confirm your account, then sign in."; } }
-      else if (mode === "reset") { await db.reset(email); msg.style.color = "var(--good)"; msg.textContent = "If that email has an account, a reset link is on its way."; }
+      else if (mode === "reset") { await db.reset(email); msg.style.color = "var(--good)"; msg.textContent = "If that email has an account, a reset link is on its way. Check your inbox and junk folder, then tap the link to choose a new password."; }
       else { user = await db.signIn(email, pass); if (location.hash !== "#/admin") location.hash = "#/"; route(); }
-    } catch(err) { msg.textContent = err.message === "Invalid login credentials" ? "That email and password don't match. Try again or reset your password." : err.message; }
+    } catch(err) {
+      if (err.message === "Invalid login credentials") { keepEmail(); msg.innerHTML = `That email and password don't match. Try again, or <a href="#/reset">reset your password</a> and we'll email you a link.`; }
+      else if (/email not confirmed/i.test(err.message)) msg.textContent = "Please confirm your email first: tap the link we sent when you signed up (check your junk folder).";
+      else msg.textContent = err.message; }
     $("aGo").disabled = false;
   };
 }
