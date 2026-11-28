@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /supabase/
+Disallow: /tools/
+
+Sitemap: https://spectrumhomeed.com/sitemap.xml
