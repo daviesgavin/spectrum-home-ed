@@ -166,6 +166,12 @@ textarea{min-height:72px;resize:vertical}
 .suplist .sup{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
 .forgot{margin:-6px 0 0;text-align:right}
 .forgot a{font-weight:700;font-size:16px;display:inline-block;padding:6px 0}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--muted);text-decoration:underline;cursor:pointer;min-height:32px}
+.pclist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.pcl{display:flex;gap:10px;align-items:flex-start;break-inside:avoid}
+.pcl .box{flex:0 0 22px;height:22px;border:2px solid var(--ink);border-radius:5px;display:grid;place-items:center;font-weight:700;line-height:1}
+.pcl.na{opacity:.55}
+@media print{.printsheet h2{font-size:18px;margin-top:14px}.printsheet{font-size:13px}}
 </style>
 </head>
 <body>
@@ -980,11 +986,41 @@ function supportHTML(state){ const S = window.SHE_SUPPORT; if (!S) return ""; co
     ${st.length ? `<h3>In ${esc(g?.name || state)}</h3><ul class="suplist">${st.map(supportItem).join("")}</ul>` : ""}
     <h3>Australia-wide</h3><ul class="suplist">${S.federal.map(supportItem).join("")}</ul>
     <p class="small muted">Checked against official pages on ${esc(S.checked)}. This is general information, not financial advice.</p></div>`; }
+// Extra checklist groups beyond registration: getting set up, and money and support
+const slugId = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+function extraChecklist(c){
+  const S = window.SHE_SUPPORT || { federal: [], states: {}, cards: {} }, n = esc(c.name);
+  const setup = [
+    { id: "set-profile", title: `Fill in ${c.name}'s profile and interests`, body: "Interests, communication, sensory needs and goals shape every plan, so the more you add, the better the plans fit.", href: `#/child/${c.id}/edit`, cta: "Edit profile" },
+    { id: "set-docs", title: "Gather your documents in one place", body: "Birth certificate, Medicare card, diagnosis and therapist reports, NDIS plan, and any court orders. Registration, funding and card applications all ask for them." },
+    { id: "set-space", title: "Set up a learning space", body: "A calm spot with the things you use most, and somewhere to move and regulate. Take a photo too: some states ask for one." },
+    { id: "set-team", title: "Ask therapists for their current goals", body: "Speech, OT and other therapy goals can go straight into your plans, so home learning and therapy pull the same way." },
+    { id: "set-plan", title: "Make your first weekly plan", body: "Start small: a few short lessons a day built around what your child loves.", href: `#/child/${c.id}`, cta: "Go to plans" },
+    { id: "set-evidence", title: "Start the evidence habit", body: "A photo, video or one-line note after each lesson. Ten seconds a day makes reviews and renewals easy." },
+    { id: "set-talk", title: "Set up Spectrum Talk (if your child communicates without speech)", body: "The free phrase board: add your own photos, phrases and sign videos. It works offline on a phone or tablet.", href: "../board/", cta: "Open Spectrum Talk" }
+  ];
+  const fed = Object.fromEntries(S.federal.map(x => [x.title, x]));
+  const pickFed = t => Object.values(fed).find(x => x.title.startsWith(t));
+  const money = [
+    ...(S.cards[c.state] || []).map(x => ({ id: "m-" + slugId(x.title), title: `Apply for the ${x.title}`, body: x.how, link: x.link })),
+    ...["Carer Allowance", "Assistance for Isolated Children", "NDIS", "Medicare autism", "Carer Payment"].map(pickFed).filter(Boolean).map(x => ({ id: "m-" + slugId(x.title), title: x.title.startsWith("NDIS") ? "Start or review your NDIS plan" : x.title.startsWith("Medicare") ? "Ask your GP or paediatrician about Medicare therapy sessions" : x.title === "Carer Allowance" ? "Claim Carer Allowance (and your child's Health Care Card)" : `Check ${x.title}`, body: `${x.amount}. ${x.who}`, link: x.link })),
+    ...(S.states[c.state] || []).map(x => ({ id: "m-" + slugId(x.title), title: `Check ${x.title}`, body: `${x.amount}. ${x.who}`, link: x.link })),
+    ...["Continence Aids", "Carer Gateway", "Thriving Kids"].map(pickFed).filter(Boolean).map(x => ({ id: "m-" + slugId(x.title), title: `Check ${x.title}`, body: `${x.amount}. ${x.who}`, link: x.link }))
+  ];
+  return { setup, money };
+}
+const clCount = (items, done) => { const live = items.filter(i => done[i.id] !== "na"); return { done: live.filter(i => done[i.id]).length, total: live.length }; };
 async function guideView(id){
   const c = await db.child(id); const g = window.SHE_GUIDES[c.state];
   if (!g) { view.innerHTML = `<div class="card">No guide for this state yet.</div>`; return; }
   const done = c.checklist || {};
   const dl = window.SHE_deadlines(c);
+  const extra = extraChecklist(c);
+  const itemHTML = s => `<li class="step ${done[s.id] ? "done" : ""}">
+      <label class="tick"><input type="checkbox" data-step="${s.id}" ${done[s.id] && done[s.id] !== "na" ? "checked" : ""}><span><b>${esc(s.title)}</b>${done[s.id] === "na" ? `<span class="small muted"> · not for us</span>` : done[s.id] ? `<span class="small muted"> · done ${nice(String(done[s.id]).slice(0,10))}</span>` : ""}</span></label>
+      <p>${esc(s.body)}</p>
+      <p class="small row" style="gap:12px;flex-wrap:wrap">${s.href ? `<a href="${esc(s.href)}">${esc(s.cta)}</a>` : ""}${s.link ? `<a href="${esc(s.link)}" target="_blank" rel="noopener">Official page</a>` : ""}${!done[s.id] ? `<button type="button" class="linkbtn" data-na="${s.id}">Not for us</button>` : done[s.id] === "na" ? `<button type="button" class="linkbtn" data-undo="${s.id}">Undo</button>` : ""}</p></li>`;
+  const sc = clCount(extra.setup, done), mc = clCount(extra.money, done);
   const stepHTML = s => `<li class="step ${done[s.id] ? "done" : ""}">
       <label class="tick"><input type="checkbox" data-step="${s.id}" ${done[s.id] ? "checked" : ""}><span><b>${esc(s.title)}</b>${done[s.id] ? `<span class="small muted"> · done ${nice(String(done[s.id]).slice(0,10))}</span>` : ""}</span></label>
       <p>${esc(s.body)}</p>${s.app ? `<p class="apphelp small">${esc(APP_HELP[s.app])}</p>` : ""}</li>`;
@@ -997,8 +1033,11 @@ async function guideView(id){
       <div class="grid2">${Object.entries(g.dates).map(([k, label]) => `<label class="f">${esc(label)} <input type="date" data-date="${k}" value="${esc(c[k] || "")}"></label>`).join("")}</div>
       ${dl.length ? `<ul class="dues">${dl.map(dueRow).join("")}</ul>` : `<p class="small muted">${c.reg_date ? "No deadlines coming up." : "Once you're registered, add the date here and we'll show what's due and when."}</p>`}
     </div>
+    <p class="row" style="gap:10px;flex-wrap:wrap"><a class="btn" href="#/child/${id}/checklist">🖨 Printable checklist</a><span class="small muted">Getting set up ${sc.done}/${sc.total} · Money and support ${mc.done}/${mc.total}</span></p>
+    <div class="stack"><h2>Getting set up</h2><ol class="steps">${extra.setup.map(itemHTML).join("")}</ol></div>
     <div class="stack"><h2>Getting registered</h2><ol class="steps">${g.steps.filter(s => s.phase === "start").map(stepHTML).join("")}</ol></div>
     <div class="stack"><h2>Each year</h2><ol class="steps">${g.steps.filter(s => s.phase === "year").map(stepHTML).join("")}</ol></div>
+    <div class="stack"><h2>Money and support checklist</h2><p class="small muted">Tick what you've done, or mark "Not for us" to hide it from your count. Details for each are in the section below.</p><ol class="steps">${extra.money.map(itemHTML).join("")}</ol></div>
     ${supportHTML(c.state)}
     <div class="card stack"><h2>Contacts</h2><ul class="links">${g.contact.map(([t, u]) => `<li><a href="${esc(u)}" ${u.startsWith("http") ? `target="_blank" rel="noopener"` : ""}>${esc(t)}</a></li>`).join("")}</ul></div>
     <div class="stack"><h3>Sources</h3><ul class="small">${g.sources.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>
@@ -1007,8 +1046,29 @@ async function guideView(id){
   view.querySelectorAll("[data-step]").forEach(cb => cb.onchange = async () => {
     const cl = { ...(c.checklist || {}) }; if (cb.checked) cl[cb.dataset.step] = iso(new Date()); else delete cl[cb.dataset.step];
     try { await db.saveChild({ id, checklist: cl }); toast(cb.checked ? "Ticked off" : "Unticked"); guideView(id); } catch(e){ toast(e.message); cb.checked = !cb.checked; } });
+  const setMark = async (step, val) => { const cl = { ...(c.checklist || {}) }; if (val) cl[step] = val; else delete cl[step];
+    try { await db.saveChild({ id, checklist: cl }); guideView(id); } catch(e){ toast(e.message); } };
+  view.querySelectorAll("[data-na]").forEach(b => b.onclick = () => setMark(b.dataset.na, "na"));
+  view.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => setMark(b.dataset.undo, null));
   view.querySelectorAll("[data-date]").forEach(inp => inp.onchange = async () => {
     try { await db.saveChild({ id, [inp.dataset.date]: inp.value || null }); toast("Date saved"); guideView(id); } catch(e){ toast(e.message); } });
+}
+
+async function checklistView(id){
+  const c = await db.child(id); const g = window.SHE_GUIDES[c.state]; const done = c.checklist || {}; const extra = extraChecklist(c);
+  const row = s => `<li class="pcl ${done[s.id] === "na" ? "na" : ""}"><span class="box">${done[s.id] && done[s.id] !== "na" ? "✓" : ""}</span><span><b>${esc(s.title)}</b>${done[s.id] === "na" ? " <i>(not for us)</i>" : ""}${s.link ? `<br><span class="small muted">${esc(s.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span>` : ""}</span></li>`;
+  const grp = (t, items) => items.length ? `<h2>${esc(t)}</h2><ul class="pclist">${items.map(row).join("")}</ul>` : "";
+  view.innerHTML = `<div class="stack printsheet">
+    <p class="small noprint"><a href="#/child/${id}/guide">← Back to the guide</a> · <button class="btn" type="button" onclick="window.print()">🖨 Print</button></p>
+    <h1>${esc(c.name)}'s home education checklist</h1>
+    <p class="muted">${g ? esc(g.name) + " · " : ""}Printed ${nice(iso(new Date()))} from Spectrum Home Ed</p>
+    ${grp("Getting set up", extra.setup)}
+    ${g ? grp("Getting registered", g.steps.filter(s => s.phase === "start")) : ""}
+    ${g ? grp("Each year", g.steps.filter(s => s.phase === "year")) : ""}
+    ${(() => { const dl = g ? window.SHE_deadlines(c) : []; return dl.length ? `<h2>Key dates</h2><ul class="pclist">${dl.map(d => `<li class="pcl"><span class="box"></span><span><b>${esc(d.title)}</b>: ${d.due.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></li>`).join("")}</ul>` : ""; })()}
+    ${grp("Money and support", extra.money)}
+    <p class="small muted">General information, not legal or financial advice. Check official pages, as rules and amounts change.</p>
+  </div>`;
 }
 
 function editLesson(article, ct, d, k, planId, dayIdx){
@@ -1231,6 +1291,7 @@ async function route(){
   if (h === "/child/new") return guard(() => childFormView());
   if ((m = h.match(/^\/child\/([\w-]+)\/edit$/))) return guard(() => childFormView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/guide$/))) return guard(() => guideView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/checklist$/))) return guard(() => checklistView(m[1]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/program$/))) return guard(() => programFormView(m[1]));
   if (LIVE && (m = h.match(/^\/program\/([\w-]+)$/))) return guard(() => programView(m[1]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/year\/(\d{4})$/))) return guard(() => yearView(m[1], +m[2]));
