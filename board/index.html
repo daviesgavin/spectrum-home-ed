@@ -162,6 +162,7 @@ img{max-width:100%}
       <button class="btn" data-t="signs" aria-pressed="false">Signs</button>
       <button class="btn" data-t="voice" aria-pressed="false">Voice</button>
       <button class="btn" data-t="backup" aria-pressed="false">Backup</button>
+      <button class="btn" data-t="install" aria-pressed="false">Install</button>
     </div>
 
     <div data-p="phrases">
@@ -249,6 +250,21 @@ img{max-width:100%}
         <label>Sing-song (pitch) <input type="range" id="vPitch" min="0.6" max="2" step="0.1"></label>
         <label>Speed <input type="range" id="vRate" min="0.5" max="1.4" step="0.05"></label>
         <div class="row"><button class="btn primary" id="vTest">Hear it</button></div>
+      </section>
+    </div>
+
+    <div data-p="install" hidden>
+      <section class="card">
+        <h2>Put Spectrum Talk on the home screen</h2>
+        <p class="hint">Installed, it opens full screen like an app, works without internet, and your child can tap it straight from the home screen. Nothing to download from an app store.</p>
+        <p id="instDone" hidden><b>✓ You're using the installed app.</b></p>
+        <p><button class="btn primary" id="instBtn" hidden>Install Spectrum Talk</button></p>
+        <h3>iPhone and iPad (Safari)</h3>
+        <ol><li>Open <b>spectrumhomeed.com/board</b> in <b>Safari</b>.</li><li>Tap <b>Share</b> (on iOS 26, tap <b>•••</b> next to the address bar first, then <b>Share</b>).</li><li>Tap <b>Add to Home Screen</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.</li></ol>
+        <h3>Android (Chrome)</h3>
+        <ol><li>Open <b>spectrumhomeed.com/board</b> in <b>Chrome</b>.</li><li>Tap <b>⋮</b>, then <b>Add to home screen</b> or <b>Install app</b>, then <b>Install</b>.</li></ol>
+        <p class="hint"><b>Important on iPhone and iPad:</b> the installed board keeps its own storage, separate from Safari. Install it before adding your phrases, or use <b>Backup</b> here to save a file in Safari and restore it inside the installed app.</p>
+        <p class="hint">Tip: on iPhone and iPad, <b>Guided Access</b> (Settings, Accessibility) keeps your child in the board so they can't leave it by accident.</p>
       </section>
     </div>
 
@@ -406,6 +422,8 @@ $('vPitch').oninput=e=>{S.voice.pitch=+e.target.value;save()};
 $('vRate').oninput=e=>{S.voice.rate=+e.target.value;save()};
 $('vTest').onclick=()=>speak("Let's go in the car!");
 
+let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;const b=$('instBtn');if(b)b.hidden=false});
+document.addEventListener('DOMContentLoaded',()=>{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('instDone').hidden=false;$('instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();await instEvt.userChoice;instEvt=null;$('instBtn').hidden=true}});
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)}
 
 /* keep screen awake while open */

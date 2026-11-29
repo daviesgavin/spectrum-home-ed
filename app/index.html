@@ -6,7 +6,13 @@
 <title>Spectrum Home Ed: Family app</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.png">
-<link rel="apple-touch-icon" href="../icon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#183a40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home Ed">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;800&display=swap">
@@ -172,12 +178,16 @@ textarea{min-height:72px;resize:vertical}
 .pcl .box{flex:0 0 22px;height:22px;border:2px solid var(--ink);border-radius:5px;display:grid;place-items:center;font-weight:700;line-height:1}
 .pcl.na{opacity:.55}
 @media print{.printsheet h2{font-size:18px;margin-top:14px}.printsheet{font-size:13px}}
+.isteps{display:grid;gap:10px;padding-left:22px;margin:0}
+.isteps li{line-height:1.5}
+.installcard{border:2px solid var(--accent)}
+@media (max-width:420px){#acctEmail{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap nav">
   <a class="brand" href="../"><span class="bars" aria-hidden="true"><i style="height:9px;background:var(--a1)"></i><i style="height:13px;background:var(--a2)"></i><i style="height:17px;background:var(--a3)"></i><i style="height:20px;background:var(--a4)"></i><i style="height:17px;background:var(--a5)"></i><i style="height:13px;background:var(--a6)"></i></span>Spectrum Home Ed</a>
-  <div class="navr" id="acct" hidden><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
+  <div class="navr" id="acct" hidden><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen">📲 Install</a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
 </div></header>
 <main><div class="wrap" id="view" aria-live="polite"></div></main>
 <footer class="wrap noprint" style="padding-block:28px 40px;font-size:14px;color:var(--muted)"><a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></footer>
@@ -449,6 +459,52 @@ function accessLabel(a){
   if (a.subscribed) return "Subscribed";
   return (a.ai_plans_used || 0) >= 1 ? "Free plan · template plans" : "Free plan · 1 AI starter week included";
 }
+// ---------- Install as an app ----------
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; document.querySelectorAll("[data-install-btn]").forEach(b => b.hidden = false); });
+addEventListener("appinstalled", () => { installPrompt = null; try { localStorage.setItem("she-installed", "1"); } catch {} toast?.("Installed. Open Spectrum Home Ed from your home screen."); });
+const installSteps = () => isIOS() ? `<ol class="isteps">
+    <li>Open <b>spectrumhomeed.com/app</b> in <b>Safari</b>.</li>
+    <li>Tap the <b>Share</b> button <span aria-hidden="true">(a square with an arrow ⬆︎)</span>. On iOS 26, tap the <b>•••</b> button next to the address bar first, then <b>Share</b>.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>. If it's not there, tap <b>Edit Actions</b> at the bottom and add it.</li>
+    <li>Make sure <b>Open as Web App</b> is on, then tap <b>Add</b>.</li>
+    <li>Open <b>Home Ed</b> from your home screen and sign in once.</li></ol>`
+  : `<ol class="isteps">
+    <li>Open <b>spectrumhomeed.com/app</b> in <b>Chrome</b> (or Edge or Samsung Internet).</li>
+    <li>Tap <b>Install app</b> below if you see it. Otherwise tap the <b>⋮</b> menu, then <b>Add to home screen</b> or <b>Install app</b>.</li>
+    <li>Tap <b>Install</b>, then open <b>Home Ed</b> from your home screen.</li></ol>`;
+function installCard(){
+  let hide = false; try { hide = localStorage.getItem("she-install-hide") === "1" || localStorage.getItem("she-installed") === "1"; } catch {}
+  if (isStandalone() || hide || !matchMedia("(max-width: 900px)").matches && !installPrompt) return "";
+  return `<div class="card stack installcard"><div class="row" style="justify-content:space-between;gap:8px"><h3>📲 Put Spectrum Home Ed on your home screen</h3><button class="linkbtn" type="button" data-install-hide>Hide</button></div>
+    <p class="small">It opens full screen like an app, with its own icon, and loads faster.</p>
+    <p class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" type="button" data-install-btn ${installPrompt ? "" : "hidden"}>Install app</button><a class="btn quiet" href="#/install">${isIOS() ? "Show me how (iPhone and iPad)" : "Show me how"}</a></p></div>`;
+}
+function wireInstall(root = document){
+  root.querySelectorAll("[data-install-btn]").forEach(b => b.onclick = async () => { if (!installPrompt) { location.hash = "#/install"; return; } installPrompt.prompt(); const r = await installPrompt.userChoice; installPrompt = null; if (r.outcome === "accepted") { try { localStorage.setItem("she-installed", "1"); } catch {} route(); } });
+  root.querySelectorAll("[data-install-hide]").forEach(b => b.onclick = () => { try { localStorage.setItem("she-install-hide", "1"); } catch {} b.closest(".installcard")?.remove(); });
+}
+function installView(){
+  view.innerHTML = `<div class="stack">
+    <p class="small"><a href="#/">← Home</a></p>
+    <h1>Install the app</h1>
+    ${isStandalone() ? `<p class="banner">You're already using the installed app. 🎉</p>` : ""}
+    <p>Add Spectrum Home Ed to your home screen and it works like a normal app: full screen, its own icon, and quicker to open. There's nothing to download from an app store.</p>
+    <p class="row" style="gap:10px"><button class="btn" type="button" data-install-btn ${installPrompt ? "" : "hidden"}>Install app</button></p>
+    <div class="card stack"><h2>${isIOS() ? "iPhone and iPad" : "Android"}</h2>${installSteps()}</div>
+    <details class="card"><summary><b>${isIOS() ? "Android" : "iPhone and iPad"}</b></summary>${isIOS() ? `<ol class="isteps"><li>Open <b>spectrumhomeed.com/app</b> in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu, then <b>Add to home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b>.</li></ol>` : `<ol class="isteps"><li>Open <b>spectrumhomeed.com/app</b> in <b>Safari</b>.</li><li>Tap <b>Share</b> (on iOS 26, tap <b>•••</b> next to the address bar, then <b>Share</b>).</li><li>Tap <b>Add to Home Screen</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.</li></ol>`}</details>
+    <details class="card"><summary><b>Computer (Chrome or Edge)</b></summary><ol class="isteps"><li>Open <b>spectrumhomeed.com/app</b>.</li><li>Click the install icon at the right of the address bar, or the <b>⋮</b> menu, then <b>Cast, save and share</b>, then <b>Install page as app</b>.</li></ol></details>
+    <div class="card stack"><h2>Good to know</h2><ul class="small">
+      <li>The first time you open the installed app, sign in once. On iPhone it keeps its own sign-in, separate from Safari.</li>
+      <li>Email links, like password resets, open in your browser. After resetting your password there, go back to the home screen app and sign in with the new one.</li>
+      <li>Spectrum Talk, the free phrase board, installs separately so your child can have it on their own device: open <a href="../board/">spectrumhomeed.com/board</a> and follow the same steps. On iPhone, phrases you saved in Safari don't move across, so install it first, or use the board's backup to bring them over.</li>
+      <li>You'll need an internet connection for plans, records and photos. Pages you've opened recently still show if the connection drops.</li></ul></div>
+  </div>`;
+  wireInstall(view);
+}
+
 async function homeView(){
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
   try { acc.is_admin ? localStorage.setItem("she-admin", "1") : localStorage.removeItem("she-admin"); } catch(e){}
@@ -467,7 +523,9 @@ async function homeView(){
         <span class="small" style="color:var(--accent);font-weight:700">Open plans →</span></a>`).join("")}</div>`
       : pro ? `<div class="card empty stack"><h2>Add your first student</h2><p>Use initials or a nickname. Tell us what they love, how they communicate and what you're working on, and we'll build session plans, weekly plans, goal plans and worksheets around them.</p><p><a class="btn primary" href="#/child/new">Add a student</a></p></div>`
       : `<div class="card empty stack"><h2>Start with your child</h2><p>Tell us what your child loves and how they communicate, and we'll build their first week of lessons around it.</p><p><a class="btn primary" href="#/child/new">Add your first child</a></p></div>`}
+    ${kids.length ? installCard() : ""}
   </div>`;
+  wireInstall(view);
   if ($("proOkGo")) $("proOkGo").onclick = async () => { if (!$("proOk").checked) { toast("Tick the box to confirm first"); return; } try { user = await db.setAccount({ pro_consent_at: new Date().toISOString() }); homeView(); } catch(e){ toast(e.message); } };
 }
 
@@ -1279,8 +1337,10 @@ async function route(){
   const h = location.hash.replace(/^#/, "") || "/";
   if (LIVE && /access_token|type=recovery|error_description/.test(location.hash)) return; // supabase handles the redirect
   if (h === "/new-password") return newPasswordView();
+  if (h === "/install") return installView();
   if (!user) user = await db.session();
   $("acct").hidden = !user; $("acctEmail").textContent = user?.email || "";
+  $("installLink").hidden = isStandalone();
   if (!LIVE) $("signOut").hidden = true;
   if (!user) { if (h === "/signup") return authView("up"); if (h === "/reset") return authView("reset"); return authView("in"); }
   window.scrollTo(0, 0);
@@ -1309,5 +1369,6 @@ route();
 })();
 </script>
 <script src="../track.js" defer></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
