@@ -219,6 +219,9 @@ function videoSeconds(file){ return new Promise(res => { const v = document.crea
 
 /* ---------- data layer ---------- */
 let db, user = null;
+// A password reset link arrives as #access_token=...&type=recovery. Supabase clears it from the address
+// while it signs the person in, so note it first and keep them on "Set a new password" until it's saved.
+let recoveryPending = /type=recovery/.test(location.hash);
 if (LIVE) {
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
   const must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
@@ -354,7 +357,7 @@ if (LIVE) {
     async adminRemove(email){ must(await sb.rpc("admin_remove", { old_email: email })); }
   };
   sb.auth.onAuthStateChange((ev, s) => {
-    if (ev === "PASSWORD_RECOVERY") { location.hash = "#/new-password"; }
+    if (ev === "PASSWORD_RECOVERY") { recoveryPending = true; location.hash = "#/new-password"; route(); }
     if (ev === "SIGNED_OUT") { user = null; route(); }
     if (ev === "SIGNED_IN" && /access_token/.test(location.hash)) { user = s?.user || null; history.replaceState(null, "", location.pathname + "#/"); route(); }
   });
@@ -448,9 +451,19 @@ function authView(mode = "in"){
   };
 }
 
+function pwFormHTML(prefix, btn){ return `<label class="f">New password <small>At least 8 characters</small><input type="password" id="${prefix}Pass" minlength="8" autocomplete="new-password" required></label>
+  <label class="f">Type it again <input type="password" id="${prefix}Pass2" minlength="8" autocomplete="new-password" required></label>
+  <p class="small" id="${prefix}Msg" role="alert" style="color:var(--bad)"></p><button class="btn primary" type="submit">${btn}</button>`; }
+async function savePw(prefix){ const p = $(prefix + "Pass").value, p2 = $(prefix + "Pass2").value, msg = $(prefix + "Msg");
+  if (p.length < 8) { msg.textContent = "Passwords need at least 8 characters."; return false; }
+  if (p !== p2) { msg.textContent = "Those two passwords don't match."; return false; }
+  try { await db.newPassword(p); return true; }
+  catch(err){ msg.textContent = /different from the old/i.test(err.message) ? "Choose a password you haven't used before." : /reauth|recent/i.test(err.message) ? "For security, sign out and use Forgot your password to change it." : err.message; return false; } }
 function newPasswordView(){
-  view.innerHTML = `<div class="authbox stack"><h1>Set a new password</h1><form class="card stack" id="npForm"><label class="f">New password <small>At least 8 characters</small><input type="password" id="npPass" minlength="8" autocomplete="new-password" required></label><p class="small" id="npMsg" role="alert" style="color:var(--bad)"></p><button class="btn primary" type="submit">Save password</button></form></div>`;
-  $("npForm").onsubmit = async e => { e.preventDefault(); const p = $("npPass").value; if (p.length < 8) { $("npMsg").textContent = "Passwords need at least 8 characters."; return; } try { await db.newPassword(p); toast("Password saved"); location.hash = "#/"; } catch(err){ $("npMsg").textContent = err.message; } };
+  if ($("npForm")) return;
+  view.innerHTML = `<div class="authbox stack"><h1>Set a new password</h1><p>You followed a password reset link. Choose a new password to finish.</p><form class="card stack" id="npForm">${pwFormHTML("np", "Save password")}</form>
+    <p class="small muted">Using the app from your home screen? After saving here, open it and sign in with your new password.</p></div>`;
+  $("npForm").onsubmit = async e => { e.preventDefault(); if (await savePw("np")) { recoveryPending = false; toast("Password saved. You're signed in."); view.innerHTML = ""; location.hash = "#/"; } };
 }
 
 function accessLabel(a){
@@ -507,6 +520,7 @@ function installView(){
 
 async function homeView(){
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
+  if (recoveryPending) return;
   try { acc.is_admin ? localStorage.setItem("she-admin", "1") : localStorage.removeItem("she-admin"); } catch(e){}
   const pro = IS_PRO(), limit = kidLimit(acc), full = LIVE && kids.length >= limit;
   view.innerHTML = `<div class="stack">${banner()}
@@ -1192,12 +1206,15 @@ async function billingView(){
         <div><button class="btn quiet small" type="button" id="swType">${IS_PRO() ? "Switch to a parent or carer account" : "I'm a teacher, therapist or education professional"}</button></div>
         <p class="small muted">Switching changes the wording, features and plan you see. Your ${KID(true)} and plans stay. If you have a subscription, change it under Manage subscription.</p></div>
       <div class="card stack" style="margin-top:24px"><h2>Contact us</h2><p>Questions, problems or ideas? Email <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a> and we'll get back to you, usually within a couple of days.</p></div>
+      <div class="card stack" style="margin-top:24px"><h2>Change password</h2>
+        <form class="stack" id="cpForm">${pwFormHTML("cp", "Change password")}</form></div>
       <div class="card stack" style="margin-top:24px"><h2>Delete my account</h2>
         <p>This permanently deletes your account, every child profile, all plans and records, and every photo and video. ${acc.subscribed ? "Your subscription will be cancelled straight away. " : ""}It can't be undone.</p>
         <p class="small muted">Payment records are kept for tax purposes, as our <a href="../privacy.html#keep" target="_blank" rel="noopener">Privacy Policy</a> explains. If you want to keep anything, print your plans first.</p>
         <div id="delArea"><button class="btn danger" type="button" id="delStart">Delete my account</button></div>
       </div>
     </div>`;
+    if ($("cpForm")) $("cpForm").onsubmit = async e => { e.preventDefault(); if (await savePw("cp")) { $("cpForm").reset(); $("cpMsg").style.color = "var(--good)"; $("cpMsg").textContent = "Password changed."; } };
     if ($("swType")) $("swType").onclick = async () => { try { user = await db.setAccount({ account_type: IS_PRO() ? "family" : "pro" }); toast("Account type changed"); location.hash = "#/"; } catch(e){ toast(e.message); } };
     const bindDel = () => { $("delStart").onclick = () => {
       $("delArea").innerHTML = `<div class="stack"><label class="f">To confirm, type your email address <input type="email" id="delEmail" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -1336,7 +1353,7 @@ async function adminView(){
 async function route(){
   const h = location.hash.replace(/^#/, "") || "/";
   if (LIVE && /access_token|type=recovery|error_description/.test(location.hash)) return; // supabase handles the redirect
-  if (h === "/new-password") return newPasswordView();
+  if (h === "/new-password" || recoveryPending) { if (location.hash !== "#/new-password") history.replaceState(null, "", location.pathname + "#/new-password"); return newPasswordView(); }
   if (h === "/install") return installView();
   if (!user) user = await db.session();
   $("acct").hidden = !user; $("acctEmail").textContent = user?.email || "";
