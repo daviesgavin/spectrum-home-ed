@@ -1,7 +1,7 @@
 // Spectrum Home Ed app: network first, so families always get the latest version,
 // with a cached copy of the app shell for when the connection drops.
-const CACHE = "she-app-v1";
-const SHELL = ["./", "./index.html", "./state-guides.js", "./support.js", "./planner-data.js", "./config.js", "./manifest.json", "./icon-192.png"];
+const CACHE = "she-app-v2";
+const SHELL = ["./", "./index.html", "./state-guides.js", "./support.js", "./speech-words.js", "./planner-data.js", "./config.js", "./manifest.json", "./icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("she-app-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

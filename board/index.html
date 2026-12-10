@@ -62,6 +62,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16p
 .cat.watch[aria-pressed="true"]{background:var(--watch);color:var(--watch-ink)}
 .cat.feel[aria-pressed="true"]{background:var(--feel);color:var(--feel-ink)}
 .cat.play[aria-pressed="true"]{background:var(--play);color:var(--play-ink)}
+.cat.core[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;padding-bottom:4px}
 @media (min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tile{border:0;border-radius:22px;padding:12px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-family:var(--display);font-weight:800;font-size:clamp(17px,4.6vw,22px);line-height:1.1;text-align:center;transition:transform .12s}
@@ -72,6 +73,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16p
 .tile.watch{background:var(--watch);color:var(--watch-ink)}
 .tile.feel{background:var(--feel);color:var(--feel-ink)}
 .tile.play{background:var(--play);color:var(--play-ink)}
+.tile.core{background:var(--surface);color:var(--ink);border:3px solid var(--ink)}
 .tile:active{transform:scale(.96)}
 .tile.flash{animation:flash .6s}
 @keyframes flash{0%{box-shadow:0 0 0 0 var(--accent)}40%{box-shadow:0 0 0 6px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
@@ -177,7 +179,7 @@ img{max-width:100%}
         </div>
         <div class="row">
           <label>Picture (emoji) <input type="text" id="fEmoji" placeholder="🏊" maxlength="4"></label>
-          <label>Group <select id="fCat"><option value="go">Go places</option><option value="food">Food</option><option value="watch">Watch</option><option value="feel">Feelings</option><option value="play">Play and people</option></select></label>
+          <label>Group <select id="fCat"><option value="core">Core words</option><option value="go">Go places</option><option value="food">Food</option><option value="watch">Watch</option><option value="feel">Feelings</option><option value="play">Play and people</option></select></label>
         </div>
         <div class="row">
           <label>Or a photo <input type="file" id="fFile" accept="image/*"></label>
@@ -209,6 +211,10 @@ img{max-width:100%}
         <h2>Share phrases</h2>
         <p class="hint">Send a set of phrases to another phone as a link: from a speech pathologist or teacher to a family, between parents, or from home to school. Tick the phrases, make the link, and send it by text or email. When they open it, they choose whether to add the phrases to their board.</p>
         <p class="hint">Only the words and emoji are shared. Photos and sign videos stay on this phone, and nothing is uploaded anywhere: the phrases travel inside the link itself.</p>
+        <h2 style="margin-top:6px">Ready-made sets</h2>
+        <p class="hint">Add a set to this board, or send it to another phone as a link.</p>
+        <div class="list" id="rsList"></div>
+        <h2 style="margin-top:6px">Your own phrases</h2>
         <label>From <input type="text" id="shFrom" maxlength="60" placeholder="e.g. Larissa, speech pathologist"></label>
         <div class="row"><button class="btn" id="shAll">Tick all</button><button class="btn" id="shNone">Untick all</button></div>
         <div class="list" id="shList"></div>
@@ -297,9 +303,10 @@ img{max-width:100%}
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="sets.js"></script>
 <script>
 const KEY='spectrum-talk-v1';
-const CATS=[{id:'go',name:'Go places'},{id:'food',name:'Food'},{id:'watch',name:'Watch'},{id:'feel',name:'Feelings'},{id:'play',name:'Play and people'}];
+const CATS=[{id:'core',name:'Core words'},{id:'go',name:'Go places'},{id:'food',name:'Food'},{id:'watch',name:'Watch'},{id:'feel',name:'Feelings'},{id:'play',name:'Play and people'}];
 const START=[
  ['go','🚗',"Let's go in the car!"],['go','🏊','Time for the pool!'],['go','🏖️',"Let's go to the beach!"],['go','🛝','Playground time!'],['go','🛒',"Let's go to the shops!"],['go','🏠',"Let's go home."],['go','🚶',"Let's go for a walk!"],['go','🛁','Bath time!'],
  ['food','🍎','I want a snack!'],['food','🍔','Burger, yum!'],['food','🍕','Pizza time!'],['food','🍽️',"I'm hungry."],['food','➕','I want more!'],['food','🥤','Drink please!'],
@@ -328,7 +335,7 @@ function speak(text){if(!('speechSynthesis' in window))return toast('This phone 
 
 /* board */
 let last=null;
-function renderCats(){$('cats').innerHTML=CATS.map(c=>`<button class="cat ${c.id}" data-c="${c.id}" aria-pressed="${S.cat===c.id}">${c.name}</button>`).join('')}
+function renderCats(){$('cats').innerHTML=CATS.filter(c=>c.id!=='core'||S.phrases.some(p=>p.cat==='core')||S.cat==='core').map(c=>`<button class="cat ${c.id}" data-c="${c.id}" aria-pressed="${S.cat===c.id}">${c.name}</button>`).join('')}
 function renderGrid(){const list=S.phrases.filter(p=>p.cat===S.cat);
   $('grid').innerHTML=list.length?list.map(p=>`<button class="tile ${p.cat}" data-id="${p.id}"><span class="pic">${picHTML(p)}</span><span>${esc(p.text)}</span>${SIG.has(p.id)?'<span class="hand" aria-label="has a sign">🤟</span>':''}</button>`).join(''):'<p class="hint">No phrases here yet. Grown-ups can add some.</p>'}
 $('cats').onclick=e=>{const b=e.target.closest('.cat');if(!b)return;S.cat=b.dataset.c;save();renderCats();renderGrid();$('grid').scrollTop=0};
@@ -467,7 +474,14 @@ const _rp=renderPanel;renderPanel=function(){_rp();showLast()};
 /* share phrase sets as a link */
 const b64u={enc:o=>{const b=new TextEncoder().encode(JSON.stringify(o));let t='';b.forEach(x=>t+=String.fromCharCode(x));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec:s=>{const t=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(t,c=>c.charCodeAt(0))))}};
-function renderShare(){$('shList').innerHTML=CATS.map(c=>{const ps=S.phrases.filter(p=>p.cat===c.id);return ps.length?`<p class="hint" style="font-weight:700">${c.name}</p>`+ps.map(p=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-sh="${p.id}" style="width:22px;height:22px;flex:none"><span class="mini">${esc(p.emoji||'⭐')}</span><span class="txt">${esc(p.text)}</span></label>`).join(''):''}).join('');$('shOut').hidden=true}
+function renderSets(){const R=window.SHE_BOARD_SETS;if(!R){$('rsList').innerHTML='';return}
+  $('rsList').innerHTML=R.sets.map(t=>`<div class="item" style="flex-wrap:wrap"><span class="txt">${esc(t.name)}<span class="sub">${esc(t.blurb)} ${t.p.length} phrases.</span></span><button class="btn primary" data-rsadd="${t.id}">Add</button><button class="btn" data-rssend="${t.id}">Send link</button></div>`).join('')}
+$('rsList').onclick=async e=>{const R=window.SHE_BOARD_SETS,b=e.target.closest('button');if(!b||!R)return;const t=R.sets.find(x=>x.id===(b.dataset.rsadd||b.dataset.rssend));if(!t)return;
+  if(b.dataset.rsadd){$('panel').hidden=true;location.hash='add='+R.enc({f:'',p:t.p});return}
+  const link=R.link(t.p,$('shFrom').value.trim(),location.origin+location.pathname);
+  try{if(navigator.share){await navigator.share({title:t.name+' for Spectrum Talk',text:t.name+' phrases for the Spectrum Talk board:',url:link});return}}catch(x){return}
+  try{await navigator.clipboard.writeText(link);toast('Link copied')}catch(x){$('shLink').value=link;$('shOut').hidden=false;toast('Copy the link below')}};
+function renderShare(){renderSets();$('shList').innerHTML=CATS.map(c=>{const ps=S.phrases.filter(p=>p.cat===c.id);return ps.length?`<p class="hint" style="font-weight:700">${c.name}</p>`+ps.map(p=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-sh="${p.id}" style="width:22px;height:22px;flex:none"><span class="mini">${esc(p.emoji||'⭐')}</span><span class="txt">${esc(p.text)}</span></label>`).join(''):''}).join('');$('shOut').hidden=true}
 $('shAll').onclick=()=>{document.querySelectorAll('[data-sh]').forEach(x=>x.checked=true)};
 $('shNone').onclick=()=>{document.querySelectorAll('[data-sh]').forEach(x=>x.checked=false)};
 $('shMake').onclick=()=>{const ids=[...document.querySelectorAll('[data-sh]:checked')].map(x=>x.dataset.sh);

@@ -209,6 +209,36 @@ textarea{min-height:72px;resize:vertical}
 .hgrid{width:100%;border-collapse:collapse;font-size:15px}.hgrid th,.hgrid td{border:1px solid var(--line);padding:10px 8px;text-align:left}.hgrid td:last-child{width:40%}
 .hbox{display:inline-block;width:20px;height:20px;border:2px solid var(--ink);border-radius:4px}
 #atCard{scroll-margin-top:80px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tool{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.tool:hover{border-color:var(--accent)}.temo{font-size:28px;line-height:1}.tool b{display:block}
+.chips.pick .chip{cursor:pointer;padding:8px 12px}.chips.pick .chip:has(input:checked){background:var(--tint);border-color:var(--accent);color:var(--ink);font-weight:700}
+.chips.pick input{accent-color:var(--accent)}
+.wrow{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.wemo{font-size:22px}.wtx{flex:1;display:flex;flex-direction:column}
+.sbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media (max-width:560px){.sbtns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sbtn{border:2px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+.sbtn input{position:absolute;opacity:0;pointer-events:none}.sbtn span{font-size:26px}.sbtn:has(input:checked){border-color:var(--accent);background:var(--tint)}
+.sbtn:has(input:focus-visible){outline:3px solid var(--accent)}
+.hbar{display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;gap:8px;align-items:center;font-size:15px}.hbar i{display:block;height:14px;border-radius:7px;background:var(--accent)}
+.sumbox{width:100%;font:15px/1.5 var(--body);padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.vlib{display:flex;flex-wrap:wrap;gap:6px}.vpick{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;padding:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 13px var(--body);cursor:pointer}.vpick span{font-size:28px}
+.vprev{background:#fff;color:#111;border:1px solid var(--line);border-radius:16px;padding:16px;overflow-x:auto}
+.vstrip{display:flex;gap:10px;flex-wrap:wrap}.vstrip.down{flex-direction:column;align-items:flex-start}
+.vcard{position:relative;border:3px solid #16323a;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px}
+.vcard.m{width:130px;height:140px}.vcard.l{width:190px;height:200px}.vcard .ve{font-size:56px;line-height:1}.vcard.l .ve{font-size:84px}.vcard .vt{font:700 17px var(--body);color:#111}.vcard.l .vt{font-size:22px}
+.vcard.empty{border-style:dashed;color:#6b7c82;font-size:15px}
+.vctl{position:absolute;bottom:-14px;display:flex;gap:4px}.vctl button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font-size:12px;padding:2px 6px;cursor:pointer}
+.ft{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:460px}.ftcol{display:flex;flex-direction:column;align-items:center;gap:6px}.fth{margin:0;font:800 26px var(--display);color:#111}
+@media (max-width:440px){.vcard.l{width:150px;height:160px}.vcard.l .ve{font-size:64px}}
+.msheetwrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.msheet{width:100%;height:auto;display:block}
+.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.spw{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:700 15px var(--body);cursor:pointer}.spw span{font-size:34px}
+.spw[aria-pressed="false"]{opacity:.4;border-style:dashed}
+.spprint{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.spcard{border:2px solid #16323a;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;break-inside:avoid}.spe{font-size:54px}.spcard b{font-size:22px}.spc{font-size:22px;letter-spacing:2px;color:#555}
+.spplay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.spcardbig{background:var(--surface);border-radius:24px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:280px}.spcardbig>span{font-size:120px;line-height:1}.spcardbig b{font:800 44px var(--display)}
+@media print{.vprev{border:0;padding:0}.vctl{display:none}.vtitle{font-size:28px}.vcard{border-width:3px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.msheetwrap{border:0;border-radius:0}.msheet{max-height:96vh}.spprint .spcard{border-width:2px}}
+@page{margin:12mm}
 .swline{text-align:center;margin-top:8px}
 @media print{.gbars rect{print-color-adjust:exact;-webkit-print-color-adjust:exact}.gprog{break-inside:avoid}.hsheet h1{font-size:26px}.hsheet h2{font-size:18px;margin:8px 0 2px}.hgrid td{padding:12px 8px}header.top{display:none}}
 </style>
@@ -227,6 +257,8 @@ textarea{min-height:72px;resize:vertical}
 <script src="planner-data.js"></script>
 <script src="state-guides.js"></script>
 <script src="support.js"></script>
+<script src="speech-words.js"></script>
+<script src="../board/sets.js"></script>
 <script>
 (() => {
 const C = window.SHE_CONFIG || {};
@@ -302,6 +334,11 @@ if (LIVE) {
       for (let i = 0; i < rows.length; i += 100) await sb.storage.from("evidence").remove(rows.slice(i, i + 100).map(r => r.path));
     },
     async setMediaConsent(childId){ must(await sb.from("children").update({ media_consent_at: new Date().toISOString() }).eq("id", childId)); },
+    /* simple per-child lists: words record, regulation logs, visual schedules */
+    async list(table, childId, orderCol, asc = false, since){ let q = sb.from(table).select("*").eq("child_id", childId); if (since) q = q.gte(orderCol, since); return must(await q.order(orderCol, { ascending: asc }).limit(2000)); },
+    async addRow(table, row){ return must(await sb.from(table).insert(row).select().single()); },
+    async updRow(table, id, patch){ return must(await sb.from(table).update(patch).eq("id", id).select().single()); },
+    async delRow(table, id){ must(await sb.from(table).delete().eq("id", id)); },
     /* goal tracking: one row per try */
     async goals(childId){ return must(await sb.from("goal_targets").select("*").eq("child_id", childId).order("created_at")); },
     async addGoal(childId, text){ return must(await sb.from("goal_targets").insert({ child_id: childId, text }).select().single()); },
@@ -419,6 +456,10 @@ if (LIVE) {
     async logs(planId){ return load().logs.filter(l => l.plan_id === planId); },
     async log(planId, key, rating, note){ const d = load(); let l = d.logs.find(x => x.plan_id === planId && x.lesson_key === key); if (!l) { l = { id: uuid(), plan_id: planId, lesson_key: key }; d.logs.push(l); } l.rating = rating; l.note = note; save(d); return l; },
     async access(){ return { comp: true }; },
+    async list(table, childId, orderCol, asc = false, since){ const l = (load()[table] || []).filter(r => r.child_id === childId && (!since || r[orderCol] >= since)); l.sort((a, b) => String(a[orderCol]).localeCompare(String(b[orderCol])) * (asc ? 1 : -1)); return l; },
+    async addRow(table, row){ const d = load(); const r = { id: uuid(), created_at: new Date().toISOString(), ...row }; (d[table] ||= []).push(r); save(d); return r; },
+    async updRow(table, id, patch){ const d = load(); const r = (d[table] || []).find(x => x.id === id); Object.assign(r, patch); save(d); return r; },
+    async delRow(table, id){ const d = load(); d[table] = (d[table] || []).filter(x => x.id !== id); save(d); },
     async goals(childId){ return (load().goals || []).filter(g => g.child_id === childId); },
     async addGoal(childId, text){ const d = load(); const g = { id: uuid(), child_id: childId, text, active: true, created_at: new Date().toISOString() }; (d.goals ||= []).push(g); save(d); return g; },
     async updateGoal(id, patch){ const d = load(); const g = (d.goals || []).find(x => x.id === id); Object.assign(g, patch); save(d); return g; },
@@ -706,6 +747,7 @@ async function childView(id){
         : `<p class="small muted">Plan the whole year in 4 terms, each with a theme built on ${esc(c.name)}'s interests, goals, and a focus for every learning area. Weekly plans then follow the term.</p><div><a class="btn quiet" href="#/child/${id}/year/${yr}">Plan ${esc(c.name)}'s ${yr}</a></div>`}
       ${new Date().getMonth() >= 9 ? `<p class="small"><a href="#/child/${id}/year/${yr + 1}">Plan ${yr + 1} →</a></p>` : ""}</div>`; })() : ""}
     <div class="card stack"><div class="row" style="justify-content:space-between"><h2>Goals and progress</h2><a class="small" href="#/child/${id}/goals">All goals and progress →</a></div><div class="stack" id="goalBox"><span class="spinner"></span></div></div>
+    ${toolsCard(id)}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/worksheets"><h2>Worksheets</h2><p class="small muted">Printable practice for any subject and topic, at ${esc(c.name)}'s level and themed on their interests, with an answer key.</p><span class="small" style="color:var(--accent);font-weight:700">Make a worksheet →</span></a>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/report"><h2>Progress report</h2><p class="small muted">Everything you've recorded, organised by learning area with photos and a written summary, ready for ${pro ? "parents or your team" : `your ${c.state === "WA" ? "moderator" : "review or report"}`}.</p><span class="small" style="color:var(--accent);font-weight:700">Open the report →</span></a>` : ""}
     <form class="card stack" id="genForm">
@@ -1041,6 +1083,302 @@ async function goalsView(childId, from, to){
       msg.querySelector("[data-y]").onclick = async () => { try { await db.deleteGoal(g.id); toast("Goal deleted"); goalsView(childId, from, to); } catch(err){ msg.textContent = err.message; } }; };
   });
 }
+/* ---------- Therapy and home tools ---------- */
+const TOOLS = [
+  ["words", "🗣️", "Words and phrases", "Record each new word, sign or phrase"],
+  ["regulation", "🌡️", "Regulation tracker", "What upsets them, what helps"],
+  ["schedules", "📅", "Visual schedules", "First/Then boards and daily routines"],
+  ["motor", "✏️", "Fine motor sheets", "Tracing, cutting and mazes"],
+  ["speech", "🔤", "Speech sound practice", "Word lists by sound, to print or practise"],
+  ["board-sets", "💬", "Phrase board sets", "Core words and ready-made sets to send"]
+];
+const toolsCard = id => `<div class="card stack"><h2>Therapy and home tools</h2><div class="tools">${TOOLS.map(([k, e, t, d]) => `<a class="tool" href="#/child/${id}/${k}"><span class="temo" aria-hidden="true">${e}</span><span><b>${t}</b><span class="small muted">${d}</span></span></a>`).join("")}</div></div>`;
+const backTo = c => `<p class="small noprint"><a href="#/child/${c.id}">← ${esc(c.name)}</a></p>`;
+const tableMissing = (c, what) => { view.innerHTML = `<div class="card stack"><h2>${what} is nearly ready</h2><p>It's being switched on. Please check back a little later.</p><p><a class="btn" href="#/child/${c.id}">Back to ${esc(c.name)}</a></p></div>`; };
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+async function copyText(t){ try { await navigator.clipboard.writeText(t); toast("Copied"); } catch(e){ toast("Couldn't copy on this device. Select the text and copy it."); } }
+
+/* Words and phrases record */
+const HOW = { spoken: ["🗣️", "Spoken"], sign: ["🤟", "Sign"], aac: ["💬", "AAC or board"], gesture: ["👉", "Gesture"], script: ["🎬", "Script (from a show, song or ad)"], other: ["✨", "Other"] };
+async function wordsView(childId){
+  const c = await db.child(childId); let rows;
+  try { rows = await db.list("comm_words", childId, "noted_on"); } catch(e){ return tableMissing(c, "The words record"); }
+  const byHow = Object.fromEntries(Object.keys(HOW).map(k => [k, rows.filter(r => r.how === k).length]));
+  const months = {}; rows.forEach(r => (months[r.noted_on.slice(0, 7)] ||= []).push(r));
+  const mName = k => new Date(k + "-01T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+  const text = `${c.name}'s words and phrases (${rows.length})\n\n` + Object.entries(months).map(([k, l]) => `${mName(k)}\n` + l.map(r => `- ${r.text} (${HOW[r.how][1].toLowerCase()}, ${nice(r.noted_on)})${r.context ? `: ${r.context}` : ""}`).join("\n")).join("\n\n");
+  view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s words and phrases</h1><p class="muted">Every new way ${esc(c.name)} communicates counts: a spoken word, a sign, a button on the board, a gesture or a line from a favourite show. Over time this becomes a record of how ${esc(c.name)}'s language is growing.</p></div>
+    <form class="card stack noprint" id="wForm"><h2>Add a word or phrase</h2>
+      <label class="f">Word or phrase <input type="text" id="wText" maxlength="200" required placeholder="e.g. more, go car, &quot;to infinity and beyond&quot;"></label>
+      <div class="stack" style="gap:6px"><b>How?</b><div class="chips pick">${Object.entries(HOW).map(([k, [e, t]], i) => `<label class="chip"><input type="radio" name="wHow" value="${k}"${i ? "" : " checked"}> ${e} ${t}</label>`).join("")}</div></div>
+      <div class="grid2"><label class="f">Date <input type="date" id="wDate" value="${iso(new Date())}" required></label><label class="f">What was happening? <small>Optional</small><input type="text" id="wCtx" maxlength="300" placeholder="e.g. asked for more bubbles at the park"></label></div>
+      <div><button class="btn primary" type="submit">Add it</button></div><p class="small" id="wMsg" role="alert" style="color:var(--bad)"></p></form>
+    <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"><div class="card" style="padding:14px"><p class="small muted">Total</p><p class="big">${rows.length}</p></div>
+      ${Object.entries(HOW).filter(([k]) => byHow[k]).map(([k, [e, t]]) => `<div class="card" style="padding:14px"><p class="small muted">${e} ${t.split(" (")[0]}</p><p class="big">${byHow[k]}</p></div>`).join("")}</div>
+    ${rows.length ? Object.entries(months).map(([k, l]) => `<section class="card stack"><h2>${mName(k)} <span class="muted small" style="font-weight:400">${l.length} new</span></h2><div class="stack" style="gap:6px">${l.map(r => `<div class="wrow"><span class="wemo" title="${HOW[r.how][1]}">${HOW[r.how][0]}</span><span class="wtx"><b>${esc(r.text)}</b><span class="small muted">${nice(r.noted_on)} · ${HOW[r.how][1]}${r.context ? ` · ${esc(r.context)}` : ""}</span></span><button class="btn quiet small noprint" type="button" data-wdel="${r.id}" aria-label="Delete ${esc(r.text)}">Delete</button></div>`).join("")}</div></section>`).join("")
+      : `<p class="muted">Nothing recorded yet. Add the first word above.</p>`}
+    ${rows.length ? `<div class="row noprint"><button class="btn" type="button" id="wCopy">Copy the list</button><button class="btn" type="button" id="wPrint">Print or save as PDF</button></div>` : ""}
+  </div>`;
+  $("wForm").onsubmit = async e => { e.preventDefault(); const t = $("wText").value.trim(); if (!t) return;
+    try { await db.addRow("comm_words", { child_id: childId, text: t, how: document.querySelector("input[name=wHow]:checked").value, noted_on: $("wDate").value || iso(new Date()), context: $("wCtx").value.trim() || null }); toast("Added"); wordsView(childId); }
+    catch(err){ $("wMsg").textContent = err.message; } };
+  view.querySelectorAll("[data-wdel]").forEach(b => b.onclick = async () => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete"; b.classList.add("danger"); return; } try { await db.delRow("comm_words", b.dataset.wdel); wordsView(childId); } catch(err){ toast(err.message); } });
+  if ($("wCopy")) { $("wCopy").onclick = () => copyText(text); $("wPrint").onclick = () => window.print(); }
+}
+
+/* Regulation tracker */
+const STATES = { calm: ["🟢", "Calm and ready"], low: ["🔵", "Low energy"], wound: ["🟡", "Wound up"], over: ["🔴", "Overwhelmed"] };
+const TRIG = ["Noise", "Crowds", "Change of plan", "Waiting", "Moving between activities", "Hunger", "Tired", "Bright lights", "Clothes or textures", "Being told no", "Too much talking", "Sore or unwell"];
+const HELPS = ["Deep pressure", "Movement break", "Quiet space", "Headphones", "Fidget toy", "Swing or rocking", "Trampoline", "Snack or drink", "Music", "Time outside", "Favourite show", "A hug", "Visual schedule", "Time alone"];
+const partOfDay = d => { const h = new Date(d).getHours(); return h < 11 ? "Morning" : h < 14 ? "Middle of the day" : h < 17 ? "Afternoon" : "Evening"; };
+async function regulationView(childId, days = 30){
+  const c = await db.child(childId); let rows;
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  try { rows = await db.list("regulation_logs", childId, "logged_at", false, since); } catch(e){ return tableMissing(c, "The regulation tracker"); }
+  const hard = rows.filter(r => r.state === "wound" || r.state === "over");
+  const count = (list, key) => { const m = {}; list.forEach(r => (r[key] || []).forEach(x => m[x] = (m[x] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const trig = count(rows, "triggers"), help = count(hard, "helped"), when = {}; hard.forEach(r => when[partOfDay(r.logged_at)] = (when[partOfDay(r.logged_at)] || 0) + 1);
+  const bars = (list, total) => list.length ? `<div class="stack" style="gap:6px">${list.slice(0, 6).map(([k, n]) => `<div class="hbar"><span>${esc(k)}</span><i style="width:${Math.max(6, Math.round(n / Math.max(1, total) * 100))}%"></i><b>${n}</b></div>`).join("")}</div>` : `<p class="small muted">Nothing recorded yet.</p>`;
+  const summary = rows.length ? `${c.name}: regulation, last ${days} days (${rows.length} entries)\n` +
+    Object.entries(STATES).map(([k, [, t]]) => `${t}: ${rows.filter(r => r.state === k).length}`).join(", ") + "\n" +
+    (trig.length ? `Most common triggers: ${trig.slice(0, 5).map(([k, n]) => `${k.toLowerCase()} (${n})`).join(", ")}\n` : "") +
+    (help.length ? `What helped when wound up or overwhelmed: ${help.slice(0, 5).map(([k, n]) => `${k.toLowerCase()} (${n})`).join(", ")}\n` : "") +
+    (Object.keys(when).length ? `Harder times of day: ${Object.entries(when).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.toLowerCase()} (${n})`).join(", ")}` : "") : "";
+  view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s regulation tracker</h1><p class="muted">A quick note when things go well or get hard. Over a few weeks it shows what tends to set ${esc(c.name)} off and what helps them settle, which is useful for OTs, teachers and the whole team.</p></div>
+    <section class="card stack"><div class="row" style="justify-content:space-between"><h2>Sensory profile</h2><a class="small noprint" href="#/child/${childId}/edit">Edit</a></div>
+      <p>${c.sensory_notes ? esc(c.sensory_notes) : `<span class="muted">Add what helps and what overwhelms ${esc(c.name)} to their profile, and it shows here.</span>`}</p></section>
+    <form class="card stack noprint" id="rForm"><h2>Add a note</h2>
+      <div class="stack" style="gap:6px"><b>How was ${esc(c.name)}?</b><div class="sbtns">${Object.entries(STATES).map(([k, [e, t]]) => `<label class="sbtn s${k}"><input type="radio" name="rState" value="${k}"> <span>${e}</span> ${t}</label>`).join("")}</div></div>
+      <div class="stack" style="gap:6px"><b>What set it off? <span class="small muted" style="font-weight:400">Optional, tick any</span></b><div class="chips pick">${TRIG.map(t => `<label class="chip"><input type="checkbox" name="rTrig" value="${esc(t)}"> ${esc(t)}</label>`).join("")}</div></div>
+      <div class="stack" style="gap:6px"><b>What helped? <span class="small muted" style="font-weight:400">Optional, tick any</span></b><div class="chips pick">${HELPS.map(t => `<label class="chip"><input type="checkbox" name="rHelp" value="${esc(t)}"> ${esc(t)}</label>`).join("")}</div></div>
+      <div class="grid2"><label class="f">When <input type="datetime-local" id="rWhen" value="${nowLocal()}"></label><label class="f">Note <small>Optional</small><input type="text" id="rNote" maxlength="300" placeholder="e.g. hand dryer at the shops"></label></div>
+      <div><button class="btn primary" type="submit">Save note</button></div><p class="small" id="rMsg" role="alert" style="color:var(--bad)"></p></form>
+    <form class="row noprint" id="rDays"><label class="f" style="max-width:220px">Show <select id="rD">${[7, 30, 90, 365].map(d => `<option value="${d}"${d === days ? " selected" : ""}>Last ${d === 365 ? "12 months" : d + " days"}</option>`).join("")}</select></label></form>
+    <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${Object.entries(STATES).map(([k, [e, t]]) => `<div class="card" style="padding:14px"><p class="small muted">${e} ${t}</p><p class="big">${rows.filter(r => r.state === k).length}</p></div>`).join("")}</div>
+    <div class="cmp"><section class="card stack"><h2>Common triggers</h2>${bars(trig, rows.length)}</section>
+      <section class="card stack"><h2>What helped when it got hard</h2>${bars(help, hard.length)}</section></div>
+    ${Object.keys(when).length ? `<section class="card stack"><h2>Harder times of day</h2>${bars(Object.entries(when).sort((a, b) => b[1] - a[1]), hard.length)}</section>` : ""}
+    ${summary ? `<section class="card stack noprint"><h2>Summary to copy</h2><textarea id="rSum" rows="6" readonly class="sumbox">${esc(summary)}</textarea><div class="row"><button class="btn" type="button" id="rCopy">Copy summary</button><button class="btn" type="button" id="rPrint">Print or save as PDF</button></div></section>` : ""}
+    ${rows.length ? `<section class="card stack"><h2>Notes</h2>${tbl(["When", "How", "Set off by", "Helped", "Note", ""], rows.slice(0, 200).map(r => [new Date(r.logged_at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), `${STATES[r.state][0]} ${STATES[r.state][1]}`, esc((r.triggers || []).join(", ")), esc((r.helped || []).join(", ")), esc(r.note || ""), `<button class="btn quiet small noprint" type="button" data-rdel="${r.id}">Delete</button>`]))}</section>` : ""}
+  </div>`;
+  $("rD").onchange = () => regulationView(childId, +$("rD").value);
+  $("rForm").onsubmit = async e => { e.preventDefault(); const st = document.querySelector("input[name=rState]:checked"); if (!st) { $("rMsg").textContent = `Choose how ${c.name} was first.`; return; }
+    const w = $("rWhen").value ? new Date($("rWhen").value) : new Date();
+    try { await db.addRow("regulation_logs", { child_id: childId, state: st.value, triggers: [...document.querySelectorAll("input[name=rTrig]:checked")].map(x => x.value), helped: [...document.querySelectorAll("input[name=rHelp]:checked")].map(x => x.value), note: $("rNote").value.trim() || null, logged_at: (isNaN(w) ? new Date() : w).toISOString() }); toast("Saved"); regulationView(childId, days); }
+    catch(err){ $("rMsg").textContent = err.message; } };
+  if ($("rCopy")) { $("rCopy").onclick = () => copyText(summary); $("rPrint").onclick = () => window.print(); }
+  view.querySelectorAll("[data-rdel]").forEach(b => b.onclick = async () => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete"; return; } try { await db.delRow("regulation_logs", b.dataset.rdel); regulationView(childId, days); } catch(err){ toast(err.message); } });
+}
+
+/* Visual schedules */
+const CARD_LIB = [
+  ["Morning", [["🌅", "Wake up"], ["🚽", "Toilet"], ["🧼", "Wash hands"], ["🥣", "Breakfast"], ["👕", "Get dressed"], ["🪥", "Brush teeth"], ["💇", "Brush hair"], ["👟", "Shoes on"], ["🎒", "Bag"]]],
+  ["Learning", [["📚", "Learning time"], ["✏️", "Writing"], ["🔢", "Maths"], ["📖", "Reading"], ["🎨", "Art"], ["🔬", "Science"], ["💻", "Computer"], ["🗣️", "Speech"], ["🧩", "Puzzles"]]],
+  ["Out and about", [["🚗", "Car"], ["🚌", "Bus"], ["🛒", "Shops"], ["🛠️", "Hardware store"], ["🌳", "Park"], ["🏖️", "Beach"], ["🏊", "Swimming"], ["🩺", "Doctor"], ["🧑‍⚕️", "Therapy"], ["🏫", "School"], ["👵", "Visit family"], ["🏠", "Home"]]],
+  ["Play and calm", [["🧸", "Play"], ["📺", "TV"], ["📱", "iPad"], ["🛝", "Swing"], ["🤸", "Trampoline"], ["🎵", "Music"], ["🧘", "Quiet time"], ["🎧", "Headphones"], ["🚲", "Bike"], ["🧱", "Lego"]]],
+  ["Food", [["🍎", "Snack"], ["🥪", "Lunch"], ["🍽️", "Dinner"], ["🥤", "Drink"], ["🍦", "Treat"]]],
+  ["Evening", [["🛁", "Bath"], ["🚿", "Shower"], ["🛌", "Pyjamas"], ["📕", "Story"], ["😴", "Bed"]]],
+  ["Words", [["⏳", "Wait"], ["✅", "Finished"], ["✋", "Stop"], ["🙋", "Help"], ["🔄", "Change"], ["⭐", "Surprise"]]]
+];
+async function schedulesView(childId){
+  const c = await db.child(childId); let rows;
+  try { rows = await db.list("visual_schedules", childId, "created_at"); } catch(e){ return tableMissing(c, "Visual schedules"); }
+  view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s visual schedules</h1><p class="muted">Pictures show what's happening and what comes next, which makes changes easier. Print them, laminate them, and add velcro so ${esc(c.name)} can take each card off when it's done.</p></div>
+    <div class="row"><a class="btn primary" href="#/child/${childId}/schedule/new-ft">New First / Then board</a><a class="btn" href="#/child/${childId}/schedule/new-steps">New schedule</a></div>
+    ${rows.length ? `<div class="plans">${rows.map(r => `<a class="planrow" href="#/child/${childId}/schedule/${r.id}"><span><b>${esc(r.title)}</b><br><span class="muted small">${r.content?.type === "ft" ? "First / Then" : `${(r.content?.steps || []).length} steps`} · ${(r.content?.steps || []).map(x => x.e).join(" ")}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div>` : `<p class="muted">No schedules yet. Make the first one above.</p>`}
+  </div>`;
+}
+async function scheduleEditView(childId, sid){
+  const c = await db.child(childId); let row = null;
+  try { if (!sid.startsWith("new")) { row = (await db.list("visual_schedules", childId, "created_at")).find(r => r.id === sid); if (!row) throw new Error("Schedule not found"); } else await db.list("visual_schedules", childId, "created_at"); }
+  catch(e){ if (/not found/.test(e.message)) throw e; return tableMissing(c, "Visual schedules"); }
+  const S = row ? structuredClone(row.content) : sid === "new-ft" ? { type: "ft", steps: [], layout: "across", size: "l" } : { type: "steps", steps: [], layout: "across", size: "m" };
+  let title = row?.title || (S.type === "ft" ? "First / Then" : `${c.name}'s day`);
+  const interests = (c.interests || []).slice(0, 6).map(i => ["⭐", i]);
+  const lib = interests.length ? [[`${c.name}'s favourites`, interests], ...CARD_LIB] : CARD_LIB;
+  const cardHTML = (x, i) => `<div class="vcard ${S.size}"><span class="ve">${esc(x.e)}</span><span class="vt">${esc(x.t)}</span>${i !== undefined ? `<span class="vctl noprint"><button type="button" data-up="${i}" aria-label="Move earlier">${S.layout === "down" ? "▲" : "◀"}</button><button type="button" data-rm="${i}" aria-label="Remove">✕</button><button type="button" data-dn="${i}" aria-label="Move later">${S.layout === "down" ? "▼" : "▶"}</button></span>` : ""}</div>`;
+  const preview = () => S.type === "ft"
+    ? `<div class="ft"><div class="ftcol"><p class="fth">First</p>${S.steps[0] ? cardHTML(S.steps[0], 0) : `<div class="vcard l empty">Tap a card below</div>`}</div><div class="ftcol"><p class="fth">Then</p>${S.steps[1] ? cardHTML(S.steps[1], 1) : `<div class="vcard l empty">${S.steps[0] ? "Tap a card below" : ""}</div>`}</div></div>`
+    : S.steps.length ? `<div class="vstrip ${S.layout}">${S.steps.map((x, i) => cardHTML(x, i)).join("")}</div>` : `<p class="muted noprint">Tap cards below to add them in order.</p>`;
+  const draw = () => {
+    view.innerHTML = `<div class="stack">${banner()}<p class="small noprint"><a href="#/child/${childId}/schedules">← Visual schedules</a></p>
+      <label class="f noprint" style="max-width:420px">Title <input type="text" id="vTitle" maxlength="80" value="${esc(title)}"></label>
+      <h1 class="printonly vtitle">${esc(title)}</h1>
+      ${S.type === "steps" ? `<div class="row noprint"><label class="f" style="max-width:200px">Layout <select id="vLay"><option value="across"${S.layout === "across" ? " selected" : ""}>Across</option><option value="down"${S.layout === "down" ? " selected" : ""}>Down</option></select></label><label class="f" style="max-width:200px">Card size <select id="vSize"><option value="m"${S.size === "m" ? " selected" : ""}>Medium</option><option value="l"${S.size === "l" ? " selected" : ""}>Large</option></select></label></div>` : ""}
+      <div class="vprev">${preview()}</div>
+      <div class="row noprint"><button class="btn primary" type="button" id="vSave">Save</button><button class="btn" type="button" id="vPrint">Print</button>${row ? `<span id="vDelArea"><button class="btn danger" type="button" id="vDel">Delete</button></span>` : ""}</div>
+      <p class="small muted noprint">Tip: print on card, laminate, and cut out each picture with a strip of velcro on the back.</p>
+      <section class="card stack noprint"><h2>Add a card</h2>
+        <form class="row" id="vOwn" style="align-items:flex-end"><label class="f" style="max-width:110px">Emoji <input type="text" id="vOE" maxlength="8" placeholder="⭐"></label><label class="f" style="flex:1;min-width:160px">Words <input type="text" id="vOT" maxlength="30" placeholder="e.g. Nanna's house"></label><button class="btn" type="submit">Add my own</button></form>
+        ${lib.map(([g, cards]) => `<div class="stack" style="gap:6px"><b class="small">${esc(g)}</b><div class="vlib">${cards.map(([e, t]) => `<button type="button" class="vpick" data-e="${esc(e)}" data-t="${esc(t)}"><span>${e}</span>${esc(t)}</button>`).join("")}</div></div>`).join("")}
+      </section></div>`;
+    $("vTitle").oninput = () => { title = $("vTitle").value; };
+    if ($("vLay")) { $("vLay").onchange = () => { S.layout = $("vLay").value; draw(); }; $("vSize").onchange = () => { S.size = $("vSize").value; draw(); }; }
+    const add = (e, t) => { if (S.type === "ft") { if (S.steps.length >= 2) S.steps[1] = { e, t }; else S.steps.push({ e, t }); } else { if (S.steps.length >= 12) { toast("Up to 12 cards. Make a second schedule for more."); return; } S.steps.push({ e, t }); } draw(); };
+    view.querySelectorAll(".vpick").forEach(b => b.onclick = () => add(b.dataset.e, b.dataset.t));
+    $("vOwn").onsubmit = e => { e.preventDefault(); const t = $("vOT").value.trim(); if (!t) { toast("Type the words for the card"); return; } add($("vOE").value.trim() || "⭐", t); };
+    view.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S.steps.splice(+b.dataset.rm, 1); draw(); });
+    view.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const i = +b.dataset.up; if (i > 0) { [S.steps[i - 1], S.steps[i]] = [S.steps[i], S.steps[i - 1]]; draw(); } });
+    view.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => { const i = +b.dataset.dn; if (i < S.steps.length - 1) { [S.steps[i + 1], S.steps[i]] = [S.steps[i], S.steps[i + 1]]; draw(); } });
+    const saveIt = async () => { const t = (title || "").trim() || "Schedule"; if (!S.steps.length) { toast("Add at least one card first"); return false; }
+      try { if (row) { row = await db.updRow("visual_schedules", row.id, { title: t, content: S, updated_at: new Date().toISOString() }); } else { row = await db.addRow("visual_schedules", { child_id: childId, title: t, content: S }); history.replaceState(null, "", `#/child/${childId}/schedule/${row.id}`); } toast("Saved"); return true; }
+      catch(err){ toast(err.message); return false; } };
+    $("vSave").onclick = async () => { if (await saveIt()) draw(); };
+    $("vPrint").onclick = () => window.print();
+    if ($("vDel")) $("vDel").onclick = () => { $("vDelArea").innerHTML = `<span class="confirm">Delete this schedule?<button class="btn danger small" type="button" id="vdy">Delete</button><button class="btn quiet small" type="button" id="vdn">Keep</button></span>`; $("vdn").onclick = draw; $("vdy").onclick = async () => { try { await db.delRow("visual_schedules", row.id); toast("Deleted"); location.hash = `#/child/${childId}/schedules`; } catch(err){ toast(err.message); } }; };
+  };
+  draw();
+}
+
+/* Fine motor sheets: drawn as SVG, printed on A4 */
+const MW = 700, MH = 960;
+const dotted = (d, w = 5) => `<path d="${d}" fill="none" stroke="#8a9aa0" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11"/>`;
+const cutline = d => `<path d="${d}" fill="none" stroke="#333" stroke-width="3" stroke-dasharray="14 9"/>`;
+const emo = (x, y, e, s = 40) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central">${esc(e)}</text>`;
+function linePath(kind, x0, x1, y, a){
+  const pts = [], n = 240;
+  for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t; let yy = y;
+    if (kind === "waves") yy = y + a * Math.sin(t * Math.PI * 6);
+    if (kind === "zigzag") { const k = (t * 8) % 1; yy = y + a * (k < .5 ? (k * 4 - 1) : (3 - k * 4)); }
+    if (kind === "bumps") yy = y + a * 0.9 - 1.8 * a * Math.abs(Math.sin(t * Math.PI * 5));
+    if (kind === "loops") { const th = t * Math.PI * 2 * 6, r = a * 0.8, cx = x0 + r + (x1 - x0 - 2 * r) * t; pts.push([cx - r * 1.1 * Math.sin(th), y - r * Math.cos(th) + r * 0.2]); continue; }
+    pts.push([x, yy]); }
+  return "M" + pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+}
+const shapePath = (k, cx, cy, r) => {
+  if (k === "circle") return `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  if (k === "square") return `M${cx - r} ${cy - r} H${cx + r} V${cy + r} H${cx - r} Z`;
+  if (k === "triangle") return `M${cx} ${cy - r} L${cx + r * 1.1} ${cy + r * 0.85} L${cx - r * 1.1} ${cy + r * 0.85} Z`;
+  if (k === "star") { let d = ""; for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r, a = -Math.PI / 2 + i * Math.PI / 5; d += (i ? "L" : "M") + (cx + rr * Math.cos(a)).toFixed(1) + " " + (cy + rr * Math.sin(a)).toFixed(1); } return d + "Z"; }
+  if (k === "heart") return `M${cx} ${cy + r * 0.9} C${cx - r * 1.6} ${cy - r * 0.2} ${cx - r * 0.7} ${cy - r * 1.3} ${cx} ${cy - r * 0.45} C${cx + r * 0.7} ${cy - r * 1.3} ${cx + r * 1.6} ${cy - r * 0.2} ${cx} ${cy + r * 0.9} Z`;
+  return `M${cx - r * 0.5} ${cy - r} H${cx + r * 0.5} V${cy + r} H${cx - r * 0.5} Z`;
+};
+function makeMaze(cols, rows){
+  const W = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ n: 1, e: 1, s: 1, w: 1, v: 0 })));
+  const st = [[0, 0]]; W[0][0].v = 1;
+  while (st.length) { const [r, c] = st[st.length - 1];
+    const nb = [[r - 1, c, "n", "s"], [r, c + 1, "e", "w"], [r + 1, c, "s", "n"], [r, c - 1, "w", "e"]].filter(([rr, cc]) => rr >= 0 && cc >= 0 && rr < rows && cc < cols && !W[rr][cc].v);
+    if (!nb.length) { st.pop(); continue; }
+    const [rr, cc, a, b] = nb[Math.floor(Math.random() * nb.length)]; W[r][c][a] = 0; W[rr][cc][b] = 0; W[rr][cc].v = 1; st.push([rr, cc]); }
+  return W;
+}
+function motorSVG(o){
+  const parts = [], top = 120, x0 = 110, x1 = MW - 110;
+  if (o.kind === "lines") {
+    const kinds = o.pattern === "mixed" ? ["straight", "waves", "zigzag", "bumps", "loops"] : Array(5).fill(o.pattern);
+    kinds.forEach((k, i) => { const y = top + 60 + i * 165; parts.push(emo(55, y, o.e1), emo(MW - 55, y, o.e2), `<circle cx="${x0}" cy="${k === "loops" ? y - 24 : k === "bumps" ? y + 34 : y}" r="7" fill="#2f7d4f"/>`, dotted(linePath(k, x0, x1, y, 38))); });
+  } else if (o.kind === "shapes") {
+    const ks = ["circle", "square", "triangle", "star", "heart", "circle"];
+    ks.forEach((k, i) => { const cx = 200 + (i % 2) * 300, cy = top + 130 + Math.floor(i / 2) * 270; parts.push(dotted(shapePath(k, cx, cy, 95), 6)); });
+  } else if (o.kind === "letters") {
+    const t = (o.text || "abc").slice(0, 10), fs = t.length > 7 ? 70 : 92, rowH = 150;
+    for (let i = 0; i < 5; i++) { const base = top + 120 + i * rowH, mid = base - fs * 0.5, cap = base - fs * 0.72;
+      parts.push(`<line x1="40" x2="${MW - 40}" y1="${cap}" y2="${cap}" stroke="#c9d3d6" stroke-width="2"/><line x1="40" x2="${MW - 40}" y1="${mid}" y2="${mid}" stroke="#c9d3d6" stroke-width="2" stroke-dasharray="8 8"/><line x1="40" x2="${MW - 40}" y1="${base}" y2="${base}" stroke="#8a9aa0" stroke-width="2.5"/>`);
+      if (i < 3) parts.push(`<text x="60" y="${base}" font-size="${fs}" font-family="Atkinson Hyperlegible, Arial, sans-serif" fill="${i ? "none" : "#d4dcdf"}" stroke="${i ? "#9aa8ad" : "none"}" stroke-width="2" stroke-dasharray="${i ? "3 6" : "0"}" letter-spacing="${fs * 0.18}">${esc(t)}</text>`); }
+  } else if (o.kind === "cutting") {
+    const kinds = o.pattern === "mixed" ? ["straight", "waves", "zigzag", "bumps"] : Array(4).fill(o.pattern === "loops" ? "waves" : o.pattern);
+    kinds.forEach((k, i) => { const y = top + 70 + i * 200; parts.push(emo(50, y, "✂️", 34), cutline(linePath(k, 85, MW - 40, y, 32))); });
+  } else if (o.kind === "maze") {
+    const [cols, rows] = { easy: [6, 8], medium: [10, 13], hard: [14, 19] }[o.level] || [6, 8];
+    const cell = Math.min((MW - 120) / cols, (MH - top - 130) / rows), ox = (MW - cell * cols) / 2, oy = top + 50; const W = o.maze;
+    let d = ""; W.forEach((row, r) => row.forEach((c0, c) => { const x = ox + c * cell, y = oy + r * cell;
+      if (c0.n && !(r === 0 && c === 0)) d += `M${x} ${y}H${x + cell}`; if (c0.w) d += `M${x} ${y}V${y + cell}`;
+      if (r === rows - 1 && !(c === cols - 1)) d += `M${x} ${y + cell}H${x + cell}`; if (c === cols - 1) d += `M${x + cell} ${y}V${y + cell}`; }));
+    parts.push(`<path d="${d}" stroke="#16323a" stroke-width="${o.level === "hard" ? 4 : 6}" stroke-linecap="round" fill="none"/>`, emo(ox + cell / 2, oy - 26, o.e1, 38), emo(ox + cols * cell - cell / 2, oy + rows * cell + 28, o.e2, 38));
+  }
+  const head = { lines: "Trace the lines", shapes: "Trace the shapes", letters: "Trace the letters", cutting: "Cut along the lines", maze: `Help ${o.e1} get to ${o.e2}` }[o.kind];
+  return `<svg class="msheet" viewBox="0 0 ${MW} ${MH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(head)}"><rect width="${MW}" height="${MH}" fill="#fff"/>
+    <text x="40" y="52" font-size="30" font-weight="800" font-family="Atkinson Hyperlegible, Arial, sans-serif" fill="#16323a">${esc(head)}</text>
+    <text x="40" y="92" font-size="18" font-family="Atkinson Hyperlegible, Arial, sans-serif" fill="#4e6870">Name: ${esc(o.name)}          Date: ______________</text>${parts.join("")}</svg>`;
+}
+async function motorView(childId){
+  const c = await db.child(childId);
+  const fav = (c.interests || []).join(" ").toLowerCase(), guess = /train/.test(fav) ? "🚂" : /car|truck|bunnings/.test(fav) ? "🚗" : /dog/.test(fav) ? "🐶" : /dino/.test(fav) ? "🦕" : "🚗";
+  const o = { kind: "lines", pattern: "mixed", level: "easy", text: c.name, e1: guess, e2: "🏠", name: c.name, maze: makeMaze(6, 8) };
+  const draw = () => {
+    view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+      <div class="stack noprint" style="gap:6px"><h1>Fine motor sheets</h1><p class="muted">Printable tracing, cutting and maze sheets. Thick lines and big spaces make them easier for little hands. Change the pictures to ${esc(c.name)}'s favourite things.</p></div>
+      <div class="card stack noprint"><div class="chips pick" role="radiogroup" aria-label="Sheet type">${[["lines", "Tracing lines"], ["shapes", "Tracing shapes"], ["letters", "Tracing letters"], ["cutting", "Cutting"], ["maze", "Maze"]].map(([k, t]) => `<label class="chip"><input type="radio" name="mk" value="${k}"${o.kind === k ? " checked" : ""}> ${t}</label>`).join("")}</div>
+        <div class="row" style="align-items:flex-end">
+          ${o.kind === "lines" || o.kind === "cutting" ? `<label class="f" style="max-width:200px">Lines <select id="mPat">${[["mixed", "Mixed"], ["straight", "Straight"], ["waves", "Waves"], ["zigzag", "Zigzag"], ["bumps", "Bumps"], ...(o.kind === "lines" ? [["loops", "Loops"]] : [])].map(([k, t]) => `<option value="${k}"${o.pattern === k ? " selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
+          ${o.kind === "letters" ? `<label class="f" style="max-width:240px">Letters or word <small>Up to 10</small><input type="text" id="mText" maxlength="10" value="${esc(o.text)}"></label>` : ""}
+          ${o.kind === "maze" ? `<label class="f" style="max-width:200px">Level <select id="mLvl">${[["easy", "Easy"], ["medium", "Medium"], ["hard", "Harder"]].map(([k, t]) => `<option value="${k}"${o.level === k ? " selected" : ""}>${t}</option>`).join("")}</select></label><button class="btn" type="button" id="mNew">New maze</button>` : ""}
+          ${o.kind === "lines" || o.kind === "maze" ? `<label class="f" style="max-width:100px">From <input type="text" id="mE1" maxlength="8" value="${esc(o.e1)}"></label><label class="f" style="max-width:100px">To <input type="text" id="mE2" maxlength="8" value="${esc(o.e2)}"></label>` : ""}
+        </div><div class="row"><button class="btn primary" type="button" id="mPrint">Print</button></div></div>
+      <div class="msheetwrap">${motorSVG(o)}</div></div>`;
+    view.querySelectorAll("input[name=mk]").forEach(r => r.onchange = () => { o.kind = r.value; draw(); });
+    if ($("mPat")) $("mPat").onchange = () => { o.pattern = $("mPat").value; draw(); };
+    if ($("mText")) $("mText").onchange = () => { o.text = $("mText").value.trim() || c.name; draw(); };
+    if ($("mLvl")) $("mLvl").onchange = () => { o.level = $("mLvl").value; const [a, b] = { easy: [6, 8], medium: [10, 13], hard: [14, 19] }[o.level]; o.maze = makeMaze(a, b); draw(); };
+    if ($("mNew")) $("mNew").onclick = () => { const [a, b] = { easy: [6, 8], medium: [10, 13], hard: [14, 19] }[o.level]; o.maze = makeMaze(a, b); draw(); };
+    if ($("mE1")) { $("mE1").onchange = () => { o.e1 = $("mE1").value.trim() || "🚗"; draw(); }; $("mE2").onchange = () => { o.e2 = $("mE2").value.trim() || "🏠"; draw(); }; }
+    $("mPrint").onclick = () => window.print();
+  };
+  draw();
+}
+
+/* Speech sound practice */
+async function speechView(childId){
+  const c = await db.child(childId); const SND = window.SHE_SOUNDS || [];
+  const POS = { start: "at the start", middle: "in the middle", end: "at the end" };
+  let snd = SND[0], pos = "start", reps = 5, picked = null, extra = "";
+  const words = () => { const own = extra.split(",").map(x => x.trim()).filter(Boolean).slice(0, 8).map(w => [w, "⭐"]); return [...(snd[pos] || []), ...own]; };
+  const heading = () => snd.id.endsWith("bl") ? `Practise ${snd.label.split(" (")[0]}` : `Practise the "${snd.label.split(" (")[0]}" sound ${POS[pos]} of words`;
+  const draw = () => {
+    const ws = words(); if (!picked || picked.size === 0 && ws.length) picked = new Set(ws.map(w => w[0]));
+    const use = ws.filter(w => picked.has(w[0]));
+    view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+      <div class="stack noprint" style="gap:6px"><h1>Speech sound practice</h1><p class="muted">Word lists by sound and where it comes in the word, with pictures. Print a practice sheet, or practise on screen together. ${IS_PRO() ? "" : "Check with your speech pathologist which sounds and words to work on."}</p></div>
+      <div class="card stack noprint"><b>Sound</b><div class="chips pick">${SND.map(x => `<label class="chip"><input type="radio" name="snd" value="${x.id}"${x === snd ? " checked" : ""}> ${esc(x.label.split(" (")[0])}</label>`).join("")}</div>
+        ${snd.id.endsWith("bl") ? "" : `<b>Where in the word</b><div class="chips pick">${Object.entries(POS).filter(([k]) => snd[k]?.length).map(([k, t]) => `<label class="chip"><input type="radio" name="pos" value="${k}"${k === pos ? " checked" : ""}> ${t[0].toUpperCase() + t.slice(1)}</label>`).join("")}</div>`}
+        <div class="grid2"><label class="f">Your own words <small>Optional, separated by commas</small><input type="text" id="spX" maxlength="200" value="${esc(extra)}" placeholder="e.g. Bunnings, sausage"></label><label class="f">Tries per word <select id="spR">${[3, 5, 10].map(n => `<option${n === reps ? " selected" : ""}>${n}</option>`).join("")}</select></label></div></div>
+      <div class="card stack noprint"><div class="row" style="justify-content:space-between"><b>Words</b><span class="small muted">${use.length} of ${ws.length} chosen. Tap to leave one out.</span></div>
+        <div class="spgrid">${ws.map(([w, e]) => `<button type="button" class="spw" data-w="${esc(w)}" aria-pressed="${picked.has(w)}"><span>${e}</span>${esc(w)}</button>`).join("")}</div>
+        <div class="row"><button class="btn primary" type="button" id="spPrint">Print practice sheet</button><button class="btn" type="button" id="spPlay">Practise on screen</button><button class="btn" type="button" id="spGoal">Add as a goal</button></div><p class="small" id="spMsg" role="status"></p></div>
+      <div class="printonly"><h1 style="font-size:26px">${esc(heading())}</h1><p>Name: ${esc(c.name)} &nbsp; Date: ____________ &nbsp; Say each word, then colour a circle.</p>
+        <div class="spprint">${use.map(([w, e]) => `<div class="spcard"><span class="spe">${e}</span><b>${esc(w)}</b><span class="spc">${"○ ".repeat(reps)}</span></div>`).join("")}</div></div>
+    </div>`;
+    view.querySelectorAll("input[name=snd]").forEach(r => r.onchange = () => { snd = SND.find(x => x.id === r.value); pos = ["start", "middle", "end"].find(k => snd[k]?.length); picked = null; draw(); });
+    view.querySelectorAll("input[name=pos]").forEach(r => r.onchange = () => { pos = r.value; picked = null; draw(); });
+    $("spX").onchange = () => { extra = $("spX").value; picked = null; draw(); };
+    $("spR").onchange = () => { reps = +$("spR").value; draw(); };
+    view.querySelectorAll(".spw").forEach(b => b.onclick = () => { const w = b.dataset.w; picked.has(w) ? picked.delete(w) : picked.add(w); if (!picked.size) picked.add(w); draw(); });
+    $("spPrint").onclick = () => window.print();
+    $("spGoal").onclick = async () => { const t = `Says the "${snd.label.split(" (")[0]}" sound ${snd.id.endsWith("bl") ? "in words" : POS[pos] + " of words"} (${use.slice(0, 8).map(w => w[0]).join(", ")})`.slice(0, 300);
+      try { await db.addGoal(childId, t); $("spMsg").innerHTML = `Goal added. <a href="#/child/${childId}/goals">Track it on the goals page →</a>`; } catch(err){ $("spMsg").textContent = err.message; } };
+    $("spPlay").onclick = () => { let i = 0; const box = document.createElement("div"); box.className = "spplay"; document.body.appendChild(box);
+      const show = () => { const [w, e] = use[i]; box.innerHTML = `<div class="spcardbig"><span>${e}</span><b>${esc(w)}</b><p class="small muted">${i + 1} of ${use.length}</p><div class="row" style="justify-content:center"><button class="btn" type="button" data-p>◀ Back</button><button class="btn primary" type="button" data-n>${i < use.length - 1 ? "Next ▶" : "Finish"}</button></div><button class="btn quiet small" type="button" data-x>Close</button></div>`;
+        box.querySelector("[data-p]").onclick = () => { if (i > 0) { i--; show(); } };
+        box.querySelector("[data-n]").onclick = () => { if (i < use.length - 1) { i++; show(); } else box.remove(); };
+        box.querySelector("[data-x]").onclick = () => box.remove(); };
+      if (use.length) show(); };
+  };
+  draw();
+}
+
+/* Phrase board sets to send to a family */
+async function boardSetsView(childId){
+  const c = await db.child(childId); const R = window.SHE_BOARD_SETS;
+  const from0 = [IS_PRO() ? user?.user_metadata?.role : "", user?.user_metadata?.organisation].filter(Boolean).join(", ");
+  view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+    <div class="stack" style="gap:6px"><h1>Phrase board sets</h1><p class="muted">Ready-made sets for the free Spectrum Talk board. ${IS_PRO() ? `Send a set to ${esc(c.name)}'s family as a link. When they open it on the phone or tablet with the board, they choose whether to add the phrases.` : "Add a set to your board, or send it to someone else's phone, like a grandparent's or the school's."}</p></div>
+    <label class="f" style="max-width:420px">From <small>Shown to whoever opens the link</small><input type="text" id="bsFrom" maxlength="60" value="${esc(from0)}"></label>
+    ${(R?.sets || []).map(t => `<section class="card stack"><h2>${esc(t.name)}</h2><p class="small muted">${esc(t.blurb)}</p>
+      <div class="chips">${t.p.map(([, e, w]) => `<span class="chip">${e} ${esc(w)}</span>`).join("")}</div>
+      <div class="row"><button class="btn primary" type="button" data-send="${t.id}">Send to ${IS_PRO() ? "the family" : "another phone"}</button><a class="btn" data-open="${t.id}" href="#" target="_blank" rel="noopener">Add to the board on this device</a></div></section>`).join("")}
+    <p class="small muted">Only the words and emoji are sent. Nothing is uploaded: the phrases travel inside the link.</p>
+  </div>`;
+  const linkFor = id => R.link(R.sets.find(x => x.id === id).p, $("bsFrom").value.trim(), new URL("../board/", location.href).href);
+  view.querySelectorAll("[data-open]").forEach(a => a.onclick = () => { a.href = linkFor(a.dataset.open); });
+  view.querySelectorAll("[data-send]").forEach(b => b.onclick = async () => { const t = R.sets.find(x => x.id === b.dataset.send), link = linkFor(t.id);
+    const msg = `${t.name} phrases for ${c.name}'s Spectrum Talk board. Open this link on the phone or tablet with the board, then tap "Add to my board":`;
+    try { if (navigator.share) { await navigator.share({ title: t.name, text: msg, url: link }); return; } } catch(e){ return; }
+    copyText(msg + "\n" + link); });
+}
+
 /* ---------- Home practice sheet (from a session plan) ---------- */
 async function homeSheetView(planId){
   const p = await db.plan(planId); const c = await db.child(p.child_id).catch(() => ({ name: "", id: p.child_id }));
@@ -1565,6 +1903,13 @@ async function route(){
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/year\/(\d{4})$/))) return guard(() => yearView(m[1], +m[2]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/report$/))) return guard(() => reportView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/goals$/))) return guard(() => goalsView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/words$/))) return guard(() => wordsView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/regulation$/))) return guard(() => regulationView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/schedules$/))) return guard(() => schedulesView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/schedule\/([\w-]+)$/))) return guard(() => scheduleEditView(m[1], m[2]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/motor$/))) return guard(() => motorView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/speech$/))) return guard(() => speechView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/board-sets$/))) return guard(() => boardSetsView(m[1]));
   if ((m = h.match(/^\/plan\/([\w-]+)\/home$/))) return guard(() => homeSheetView(m[1]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/worksheets$/))) return guard(() => worksheetsView(m[1]));
   if (LIVE && (m = h.match(/^\/worksheet\/([\w-]+)$/))) return guard(() => worksheetView(m[1]));
