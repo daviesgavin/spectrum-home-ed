@@ -134,6 +134,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .t1{background:var(--tint1)}.t2{background:var(--tint2)}.t3{background:var(--tint3)}.t4{background:var(--tint4)}.t5{background:var(--tint5)}.t6{background:var(--tint6)}
 .features{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
 .features li{display:flex;gap:10px}
+.toolgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:1000px){.toolgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.toolgrid{grid-template-columns:1fr}}
+.tcard{background:var(--surface,#fff);border:1px solid var(--line,#dfe6e8);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.tcard h3{margin:0;font-size:19px}.tcard p{margin:0;font-size:15px;line-height:1.5}.tcard .ti{font-size:32px;line-height:1}
 /* evidence */
 .evid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:e}
 .evid li{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:16px}
@@ -321,6 +326,7 @@ section[id],main{scroll-margin-top:72px}
           <li><span class="tick">✓</span><span>Record your child's scripts and what they mean</span></li>
           <li><span class="tick">✓</span><span>Installs on an iPhone or iPad home screen and works offline</span></li>
           <li><span class="tick">✓</span><span>Grown-up settings locked behind a 2-second hold</span></li>
+          <li><span class="tick">✓</span><span>Ready-made sets, including core words, that a therapist or parent can send to another phone as a link</span></li>
         </ul>
         <div class="ctas"><a class="btn primary" href="board/">Open the phrase board</a></div>
       </div>
@@ -335,6 +341,23 @@ section[id],main{scroll-margin-top:72px}
           <button class="tile t6" data-say="All done!"><span>✋</span>All done</button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="wrap stack" style="gap:28px">
+      <div class="stack"><p class="eyebrow">Built in</p><h2>Therapy and home tools</h2><p class="lead">The everyday tools speech pathologists, OTs and families reach for, in one place and built around each child. The first seven are free on every account, even before you subscribe.</p></div>
+      <div class="toolgrid">
+        <div class="tcard"><span class="ti" aria-hidden="true">🎯</span><h3>Goal tracking</h3><p>Tap after each try: not yet, full help, prompted or independent. See weekly progress and copy a summary for NDIS reports.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">🗣️</span><h3>Words and phrases record</h3><p>Every new word, sign, AAC message, gesture or script, dated and grouped by month, so you can see language growing.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">🌡️</span><h3>Regulation tracker</h3><p>A quick note when things go well or get hard. It shows the common triggers, what helps them settle and the harder times of day.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">📅</span><h3>Visual schedules</h3><p>First/Then boards and step-by-step routines from picture cards, including your child's favourites. Print, laminate and velcro.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">✏️</span><h3>Fine motor sheets</h3><p>Printable tracing lines, shapes, letters and names, cutting lines and mazes, with your child's favourite things as the pictures.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">🔤</span><h3>Speech sound practice</h3><p>Picture word lists for 22 sounds plus s, l and r blends, at the start, middle or end of words. Print a practice sheet or practise on screen.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">💬</span><h3>Core words and phrase sets</h3><p>Ready-made sets for the phrase board, including 24 core words. Add them to your board, or send them to another phone as a link.</p></div>
+        <div class="tcard"><span class="ti" aria-hidden="true">🏡</span><h3>Home practice sheets</h3><p>With the Professional plan: after each session, a one-page sheet for the family: what to practise, words to use, how to help and a week of ticks.</p></div>
+      </div>
+      <div class="ctas"><a class="btn primary" href="app/#/signup">Start free</a><a class="btn ghost" href="app/#/signup/pro">I'm a teacher or therapist</a></div>
     </div>
   </section>
 
@@ -368,6 +391,7 @@ section[id],main{scroll-margin-top:72px}
         <li>Unlimited personalised weekly plans, year plans and worksheets, under fair use</li>
         <li>Your state's registration guide, written education program and progress reports</li>
         <li>Photo and video evidence on every lesson, and learning time by curriculum area</li>
+        <li>Plus the free therapy and home tools: goal tracking, regulation tracker, visual schedules, fine motor and speech sheets</li>
         <li>Up to 3 children on one plan</li>
         <li>Cancel any time in the app. The phrase board stays free for everyone.</li>
       </ul>
@@ -383,7 +407,9 @@ section[id],main{scroll-margin-top:72px}
         <li>Small-group sessions for up to 4 students, with adjustments for each one</li>
         <li>Goal plans in an IEP or ILP style, with measurable short-term objectives</li>
         <li>Progress reports written for families in plain English, or for your team</li>
-        <li>A 5-minute home practice idea after every session, to share with families</li>
+        <li>A printable home practice sheet after every session, for the family to bring back</li>
+        <li>Goal tracking by prompt level, with progress you can paste into NDIS reports</li>
+        <li>Speech sound word lists, core word sets, fine motor sheets, visual schedules and a regulation tracker</li>
         <li>Students added by initials only, with a consent check before you start</li>
       </ul>
       <p><a class="btn primary" href="app/#/signup/pro">Start as a professional</a></p>
