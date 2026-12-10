@@ -1002,7 +1002,8 @@ function goalFacts(goals, trials){
 }
 async function goalsView(childId, from, to){
   const c = await db.child(childId); to = to || iso(new Date()); from = from || daysAgo(83);
-  const [goals, trials] = await Promise.all([db.goals(childId), db.trials(childId, from, to)]);
+  let goals, trials; try { [goals, trials] = await Promise.all([db.goals(childId), db.trials(childId, from, to)]); }
+  catch(e){ view.innerHTML = `<div class="card stack"><h2>Goal tracking is nearly ready</h2><p>It's being switched on. Please check back a little later.</p><p><a class="btn" href="#/child/${childId}">Back to ${esc(c.name)}</a></p></div>`; return; }
   const pro = IS_PRO(), summary = goalSummaryText(c, goals, trials, from, to);
   const fromProfile = !goals.length && c.goals ? c.goals.split(/\n|;|•/).flatMap(x => x.split(/\.\s+(?=[A-Z])/)).map(x => x.replace(/^[-*\d.)\s]+/, "").trim()).filter(x => x.length > 3).slice(0, 12) : [];
   view.innerHTML = `<div class="stack">${banner()}
