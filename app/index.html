@@ -181,13 +181,42 @@ textarea{min-height:72px;resize:vertical}
 .isteps{display:grid;gap:10px;padding-left:22px;margin:0}
 .isteps li{line-height:1.5}
 .installcard{border:2px solid var(--accent)}
-@media (max-width:420px){#acctEmail{display:none}}
+@media (max-width:420px){#acctEmail,.ilt{display:none}.navr{gap:6px}.atchip{padding:3px 8px;font-size:12px}#signOut{white-space:nowrap;padding:6px 10px;font-size:13px}.brand{font-size:17px!important;gap:6px!important;min-width:0;flex:0 1 auto;line-height:1.15}.navr{flex:none}}
+@media (max-width:380px){#installLink{display:none!important}}
+.atchip{font:700 13px var(--body);padding:4px 10px;border-radius:999px;text-decoration:none;white-space:nowrap;border:1.5px solid var(--line);color:var(--ink);background:var(--bg)}
+.atchip.pro{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.atype{border:0;padding:0;margin:0}.atype legend{padding:0;margin-bottom:8px}
+.atiles .level{padding:14px}.aemo{font-size:26px;line-height:1;display:block!important;margin-bottom:4px}
+.atiles .level .aget{display:block;margin-top:6px;font-size:13px;color:var(--ink)}
+.atiles .level input{margin-top:6px}
+.goal{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.gtext{margin:0;font-weight:700}
+.gbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:420px){.gbtns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gbtns button{font:700 15px var(--body);padding:12px 6px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:48px}
+.gbtns button.gI{background:var(--i);border-color:var(--good)}.gbtns button.gP{background:var(--p);border-color:var(--warn)}.gbtns button.gH{background:var(--h);border-color:var(--bad)}
+.gbtns button:active{transform:scale(.97)}.gbtns button:disabled{opacity:.6}
+.gline{margin:0}.gdots{display:inline-flex;gap:3px;vertical-align:middle;flex-wrap:wrap}
+.gd{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--line);vertical-align:middle}
+.gd.gI{background:var(--good)}.gd.gP{background:var(--warn)}.gd.gH{background:var(--bad)}
+.gkey .gd{margin:0 3px 0 10px}.gkey .gd:first-child{margin-left:0}
+.gprog{border-top:1px solid var(--line);padding-top:10px}.gprog p{margin:0 0 4px}
+.gbars{width:100%;height:auto;max-height:110px;display:block}
+.gup{color:var(--good)}.gdown{color:var(--bad)}
+.gman{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
+#gSum{width:100%;font:15px/1.5 var(--body);padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.hgrid{width:100%;border-collapse:collapse;font-size:15px}.hgrid th,.hgrid td{border:1px solid var(--line);padding:10px 8px;text-align:left}.hgrid td:last-child{width:40%}
+.hbox{display:inline-block;width:20px;height:20px;border:2px solid var(--ink);border-radius:4px}
+#atCard{scroll-margin-top:80px}
+.swline{text-align:center;margin-top:8px}
+@media print{.gbars rect{print-color-adjust:exact;-webkit-print-color-adjust:exact}.gprog{break-inside:avoid}.hsheet h1{font-size:26px}.hsheet h2{font-size:18px;margin:8px 0 2px}.hgrid td{padding:12px 8px}header.top{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap nav">
   <a class="brand" href="../"><span class="bars" aria-hidden="true"><i style="height:9px;background:var(--a1)"></i><i style="height:13px;background:var(--a2)"></i><i style="height:17px;background:var(--a3)"></i><i style="height:20px;background:var(--a4)"></i><i style="height:17px;background:var(--a5)"></i><i style="height:13px;background:var(--a6)"></i></span>Spectrum Home Ed</a>
-  <div class="navr" id="acct" hidden><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen">📲 Install</a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
+  <div class="navr" id="acct" hidden><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen" aria-label="Install the app">📲<span class="ilt"> Install</span></a><a class="atchip" id="acctType" href="#/account-type" title="Your account type. Tap to change it."></a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
 </div></header>
 <main><div class="wrap" id="view" aria-live="polite"></div></main>
 <footer class="wrap noprint" style="padding-block:28px 40px;font-size:14px;color:var(--muted)"><a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></footer>
@@ -273,6 +302,14 @@ if (LIVE) {
       for (let i = 0; i < rows.length; i += 100) await sb.storage.from("evidence").remove(rows.slice(i, i + 100).map(r => r.path));
     },
     async setMediaConsent(childId){ must(await sb.from("children").update({ media_consent_at: new Date().toISOString() }).eq("id", childId)); },
+    /* goal tracking: one row per try */
+    async goals(childId){ return must(await sb.from("goal_targets").select("*").eq("child_id", childId).order("created_at")); },
+    async addGoal(childId, text){ return must(await sb.from("goal_targets").insert({ child_id: childId, text }).select().single()); },
+    async updateGoal(id, patch){ return must(await sb.from("goal_targets").update(patch).eq("id", id).select().single()); },
+    async deleteGoal(id){ must(await sb.from("goal_targets").delete().eq("id", id)); },
+    async trials(childId, from, to){ let q = sb.from("goal_trials").select("*").eq("child_id", childId); if (from) q = q.gte("logged_on", from); if (to) q = q.lte("logged_on", to); return must(await q.order("created_at").limit(5000)); },
+    async addTrial(t){ return must(await sb.from("goal_trials").insert(t).select().single()); },
+    async deleteTrial(id){ must(await sb.from("goal_trials").delete().eq("id", id)); },
     async logs(planId){ return must(await sb.from("lesson_logs").select("*").eq("plan_id", planId)); },
     async log(planId, key, rating, note){ return must(await sb.from("lesson_logs").upsert({ plan_id: planId, lesson_key: key, rating, note }, { onConflict:"plan_id,lesson_key" }).select().single()); },
     async generate(child, week, focus, extra, onProgress){
@@ -382,6 +419,13 @@ if (LIVE) {
     async logs(planId){ return load().logs.filter(l => l.plan_id === planId); },
     async log(planId, key, rating, note){ const d = load(); let l = d.logs.find(x => x.plan_id === planId && x.lesson_key === key); if (!l) { l = { id: uuid(), plan_id: planId, lesson_key: key }; d.logs.push(l); } l.rating = rating; l.note = note; save(d); return l; },
     async access(){ return { comp: true }; },
+    async goals(childId){ return (load().goals || []).filter(g => g.child_id === childId); },
+    async addGoal(childId, text){ const d = load(); const g = { id: uuid(), child_id: childId, text, active: true, created_at: new Date().toISOString() }; (d.goals ||= []).push(g); save(d); return g; },
+    async updateGoal(id, patch){ const d = load(); const g = (d.goals || []).find(x => x.id === id); Object.assign(g, patch); save(d); return g; },
+    async deleteGoal(id){ const d = load(); d.goals = (d.goals || []).filter(x => x.id !== id); d.trials = (d.trials || []).filter(t => t.goal_id !== id); save(d); },
+    async trials(childId, from, to){ return (load().trials || []).filter(t => t.child_id === childId && (!from || t.logged_on >= from) && (!to || t.logged_on <= to)); },
+    async addTrial(t){ const d = load(); t = { ...t, id: uuid(), created_at: new Date().toISOString() }; (d.trials ||= []).push(t); save(d); return t; },
+    async deleteTrial(id){ const d = load(); d.trials = (d.trials || []).filter(t => t.id !== id); save(d); },
     async generateTemplate(child, week, focus){ return this.generate(child, week, focus); },
     async generate(child, week, focus){ await new Promise(r => setTimeout(r, 900)); const content = window.SHE_demoPlan(child, week, focus); const d = load(); const p = { id: uuid(), child_id: child.id, week_start: week, title: content.title, content, source: "demo", created_at: new Date().toISOString() }; d.plans.push(p); save(d); return p; }
   };
@@ -409,33 +453,36 @@ const banner = () => LIVE ? "" : `<p class="banner noprint"><b>Demo mode.</b> Ev
 async function guard(fn){ try { await fn(); } catch(e){ console.error(e); view.innerHTML = `<div class="card stack"><h2>Something went wrong</h2><p>${esc(e.message)}</p><p><a class="btn" href="#/">Back to your family</a></p></div>`; } }
 
 /* ---------- views ---------- */
-function authView(mode = "in"){
+function authView(mode = "in", preType = ""){
   view.innerHTML = `<div class="authbox stack">
     <div class="stack" style="gap:8px"><h1>${mode === "up" ? "Create your account" : mode === "reset" ? "Reset your password" : "Welcome back"}</h1>
     <p class="muted">${mode === "up" ? "Free to start. Set up a profile for each learner and get a personalised plan." : mode === "reset" ? "We'll email you a link to set a new password." : "Sign in to see your plans."}</p></div>
     <form class="card stack" id="authForm" novalidate>
-      ${mode === "up" ? `<div class="stack" style="gap:8px"><b>I'm a…</b><div class="levels">
-        <label class="level"><input type="radio" name="atype" value="family" checked><span><b>Parent or carer</b><span>Home educating, or supporting my own child's learning</span></span></label>
-        <label class="level"><input type="radio" name="atype" value="pro"><span><b>Teacher, therapist or education professional</b><span>Planning for students I work with</span></span></label></div></div>
-        <div class="grid2" id="proBox" hidden><label class="f">Your role <select id="aRole">${PRO_ROLES.map(r => `<option>${r}</option>`).join("")}</select></label><label class="f">School, practice or organisation <small>Optional</small><input type="text" id="aOrg" maxlength="80"></label></div>` : ""}
+      ${mode === "up" ? `<fieldset class="atype stack"><legend><b>1. Who is this account for?</b> <span class="small muted">Choose one</span></legend><div class="levels atiles">
+        <label class="level"><input type="radio" name="atype" value="family"${preType === "family" ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🏡</span><b>Parent or carer</b><span>Home educating, or helping my own child learn</span><span class="aget">Weekly lesson plans · your state's registration steps · registration pack · progress reports</span></span></label>
+        <label class="level"><input type="radio" name="atype" value="pro"${preType === "pro" ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🧑‍🏫</span><b>Teacher, therapist or professional</b><span>Speech pathologist, OT, teacher, EA, tutor or psychologist</span><span class="aget">Session and group plans · goal plans · goal tracking · home practice sheets · up to 15 students</span></span></label></div>
+        <p class="small muted">You can change this later under Account.</p></fieldset>
+        <div class="grid2" id="proBox" ${preType === "pro" ? "" : "hidden"}><label class="f">Your role <select id="aRole">${PRO_ROLES.map(r => `<option>${r}</option>`).join("")}</select></label><label class="f">School, practice or organisation <small>Optional</small><input type="text" id="aOrg" maxlength="80"></label></div>` : ""}
       <label class="f">Email <input type="email" id="aEmail" autocomplete="email" required value="${esc(sessionStorage.getItem("she-email") || "")}"></label>
       ${mode !== "reset" ? `<label class="f">Password <small>At least 8 characters</small><input type="password" id="aPass" autocomplete="${mode === "up" ? "new-password" : "current-password"}" minlength="8" required></label>` : ""}
       ${mode === "in" ? `<p class="forgot"><a href="#/reset" id="aForgot">Forgot your password?</a></p>` : ""}
       <p class="small" id="aMsg" role="alert"></p>
       ${mode === "up" ? `<p class="small muted">By creating an account you agree to our <a href="../terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and confirm you're 18 or over.</p>` : ""}
-      <button class="btn primary" type="submit" id="aGo">${mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}</button>
+      <button class="btn primary" type="submit" id="aGo">${mode === "up" ? (preType === "pro" ? "Create professional account" : preType === "family" ? "Create parent account" : "Create account") : mode === "reset" ? "Send reset link" : "Sign in"}</button>
     </form>
-    <p class="row small">${mode === "in" ? `New here? <a href="#/signup">Create an account</a>` : mode === "reset" ? `<a href="#/signin">Back to sign in</a>` : `<a href="#/signin">I already have an account</a>`}</p>
+    <p class="row small">${mode === "in" ? `New here? <a href="#/signup/family">Create a parent account</a> or <a href="#/signup/pro">a professional account</a>` : mode === "reset" ? `<a href="#/signin">Back to sign in</a>` : `<a href="#/signin">I already have an account</a>`}</p>
   </div>`;
   const keepEmail = () => { try { sessionStorage.setItem("she-email", $("aEmail").value.trim()); } catch {} };
   $("aEmail").addEventListener("input", keepEmail);
-  document.querySelectorAll("input[name=atype]").forEach(r => r.onchange = () => { $("proBox").hidden = document.querySelector("input[name=atype]:checked").value !== "pro"; });
+  document.querySelectorAll("input[name=atype]").forEach(r => r.onchange = () => { const pro = document.querySelector("input[name=atype]:checked").value === "pro";
+    $("proBox").hidden = !pro; $("aGo").textContent = pro ? "Create professional account" : "Create parent account"; $("aMsg").textContent = ""; });
   $("authForm").onsubmit = async e => {
     e.preventDefault();
     const email = $("aEmail").value.trim(), pass = $("aPass")?.value || "";
     const msg = $("aMsg"); msg.textContent = ""; msg.style.color = "var(--bad)";
     if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = "Enter a valid email address."; return; }
     if (mode !== "reset" && pass.length < 8) { msg.textContent = "Passwords need at least 8 characters."; return; }
+    if (mode === "up" && !document.querySelector("input[name=atype]:checked")) { msg.textContent = "Choose who the account is for first: parent or carer, or professional."; document.querySelector(".atype").scrollIntoView({ block: "center" }); return; }
     $("aGo").disabled = true;
     try {
       if (mode === "up") { const pro = document.querySelector("input[name=atype]:checked")?.value === "pro";
@@ -528,7 +575,7 @@ async function homeView(){
       <p>Student information is private. Please use <b>initials or a nickname</b>, not full names, and keep details general.</p>
       <label class="row" style="align-items:flex-start;gap:10px"><input type="checkbox" id="proOk" style="width:22px;height:22px;flex:none"> <span>I have permission to use my students' information here: consent from each student's parent or guardian, or my school or practice's approval. I'll follow my employer's privacy and technology policies.</span></label>
       <div><button class="btn primary" type="button" id="proOkGo">Continue</button></div><p class="small muted">Some schools and education departments only allow approved apps for student information. Check with your school if you're not sure.</p></div>` : ""}
-    <div class="row" style="justify-content:space-between"><div class="stack" style="gap:6px"><h1>${pro ? "Your students" : "Your family"}</h1>${LIVE ? `<div class="row"><span class="chip">${esc(accessLabel(acc))}</span><a class="small" href="#/billing">Account and billing</a>${acc.is_admin ? `<a class="small" href="#/admin">Admin dashboard</a>` : ""}</div>` : ""}</div>${full ? `<span class="small muted">${kids.length} of ${limit} ${KID(true)}</span>` : `<a class="btn primary" href="#/child/new">Add a ${KID()}</a>`}</div>
+    <div class="row" style="justify-content:space-between"><div class="stack" style="gap:6px"><h1>${pro ? "Your students" : "Your family"}</h1>${LIVE ? `<div class="row"><a class="atchip ${pro ? "pro" : "fam"}" href="#/account-type">${pro ? `Professional account${user?.user_metadata?.role ? ` · ${esc(user.user_metadata.role)}` : ""}` : "Parent or carer account"}</a><span class="chip">${esc(accessLabel(acc))}</span><a class="small" href="#/billing">Account and billing</a>${acc.is_admin ? `<a class="small" href="#/admin">Admin dashboard</a>` : ""}</div>` : ""}</div>${full ? `<span class="small muted">${kids.length} of ${limit} ${KID(true)}</span>` : `<a class="btn primary" href="#/child/new">Add a ${KID()}</a>`}</div>
     ${kids.length ? `<div class="kids">${kids.map(k => `<a class="card kid" href="#/child/${k.id}">
         <div class="row" style="justify-content:space-between"><h2>${esc(k.name)}</h2><span class="chip">${esc(k.state)}</span></div>
         <p class="muted small">${age(k.birth_year) ? `Age ${age(k.birth_year)} · ` : ""}${esc(SUP[k.support_level]?.label || "")}</p>
@@ -538,6 +585,7 @@ async function homeView(){
       : pro ? `<div class="card empty stack"><h2>Add your first student</h2><p>Use initials or a nickname. Tell us what they love, how they communicate and what you're working on, and we'll build session plans, weekly plans, goal plans and worksheets around them.</p><p><a class="btn primary" href="#/child/new">Add a student</a></p></div>`
       : `<div class="card empty stack"><h2>Start with your child</h2><p>Tell us what your child loves and how they communicate, and we'll build their first week of lessons around it.</p><p><a class="btn primary" href="#/child/new">Add your first child</a></p></div>`}
     ${kids.length ? installCard() : ""}
+    ${LIVE ? `<p class="small muted swline">${pro ? `Home educating your own child? <a href="#/account-type">Switch to a parent or carer account</a>` : `Teacher, speech pathologist or therapist? <a href="#/account-type">Switch to a professional account</a> for session plans, goal tracking and home practice sheets.`}</p>` : ""}
   </div>`;
   wireInstall(view);
   if ($("proOkGo")) $("proOkGo").onclick = async () => { if (!$("proOk").checked) { toast("Tick the box to confirm first"); return; } try { user = await db.setAccount({ pro_consent_at: new Date().toISOString() }); homeView(); } catch(e){ toast(e.message); } };
@@ -657,6 +705,7 @@ async function childView(id){
       ${t ? `<p><b>Term ${ti + 1}: ${esc(t.theme)}</b></p><ul style="margin:0;padding-left:20px">${(t.goals || []).map(g => `<li>${esc(g)}</li>`).join("")}</ul><p class="small muted">Weekly plans follow this term's theme and goals.</p>`
         : `<p class="small muted">Plan the whole year in 4 terms, each with a theme built on ${esc(c.name)}'s interests, goals, and a focus for every learning area. Weekly plans then follow the term.</p><div><a class="btn quiet" href="#/child/${id}/year/${yr}">Plan ${esc(c.name)}'s ${yr}</a></div>`}
       ${new Date().getMonth() >= 9 ? `<p class="small"><a href="#/child/${id}/year/${yr + 1}">Plan ${yr + 1} →</a></p>` : ""}</div>`; })() : ""}
+    <div class="card stack"><div class="row" style="justify-content:space-between"><h2>Goals and progress</h2><a class="small" href="#/child/${id}/goals">All goals and progress →</a></div><div class="stack" id="goalBox"><span class="spinner"></span></div></div>
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/worksheets"><h2>Worksheets</h2><p class="small muted">Printable practice for any subject and topic, at ${esc(c.name)}'s level and themed on their interests, with an answer key.</p><span class="small" style="color:var(--accent);font-weight:700">Make a worksheet →</span></a>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/report"><h2>Progress report</h2><p class="small muted">Everything you've recorded, organised by learning area with photos and a written summary, ready for ${pro ? "parents or your team" : `your ${c.state === "WA" ? "moderator" : "review or report"}`}.</p><span class="small" style="color:var(--accent);font-weight:700">Open the report →</span></a>` : ""}
     <form class="card stack" id="genForm">
@@ -673,6 +722,7 @@ async function childView(id){
       ${plans.length ? `<div class="plans">${plans.map(p => `<a class="planrow" href="#/plan/${p.id}"><span><b>${p.kind === "session" ? `${(p.group_ids || []).length ? "Group session" : "Session"} · ${nice(p.week_start)}` : `Week of ${nice(p.week_start)}`}</b><br><span class="muted small">${esc(p.title || "")}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div>` : `<p class="muted">No plans yet. Create the first one above.</p>`}
     </div>
   </div>`;
+  mountGoals($("goalBox"), c, null).catch(() => { $("goalBox").innerHTML = `<p class="small muted">Goal tracking isn't available yet.</p>`; });
   if ($("sesForm")) $("sesForm").onsubmit = async e => { e.preventDefault(); const date = $("sDate").value; if (!date) return;
     const grp = [...document.querySelectorAll("input[name=grp]:checked")].map(x => x.value);
     if (grp.length > 3) { $("sMsg").textContent = "A group can have up to 4 students, including this one."; return; }
@@ -719,6 +769,8 @@ async function planView(id, dayIdx = 0){
     <p class="small noprint"><a href="#/child/${p.child_id}">← ${esc(c.name)}</a></p>
     <div class="stack" style="gap:6px"><h1>${esc(ct.title || "Weekly plan")}</h1><p class="muted">${ct.kind === "session" ? `${esc(ct.group?.length ? ct.group.join(", ") : c.name)} · ${ct.group?.length ? "Group session" : "Session"} · ${nice(p.week_start)}${ct.session_minutes ? ` · ${ct.session_minutes} minutes` : ""}` : `${esc(c.name)} · Week of ${nice(p.week_start)}`} · ${esc(ct.framework || "")}</p></div>
     ${ct.home_practice ? `<div class="teach"><b>Home practice idea for families</b><p>${esc(ct.home_practice)}</p></div>` : ""}
+    ${ct.kind === "session" ? `<div class="row noprint"><a class="btn" href="#/plan/${id}/home">🏡 Home practice sheet for the family</a></div>
+    <div class="card stack noprint"><div class="row" style="justify-content:space-between"><h3>${esc(c.name)}'s goals this session</h3><a class="small" href="#/child/${c.id}/goals">Manage goals →</a></div><div class="stack" id="goalBox"><span class="spinner"></span></div></div>` : ""}
     ${ct.summary ? `<p>${esc(ct.summary)}</p>` : ""}
     <div class="card stack"><div class="row" style="justify-content:space-between"><h3>${ct.kind === "session" ? "Session progress" : "This week's progress"}</h3><span class="small muted">${done} of ${total} lessons recorded</span></div><div class="progress"><i style="width:${total ? Math.round(done/total*100) : 0}%"></i></div></div>
     ${ct.focus_goals?.length ? `<div class="card stack"><h3>Focus goals</h3><ul style="margin:0;padding-left:20px">${ct.focus_goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
@@ -730,6 +782,7 @@ async function planView(id, dayIdx = 0){
     ${ct.days.map((d,i) => `<section class="day stack" data-d="${i}" ${i === dayIdx ? "" : "hidden"}><h2>${esc(d.day)}</h2>${d.regulation ? `<p class="banner">Regulation: ${esc(d.regulation)}</p>` : ""}${d.lessons.map((l,k) => lessonHTML(l,i,k)).join("")}<div class="noprint"><button class="btn quiet" type="button" data-add="${i}">Add your own lesson</button></div></section>`).join("")}
     <div class="row noprint"><button class="btn" type="button" id="pPrint">Print this plan</button><span id="pDelArea"><button class="btn danger" type="button" id="pDel">Delete plan</button></span></div>
   </div>`;
+  if ($("goalBox")) mountGoals($("goalBox"), c, id).catch(() => { $("goalBox").innerHTML = `<p class="small muted">Goal tracking isn't available yet.</p>`; });
   view.querySelector(".daytabs").onclick = e => { const b = e.target.closest("[data-day]"); if (!b) return; const i = +b.dataset.day; view.querySelectorAll(".daytabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); view.querySelectorAll("section.day").forEach(s => s.hidden = +s.dataset.d !== i); dayIdx = i; };
   view.querySelectorAll("article.lesson").forEach(a => {
     const key = a.dataset.key, [d,k] = key.split("-").map(Number);
@@ -903,12 +956,135 @@ function compileReport(data, areasList){
   ].filter(Boolean).join("\n");
   return { rows, areas, trend, counts, facts };
 }
+/* ---------- Goal tracking ---------- */
+const GR = { N: "Not yet", H: "Full help", P: "Prompted", I: "Independent" };
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+function goalStats(list){ const c = { N: 0, H: 0, P: 0, I: 0 }; list.forEach(t => c[t.rating] = (c[t.rating] || 0) + 1); const n = list.length;
+  const half = Math.floor(n / 2), pI = l => l.length ? Math.round(l.filter(t => t.rating === "I").length / l.length * 100) : null;
+  return { n, ...c, days: new Set(list.map(t => t.logged_on)).size, pctI: pI(list), first: pI(list.slice(0, half)), second: pI(list.slice(half)), last: list.length ? list[list.length - 1].logged_on : null }; }
+const pc = (x, n) => n ? Math.round(x / n * 100) + "%" : "—";
+/* Quick tap tracker: used on the child page, the goals page and session plans */
+async function mountGoals(box, c, planId){
+  const [goals, trials] = await Promise.all([db.goals(c.id), db.trials(c.id, daysAgo(56))]);
+  const today = iso(new Date()), act = goals.filter(g => g.active);
+  box.innerHTML = act.length ? act.map(g => { const ts = trials.filter(t => t.goal_id === g.id), td = ts.filter(t => t.logged_on === today);
+      const now = goalStats(ts.filter(t => t.logged_on > daysAgo(28))), before = goalStats(ts.filter(t => t.logged_on <= daysAgo(28)));
+      return `<div class="goal" data-g="${g.id}"><p class="gtext">${esc(g.text)}</p>
+        <div class="gbtns" role="group" aria-label="How did this try go?">${["N", "H", "P", "I"].map(r => `<button type="button" class="g${r}" data-gr="${r}">${GR[r]}</button>`).join("")}</div>
+        <p class="small muted gline">${td.length ? `<span class="gdots">${td.map(t => `<i class="gd g${t.rating}" title="${GR[t.rating]}"></i>`).join("")}</span> Today: ${td.length} ${td.length === 1 ? "try" : "tries"}, ${td.filter(t => t.rating === "I").length} independent. <button type="button" class="linkbtn" data-undo="${td[td.length - 1].id}">Undo last</button>` : "Tap once after each try."}
+        ${now.n ? `<br>Last 4 weeks: <b>${now.pctI}% independent</b> over ${now.n} ${now.n === 1 ? "try" : "tries"}${before.n >= 3 ? ` (the 4 weeks before: ${before.pctI}%)` : ""}.` : ""}</p></div>`; }).join("")
+    : `<p class="small muted">No goals yet. Add the goals you're working on${c.goals ? ` (or bring them in from ${esc(c.name)}'s profile)` : ""}, then tap how each try went.</p><div><a class="btn quiet small" href="#/child/${c.id}/goals">Add goals</a></div>`;
+  box.querySelectorAll(".goal").forEach(el => {
+    el.querySelector(".gbtns").onclick = async e => { const b = e.target.closest("[data-gr]"); if (!b) return; el.querySelectorAll("[data-gr]").forEach(x => x.disabled = true);
+      try { await db.addTrial({ goal_id: el.dataset.g, child_id: c.id, plan_id: planId || null, rating: b.dataset.gr, logged_on: today }); await mountGoals(box, c, planId); }
+      catch(err){ toast(err.message); el.querySelectorAll("[data-gr]").forEach(x => x.disabled = false); } };
+    const u = el.querySelector("[data-undo]"); if (u) u.onclick = async () => { try { await db.deleteTrial(u.dataset.undo); toast("Last try removed"); await mountGoals(box, c, planId); } catch(err){ toast(err.message); } };
+  });
+}
+/* Weekly bars: share of tries at each help level, one bar per week */
+function goalBars(ts, from, to){
+  const wk = d => iso(mondayOf(new Date(new Date(d + "T00:00:00").getTime() - 6 * 864e5)));
+  const weeks = []; for (let d = new Date(wk(from) + "T00:00:00"); iso(d) <= to && weeks.length < 53; d.setDate(d.getDate() + 7)) weeks.push(iso(d));
+  if (weeks.length < 2) return "";
+  const by = {}; ts.forEach(t => (by[wk(t.logged_on)] ||= []).push(t));
+  const W = 560, H = 70, bw = W / weeks.length, col = { I: "var(--good)", P: "var(--warn)", H: "var(--bad)", N: "var(--line)" };
+  return `<svg class="gbars" viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="Tries each week by help level">${weeks.map((w, i) => { const l = by[w] || []; let y = H;
+    return `<g><title>Week of ${nice(w)}: ${l.length ? ["I", "P", "H", "N"].map(r => `${l.filter(t => t.rating === r).length} ${GR[r].toLowerCase()}`).join(", ") : "no tries"}</title>${l.length ? ["N", "H", "P", "I"].map(r => { const h = l.filter(t => t.rating === r).length / l.length * H; y -= h; return h ? `<rect x="${i * bw + bw * 0.12}" y="${y}" width="${bw * 0.76}" height="${h}" fill="${col[r]}"/>` : ""; }).join("") : `<rect x="${i * bw + bw * 0.12}" y="${H - 2}" width="${bw * 0.76}" height="2" fill="var(--line)"/>`}${i % Math.ceil(weeks.length / 8) === 0 ? `<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle" font-size="10" fill="var(--muted)">${new Date(w + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</text>` : ""}</g>`; }).join("")}</svg>`;
+}
+function goalSummaryText(c, goals, trials, from, to){
+  const rows = goals.map(g => ({ g, s: goalStats(trials.filter(t => t.goal_id === g.id)) })).filter(x => x.s.n);
+  if (!rows.length) return "";
+  return `Goal progress for ${c.name}, ${nice(from)} to ${nice(to)}\n\n` + rows.map(({ g, s }) => `${g.text}${g.active ? "" : " (achieved or paused)"}\nPractised on ${s.days} ${s.days === 1 ? "day" : "days"}, ${s.n} ${s.n === 1 ? "try" : "tries"}: independent ${pc(s.I, s.n)}, prompted ${pc(s.P, s.n)}, full help ${pc(s.H, s.n)}, not yet ${pc(s.N, s.n)}.${s.n >= 6 ? ` Independent ${s.first}% in the first half of the period and ${s.second}% in the second half.` : ""}`).join("\n\n");
+}
+function goalFacts(goals, trials){
+  const rows = goals.map(g => ({ g, s: goalStats(trials.filter(t => t.goal_id === g.id)) })).filter(x => x.s.n);
+  return rows.length ? "Goal tracking (each entry is one try, rated not yet, full help, prompted or independent):\n" + rows.map(({ g, s }) => `- ${g.text}: ${s.n} tries over ${s.days} days; independent ${s.I}, prompted ${s.P}, full help ${s.H}, not yet ${s.N}.${s.n >= 6 ? ` Independent ${s.first}% in the first half of the period, ${s.second}% in the second half.` : ""}`).join("\n") : "";
+}
+async function goalsView(childId, from, to){
+  const c = await db.child(childId); to = to || iso(new Date()); from = from || daysAgo(83);
+  const [goals, trials] = await Promise.all([db.goals(childId), db.trials(childId, from, to)]);
+  const pro = IS_PRO(), summary = goalSummaryText(c, goals, trials, from, to);
+  const fromProfile = !goals.length && c.goals ? c.goals.split(/\n|;|•/).flatMap(x => x.split(/\.\s+(?=[A-Z])/)).map(x => x.replace(/^[-*\d.)\s]+/, "").trim()).filter(x => x.length > 3).slice(0, 12) : [];
+  view.innerHTML = `<div class="stack">${banner()}
+    <p class="small noprint"><a href="#/child/${childId}">← ${esc(c.name)}</a></p>
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s goals</h1><p class="muted">Tap after each try: not yet, with full help, prompted, or independent. Progress builds up from the taps.</p></div>
+    <section class="card stack noprint"><h2>Track today</h2><div class="stack" id="gBox"><span class="spinner"></span></div></section>
+    <form class="card stack noprint" id="gAdd"><h2>Add a goal</h2>
+      <label class="f">Goal <small>${pro ? "Write it the way you'll measure it, for example: Requests a preferred item with a 2-symbol AAC message" : "For example: Asks for help using the board, or Waits for a turn in a game"}</small><input type="text" id="gText" maxlength="300" required></label>
+      <div class="row"><button class="btn primary" type="submit">Add goal</button>${fromProfile.length ? `<button class="btn quiet" type="button" id="gImport">Bring in ${fromProfile.length} ${fromProfile.length === 1 ? "goal" : "goals"} from ${esc(c.name)}'s profile</button>` : ""}</div>
+      <p class="small" id="gMsg" role="alert" style="color:var(--bad)"></p></form>
+    <form class="card row noprint" id="gPer" style="align-items:flex-end"><label class="f">From <input type="date" id="gFrom" value="${from}"></label><label class="f">To <input type="date" id="gTo" value="${to}"></label><button class="btn" type="submit">Update</button></form>
+    <section class="card stack"><h2>Progress, ${nice(from)} to ${nice(to)}</h2>
+      ${trials.length ? `<p class="small gkey"><i class="gd gI"></i> Independent <i class="gd gP"></i> Prompted <i class="gd gH"></i> Full help <i class="gd gN"></i> Not yet</p>
+      ${goals.filter(g => trials.some(t => t.goal_id === g.id)).map(g => { const ts = trials.filter(t => t.goal_id === g.id), s = goalStats(ts);
+        return `<div class="gprog"><p><b>${esc(g.text)}</b>${g.active ? "" : ` <span class="chip">Achieved or paused</span>`}</p>
+          <p class="small">${s.n} ${s.n === 1 ? "try" : "tries"} on ${s.days} ${s.days === 1 ? "day" : "days"} · <b>${pc(s.I, s.n)} independent</b> · ${pc(s.P, s.n)} prompted · ${pc(s.H, s.n)} full help · ${pc(s.N, s.n)} not yet${s.n >= 6 && s.first !== s.second ? ` · independent ${s.first}% → ${s.second}% <span class="${s.second > s.first ? "gup" : "gdown"}">${s.second > s.first ? "▲" : "▼"}</span>` : ""}</p>
+          ${goalBars(ts, from, to)}</div>`; }).join("")}`
+        : `<p class="small muted">No tries recorded in this period yet.</p>`}
+    </section>
+    ${summary ? `<section class="card stack noprint"><h2>Summary to copy</h2><p class="small muted">Paste it into a report, an NDIS progress report or an email${pro ? " to the family" : ""}. The progress report on ${esc(c.name)}'s page includes this too.</p><textarea id="gSum" rows="8" readonly>${esc(summary)}</textarea><div class="row"><button class="btn" type="button" id="gCopy">Copy summary</button><button class="btn" type="button" id="gPrint">Print or save as PDF</button></div></section>` : ""}
+    ${goals.length ? `<section class="card stack noprint"><h2>Manage goals</h2><div class="stack" style="gap:8px">${goals.map(g => `<div class="gman" data-g="${g.id}"><input type="text" value="${esc(g.text)}" maxlength="300" aria-label="Goal wording"><div class="row"><button class="btn quiet small" type="button" data-act>${g.active ? "Mark achieved or pause" : "Track again"}</button><button class="btn danger small" type="button" data-gdel>Delete</button></div><p class="small" role="status"></p></div>`).join("")}</div>
+      <p class="small muted">Achieved or paused goals leave the tap list but keep their history in reports. Deleting a goal deletes its history too.</p></section>` : ""}
+  </div>`;
+  mountGoals($("gBox"), c, null);
+  $("gAdd").onsubmit = async e => { e.preventDefault(); const t = $("gText").value.trim(); if (!t) return; try { await db.addGoal(childId, t); toast("Goal added"); goalsView(childId, from, to); } catch(err){ $("gMsg").textContent = err.message; } };
+  if ($("gImport")) $("gImport").onclick = async () => { $("gImport").disabled = true; try { for (const t of fromProfile) await db.addGoal(childId, t.slice(0, 300)); toast("Goals added. Edit the wording below if you like."); goalsView(childId, from, to); } catch(err){ $("gMsg").textContent = err.message; $("gImport").disabled = false; } };
+  $("gPer").onsubmit = e => { e.preventDefault(); if ($("gFrom").value && $("gTo").value && $("gFrom").value <= $("gTo").value) goalsView(childId, $("gFrom").value, $("gTo").value); };
+  if ($("gCopy")) $("gCopy").onclick = async () => { try { await navigator.clipboard.writeText($("gSum").value); toast("Copied"); } catch(e){ $("gSum").select(); toast("Select the text and copy it"); } };
+  if ($("gPrint")) $("gPrint").onclick = () => window.print();
+  view.querySelectorAll(".gman").forEach(el => { const g = goals.find(x => x.id === el.dataset.g), msg = el.querySelector("[role=status]"), inp = el.querySelector("input");
+    inp.onchange = async () => { const t = inp.value.trim(); if (!t) { inp.value = g.text; return; } try { await db.updateGoal(g.id, { text: t }); g.text = t; toast("Goal saved"); } catch(err){ msg.textContent = err.message; } };
+    el.querySelector("[data-act]").onclick = async () => { try { await db.updateGoal(g.id, { active: !g.active }); goalsView(childId, from, to); } catch(err){ msg.textContent = err.message; } };
+    el.querySelector("[data-gdel]").onclick = () => { msg.innerHTML = `<span class="confirm">Delete this goal and all its tries? This can't be undone.<button class="btn danger small" type="button" data-y>Delete</button><button class="btn quiet small" type="button" data-n>Keep</button></span>`;
+      msg.querySelector("[data-n]").onclick = () => { msg.textContent = ""; };
+      msg.querySelector("[data-y]").onclick = async () => { try { await db.deleteGoal(g.id); toast("Goal deleted"); goalsView(childId, from, to); } catch(err){ msg.textContent = err.message; } }; };
+  });
+}
+/* ---------- Home practice sheet (from a session plan) ---------- */
+async function homeSheetView(planId){
+  const p = await db.plan(planId); const c = await db.child(p.child_id).catch(() => ({ name: "", id: p.child_id }));
+  const ct = p.content, ls = (ct.days || []).flatMap(d => d.lessons || []);
+  const names = ct.group?.length ? ct.group : [c.name];
+  const hs = ct.home_sheet || {};
+  const words = [...new Set(ls.flatMap(l => l.key_words || []))].slice(0, 16);
+  const D = {
+    work: hs.work ?? (ct.focus_goals?.length ? ct.focus_goals : ls.map(l => l.goal).filter(Boolean)).slice(0, 5).map(x => "- " + x).join("\n"),
+    practice: hs.practice ?? (ct.home_practice || ls.map(l => l.hook).filter(Boolean).slice(0, 2).join(" ")),
+    words: hs.words ?? words.join(", "),
+    help: hs.help ?? "- Keep it short and fun: a few minutes, a few times a day, during things they already enjoy.\n- Wait 5 to 10 seconds before helping. Give them time to respond.\n- Show them how: point to or press the word on their board or device as you say it.\n- Accept any way of communicating: a look, a gesture, a sign, a sound or the board.\n- If they're upset or tired, stop and try another day.",
+    from: hs.from ?? [user?.user_metadata?.role, user?.user_metadata?.organisation].filter(Boolean).join(", ")
+  };
+  const F = [["work", "What we're working on", 5], ["practice", "Try this at home", 5], ["words", "Words and signs to use", 2], ["help", "How to help", 6]];
+  const lines = t => esc(t).replace(/\n/g, "<br>");
+  view.innerHTML = `<div class="stack hsheet">
+    <p class="small noprint"><a href="#/plan/${planId}">← Back to the session plan</a></p>
+    <div class="card stack noprint"><p class="small muted">A one-page sheet for the family. Edit anything below, then print it or save it as a PDF to email. Your changes are saved with this session.</p>
+      ${names.length > 1 ? `<label class="f" style="max-width:320px">Sheet for <select id="hName">${names.map(n => `<option>${esc(n)}</option>`).join("")}</select></label>` : ""}</div>
+    <div class="stack" style="gap:4px"><h1>Home practice for <span id="hN">${esc(names[0])}</span></h1><p class="muted">From our session on ${nice(p.week_start)}<span id="hFromP">${D.from ? ` · ${esc(D.from)}` : ""}</span></p></div>
+    <label class="f noprint" style="max-width:420px">From <small>Your name, role or practice</small><input type="text" id="hFrom" maxlength="100" value="${esc(D.from)}"></label>
+    ${F.map(([k, h, r]) => `<section class="psec stack" style="gap:6px"><h2>${h}</h2><textarea class="noprint" data-k="${k}" rows="${r}">${esc(D[k])}</textarea><div class="printonly ptext" data-p="${k}">${lines(D[k])}</div></section>`).join("")}
+    <section class="stack" style="gap:6px"><h2>This week</h2><p class="small muted">Tick a day when you practise, and circle how it went. Bring this back to the next session.</p>
+      <table class="hgrid"><thead><tr><th>Day</th><th>Practised?</th><th>How did it go?</th><th>Notes</th></tr></thead><tbody>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<tr><td>${d}</td><td><span class="hbox"></span></td><td class="small">Full help · Prompted · On their own</td><td></td></tr>`).join("")}</tbody></table></section>
+    <p class="small muted">Free talking phrase board for home: spectrumhomeed.com/board</p>
+    <div class="row noprint"><button class="btn primary" type="button" id="hPrint">Print or save as PDF</button><button class="btn" type="button" id="hSave">Save changes</button></div>
+  </div>`;
+  const collect = () => ({ ...Object.fromEntries(F.map(([k]) => [k, view.querySelector(`textarea[data-k="${k}"]`).value])), from: $("hFrom").value.trim() });
+  view.querySelectorAll("textarea[data-k]").forEach(t => t.oninput = () => { view.querySelector(`[data-p="${t.dataset.k}"]`).innerHTML = lines(t.value); });
+  $("hFrom").oninput = () => { $("hFromP").textContent = $("hFrom").value.trim() ? ` · ${$("hFrom").value.trim()}` : ""; };
+  if ($("hName")) $("hName").onchange = () => { $("hN").textContent = $("hName").value; };
+  const saveIt = async quiet => { try { ct.home_sheet = collect(); await db.savePlanContent(planId, ct); if (!quiet) toast("Saved"); } catch(e){ toast(e.message); } };
+  $("hSave").onclick = () => saveIt(false);
+  $("hPrint").onclick = async () => { await saveIt(true); window.print(); };
+}
+
 async function reportView(childId, from, to){
   const c = await db.child(childId); const g = window.SHE_GUIDES?.[c.state] || {};
   const today = iso(new Date()); const yearAgo = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); d.setDate(d.getDate() + 1); return iso(d); })();
   from = from || (c.reg_date && c.reg_date > yearAgo ? c.reg_date : yearAgo); to = to || today;
-  const [data, reps] = await Promise.all([db.reportData(childId, from, to), db.reports(childId)]);
+  const [data, reps, gGoals, gTrials] = await Promise.all([db.reportData(childId, from, to), db.reports(childId), db.goals(childId).catch(() => []), db.trials(childId, from, to).catch(() => [])]);
   const R = compileReport(data, FW[c.state]?.areas || []);
+  const gF = goalFacts(gGoals, gTrials); if (gF) R.facts += "\n" + gF;
+  const canWrite = R.rows.length || gTrials.length;
   const rep = reps.find(r => r.period_start === from && r.period_end === to) || null;
   const hrs = m => (Math.round(m / 60 * 10) / 10) + " h";
   const RLB = { H: "Full help", P: "Prompted", I: "Independent", skipped: "Skipped" };
@@ -925,14 +1101,17 @@ async function reportView(childId, from, to){
     ${R.trend.n >= 6 ? `<p class="banner">Lessons done independently: <b>${R.trend.first}%</b> in the first half of this period, <b>${R.trend.second}%</b> in the second half.</p>` : ""}
     <section class="card stack"><h2>Written summary</h2>
       ${rep ? rep.content.sections.map((x, i) => `<div class="stack psec" style="gap:6px"><h3>${esc(x.heading)}</h3><textarea class="noprint" data-i="${i}" rows="6">${esc(x.body)}</textarea><div class="printonly ptext">${esc(x.body)}</div></div>`).join("") + `<div class="row noprint"><button class="btn primary" type="button" id="rSave">Save changes</button></div>`
-        : `<p class="small muted">${R.rows.length ? `We'll write a summary from ${esc(c.name)}'s records for this period: an overview, progress in each learning area, communication and independence, wellbeing and next steps. It only uses what you've recorded.` : "Record how lessons went on your weekly plans, and the summary will be written from those records."}</p>`}
-      ${R.rows.length && IS_PRO() ? `<label class="f noprint" style="max-width:360px">Write it for <select id="rAud"><option value="parent">Parents and carers (plain English)</option><option value="team">The school or therapy team</option></select></label>` : ""}
-      ${R.rows.length ? `<div class="row noprint"><button class="btn ${rep ? "" : "primary"}" type="button" id="rWrite">${rep ? "Rewrite the summary" : "Write the summary"}</button><span id="rWait" hidden><span class="spinner"></span> Writing. Usually 1 to 2 minutes.</span></div><p id="rMsg" role="alert" style="color:var(--bad)"></p>` : ""}
+        : `<p class="small muted">${canWrite ? `We'll write a summary from ${esc(c.name)}'s records for this period: an overview, progress in each learning area, communication and independence, wellbeing and next steps. It only uses what you've recorded.` : "Record how lessons went on your weekly plans, and the summary will be written from those records."}</p>`}
+      ${canWrite && IS_PRO() ? `<label class="f noprint" style="max-width:360px">Write it for <select id="rAud"><option value="parent">Parents and carers (plain English)</option><option value="team">The school or therapy team</option></select></label>` : ""}
+      ${canWrite ? `<div class="row noprint"><button class="btn ${rep ? "" : "primary"}" type="button" id="rWrite">${rep ? "Rewrite the summary" : "Write the summary"}</button><span id="rWait" hidden><span class="spinner"></span> Writing. Usually 1 to 2 minutes.</span></div><p id="rMsg" role="alert" style="color:var(--bad)"></p>` : ""}
     </section>
     <section class="card stack"><h2>Learning areas</h2>
       ${tbl(["Learning area", "Lessons", "Time", "Independent", "Prompted", "Full help", "Photos"], Object.entries(R.areas).filter(([, x]) => x.lessons || x.ev.length).map(([a, x]) => [esc(a), x.lessons, hrs(x.minutes), x.I, x.P, x.H, x.ev.length]))}
     </section>
     ${Object.entries(R.areas).filter(([, x]) => x.ev.length).map(([a, x]) => `<section class="card stack evsec"><h2>${esc(a)}: evidence</h2><div class="evgrid">${x.ev.map(e => `<figure>${e.kind === "video" ? `<video src="${esc(e.url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(e.url)}" alt="${esc(e.lesson_title || "Evidence photo")}" loading="lazy">`}<figcaption class="small"><b>${esc(e.lesson_title || "")}</b><br>${nice(e.taken_on)}${e.kind === "video" ? " · video" : ""}</figcaption></figure>`).join("")}</div></section>`).join("")}
+    ${gTrials.length ? `<section class="card stack"><h2>Goals</h2>
+      ${tbl(["Goal", "Tries", "Days", "Independent", "Prompted", "Full help", "Not yet", "Independent, first half → second half"], gGoals.map(g => ({ g, s: goalStats(gTrials.filter(t => t.goal_id === g.id)) })).filter(x => x.s.n).map(({ g, s }) => [esc(g.text), s.n, s.days, pc(s.I, s.n), pc(s.P, s.n), pc(s.H, s.n), pc(s.N, s.n), s.n >= 6 ? `${s.first}% → ${s.second}%` : "—"]))}
+    </section>` : ""}
     <section class="card stack"><h2>Lesson notes</h2>
       ${tbl(["Date", "Lesson", "How it went", "Note"], R.rows.map(r => [nice(r.date), esc(r.title), esc(RLB[r.rating] || "—"), esc(r.note)]))}
     </section>
@@ -1174,7 +1353,7 @@ const PRO_PLAN = { key: "pro", name: "Professional", month: 39.99, year: 379, fe
 const PLANS = [
   { key: "family", name: "Family", month: 24.99, year: 229, features: ["Unlimited personalised AI lesson plans", "Weekly plans tailored to each child's interests", "Year plans: 4 terms, each with a theme and goals", "Step-by-step guide to your state's requirements, with deadlines", "Registration pack: your written education program, drafted for you", "Progress reports for your moderator or review, with photos", "Learning time tracked by curriculum area", "Photo and video evidence on every lesson", "Up to 3 children"], soon: ["Download all evidence as one folder", "Share plans with your child's therapists"] }
 ];
-async function billingView(){
+async function billingView(focus){
   const status = (location.hash.split("?")[1] || "").match(/status=(\w+)/)?.[1];
   let [acc, sub] = await Promise.all([db.access(), db.subscription()]);
   let use = null; try { const q = await db.sb.rpc("my_ai_usage"); use = q.error ? null : q.data; } catch(e){}
@@ -1186,6 +1365,13 @@ async function billingView(){
       <h1>Account and billing</h1>
       ${status === "success" ? `<p class="banner">${acc.subscribed ? "Thank you! Your subscription is active." : "Thanks! Your payment went through. It can take a minute to show here; refresh shortly."}</p>` : ""}
       ${status === "cancelled" ? `<p class="banner">Checkout was cancelled. You haven't been charged.</p>` : ""}
+      <div class="card stack" id="atCard"><div class="row" style="justify-content:space-between"><h2>Account type</h2><span class="atchip ${IS_PRO() ? "pro" : "fam"}">${IS_PRO() ? "Professional" : "Parent or carer"}</span></div>
+        <div class="levels atiles">
+          <label class="level"><input type="radio" name="swt" value="family"${IS_PRO() ? "" : " checked"}><span><span class="aemo" aria-hidden="true">🏡</span><b>Parent or carer</b><span>Weekly lesson plans, your state's registration steps, registration pack and progress reports.</span></span></label>
+          <label class="level"><input type="radio" name="swt" value="pro"${IS_PRO() ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🧑‍🏫</span><b>Teacher, therapist or professional</b><span>Session and group plans, goal plans, goal tracking, home practice sheets, up to 15 students.</span></span></label></div>
+        <div class="grid2" id="swPro" ${IS_PRO() ? "" : "hidden"}><label class="f">Your role <select id="swRole">${PRO_ROLES.map(r => `<option${user?.user_metadata?.role === r ? " selected" : ""}>${r}</option>`).join("")}</select></label><label class="f">School, practice or organisation <small>Optional</small><input type="text" id="swOrg" maxlength="80" value="${esc(user?.user_metadata?.organisation || "")}"></label></div>
+        <div><button class="btn primary small" type="button" id="swType" hidden>Save account type</button></div>
+        <p class="small muted">Switching changes the wording, features and plans you see. Your ${KID(true)}, plans and records stay. If you pay for a subscription, change it under Manage subscription.</p></div>
       ${status === "topup" ? `<p class="banner">Thank you! Your top-up has been added. If it doesn't show yet, refresh in a minute.</p>` : ""}
       ${acc.comp ? `<div class="card stack"><h2>You have free access</h2><p>Your account is on the free access list, so there's nothing to pay. You get unlimited personalised plans.</p></div>` :
         acc.subscribed && sub ? `<div class="card stack"><h2>${esc([...PLANS, PRO_PLAN].find(p => p.key === sub.plan)?.name || "Subscribed")}</h2><p>Status: <b>${esc(sub.status)}</b>${sub.current_period_end ? ` · renews ${nice(sub.current_period_end.slice(0,10))}` : ""}</p><div><button class="btn primary" type="button" id="portal">Manage subscription</button></div><p class="small muted">Change plan, update your card, download invoices or cancel.</p></div>` :
@@ -1202,9 +1388,7 @@ async function billingView(){
           <h3 style="margin-top:6px">Need more?</h3>
           <div class="grid2">${TOPUPS.map(t => `<div class="card stack" style="padding:14px"><b>${t.name}: A$${t.price.toFixed(2)}</b><span class="small muted">${t.blurb}</span><div><button class="btn ${out ? "primary" : "quiet"} small" type="button" data-topup="${t.key}">Buy ${t.name.toLowerCase()}</button></div></div>`).join("")}</div>
           <p class="small muted">One-off payment, not a subscription. Top-ups never expire while your account is open.</p></div>`; })() : ""}
-      <div class="card stack" style="margin-top:24px"><h2>Account type</h2><p>${IS_PRO() ? `Professional${user?.user_metadata?.role ? ` · ${esc(user.user_metadata.role)}` : ""}` : "Parent or carer"}</p>
-        <div><button class="btn quiet small" type="button" id="swType">${IS_PRO() ? "Switch to a parent or carer account" : "I'm a teacher, therapist or education professional"}</button></div>
-        <p class="small muted">Switching changes the wording, features and plan you see. Your ${KID(true)} and plans stay. If you have a subscription, change it under Manage subscription.</p></div>
+
       <div class="card stack" style="margin-top:24px"><h2>Contact us</h2><p>Questions, problems or ideas? Email <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a> and we'll get back to you, usually within a couple of days.</p></div>
       <div class="card stack" style="margin-top:24px"><h2>Change password</h2>
         <form class="stack" id="cpForm">${pwFormHTML("cp", "Change password")}</form></div>
@@ -1215,7 +1399,11 @@ async function billingView(){
       </div>
     </div>`;
     if ($("cpForm")) $("cpForm").onsubmit = async e => { e.preventDefault(); if (await savePw("cp")) { $("cpForm").reset(); $("cpMsg").style.color = "var(--good)"; $("cpMsg").textContent = "Password changed."; } };
-    if ($("swType")) $("swType").onclick = async () => { try { user = await db.setAccount({ account_type: IS_PRO() ? "family" : "pro" }); toast("Account type changed"); location.hash = "#/"; } catch(e){ toast(e.message); } };
+    const swSel = () => document.querySelector("input[name=swt]:checked")?.value;
+    const swDirty = () => { const pro = swSel() === "pro"; $("swPro").hidden = !pro; $("swType").hidden = pro === IS_PRO() && (!pro || ($("swRole").value === (user?.user_metadata?.role || "") && $("swOrg").value.trim() === (user?.user_metadata?.organisation || ""))); $("swType").textContent = pro === IS_PRO() ? "Save details" : pro ? "Switch to a professional account" : "Switch to a parent or carer account"; };
+    document.querySelectorAll("input[name=swt]").forEach(r => r.onchange = swDirty); if ($("swRole")) { $("swRole").onchange = swDirty; $("swOrg").oninput = swDirty; }
+    if ($("swType")) $("swType").onclick = async () => { const pro = swSel() === "pro"; try { user = await db.setAccount(pro ? { account_type: "pro", role: $("swRole").value, organisation: $("swOrg").value.trim() || null } : { account_type: "family" }); toast(pro ? "You're now on a professional account" : "You're now on a parent or carer account"); location.hash = "#/"; } catch(e){ toast(e.message); } };
+    if (focus === "type") $("atCard").scrollIntoView({ block: "start" });
     const bindDel = () => { $("delStart").onclick = () => {
       $("delArea").innerHTML = `<div class="stack"><label class="f">To confirm, type your email address <input type="email" id="delEmail" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <p id="delMsg" role="alert" style="color:var(--bad)"></p>
@@ -1351,18 +1539,20 @@ async function adminView(){
 
 /* ---------- router ---------- */
 async function route(){
-  const h = location.hash.replace(/^#/, "") || "/";
+  const h = location.hash.replace(/^#/, "") || "/"; let m0;
   if (LIVE && /access_token|type=recovery|error_description/.test(location.hash)) return; // supabase handles the redirect
   if (h === "/new-password" || recoveryPending) { if (location.hash !== "#/new-password") history.replaceState(null, "", location.pathname + "#/new-password"); return newPasswordView(); }
   if (h === "/install") return installView();
   if (!user) user = await db.session();
   $("acct").hidden = !user; $("acctEmail").textContent = user?.email || "";
+  if (user && LIVE) { $("acctType").hidden = false; $("acctType").textContent = IS_PRO() ? "Professional" : "Parent"; $("acctType").className = "atchip " + (IS_PRO() ? "pro" : "fam"); } else $("acctType").hidden = true;
   $("installLink").hidden = isStandalone();
   if (!LIVE) $("signOut").hidden = true;
-  if (!user) { if (h === "/signup") return authView("up"); if (h === "/reset") return authView("reset"); return authView("in"); }
+  if (!user) { if (h === "/signup") return authView("up"); if ((m0 = h.match(/^\/signup\/(pro|family)$/))) return authView("up", m0[1]); if (h === "/reset") return authView("reset"); return authView("in"); }
   window.scrollTo(0, 0);
   let m;
-  if (h === "/" || h === "/signin" || h === "/signup") return guard(homeView);
+  if (h === "/" || h === "/signin" || h.startsWith("/signup")) return guard(homeView);
+  if (h === "/account-type" && LIVE) return guard(() => billingView("type"));
   if (h === "/admin" && LIVE) return guard(adminView);
   if (h.split("?")[0] === "/billing" && LIVE) return guard(billingView);
   if (h === "/child/new") return guard(() => childFormView());
@@ -1373,6 +1563,8 @@ async function route(){
   if (LIVE && (m = h.match(/^\/program\/([\w-]+)$/))) return guard(() => programView(m[1]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/year\/(\d{4})$/))) return guard(() => yearView(m[1], +m[2]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/report$/))) return guard(() => reportView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/goals$/))) return guard(() => goalsView(m[1]));
+  if ((m = h.match(/^\/plan\/([\w-]+)\/home$/))) return guard(() => homeSheetView(m[1]));
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/worksheets$/))) return guard(() => worksheetsView(m[1]));
   if (LIVE && (m = h.match(/^\/worksheet\/([\w-]+)$/))) return guard(() => worksheetView(m[1]));
   if (LIVE && (m = h.match(/^\/compare\/([\w-]+)\/([\w-]+)$/))) return guard(() => compareView(m[1], m[2]));

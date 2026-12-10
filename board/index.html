@@ -106,6 +106,7 @@ textarea{min-height:60px;resize:vertical}
 .item .mini img{width:100%;height:100%;object-fit:cover}
 .item .txt{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
 .item .sub{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.shin{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.shin .card{max-width:520px;width:100%;display:flex;flex-direction:column;gap:10px}
 .item .btn{padding:6px 10px;font-size:13px}
 .count{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent);min-width:2.5ch;text-align:right}
 .preview{width:72px;height:72px;border-radius:12px;display:grid;place-items:center;font-size:40px;overflow:hidden;background:var(--bg)}
@@ -163,6 +164,7 @@ img{max-width:100%}
       <button class="btn" data-t="voice" aria-pressed="false">Voice</button>
       <button class="btn" data-t="backup" aria-pressed="false">Backup</button>
       <button class="btn" data-t="install" aria-pressed="false">Install</button>
+      <button class="btn" data-t="share" aria-pressed="false">Share</button>
     </div>
 
     <div data-p="phrases">
@@ -199,6 +201,19 @@ img{max-width:100%}
         <h2>All phrases</h2>
         <div class="list" id="pList"></div>
         <div id="resetArea"><button class="btn danger" id="reset">Reset to starter phrases</button></div>
+      </section>
+    </div>
+
+    <div data-p="share" hidden>
+      <section class="card">
+        <h2>Share phrases</h2>
+        <p class="hint">Send a set of phrases to another phone as a link: from a speech pathologist or teacher to a family, between parents, or from home to school. Tick the phrases, make the link, and send it by text or email. When they open it, they choose whether to add the phrases to their board.</p>
+        <p class="hint">Only the words and emoji are shared. Photos and sign videos stay on this phone, and nothing is uploaded anywhere: the phrases travel inside the link itself.</p>
+        <label>From <input type="text" id="shFrom" maxlength="60" placeholder="e.g. Larissa, speech pathologist"></label>
+        <div class="row"><button class="btn" id="shAll">Tick all</button><button class="btn" id="shNone">Untick all</button></div>
+        <div class="list" id="shList"></div>
+        <div class="row"><button class="btn primary" id="shMake">Make share link</button></div>
+        <div id="shOut" hidden><label>Share link <input type="text" id="shLink" readonly></label><div class="row"><button class="btn primary" id="shSend">Send…</button><button class="btn" id="shCopy">Copy link</button></div></div>
       </section>
     </div>
 
@@ -448,6 +463,36 @@ $('bFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileR
   $('ry').onclick=()=>{S={...S,...d,voice:{...S.voice,...(d.voice||{})}};delete S.app;delete S.saved;save();a.innerHTML='';$('bFile').value='';renderPanel();renderCats();renderGrid();loadSigns();toast('Board restored')};
   $('rn').onclick=()=>{a.innerHTML='';$('bFile').value=''}};r.readAsText(f)};
 const _rp=renderPanel;renderPanel=function(){_rp();showLast()};
+
+/* share phrase sets as a link */
+const b64u={enc:o=>{const b=new TextEncoder().encode(JSON.stringify(o));let t='';b.forEach(x=>t+=String.fromCharCode(x));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:s=>{const t=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(t,c=>c.charCodeAt(0))))}};
+function renderShare(){$('shList').innerHTML=CATS.map(c=>{const ps=S.phrases.filter(p=>p.cat===c.id);return ps.length?`<p class="hint" style="font-weight:700">${c.name}</p>`+ps.map(p=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-sh="${p.id}" style="width:22px;height:22px;flex:none"><span class="mini">${esc(p.emoji||'⭐')}</span><span class="txt">${esc(p.text)}</span></label>`).join(''):''}).join('');$('shOut').hidden=true}
+$('shAll').onclick=()=>{document.querySelectorAll('[data-sh]').forEach(x=>x.checked=true)};
+$('shNone').onclick=()=>{document.querySelectorAll('[data-sh]').forEach(x=>x.checked=false)};
+$('shMake').onclick=()=>{const ids=[...document.querySelectorAll('[data-sh]:checked')].map(x=>x.dataset.sh);
+  if(!ids.length)return toast('Tick at least one phrase');if(ids.length>60)return toast('Share up to 60 phrases at a time');
+  const ps=ids.map(id=>S.phrases.find(p=>p.id===id)).filter(Boolean).map(p=>[p.cat,p.emoji||'',p.text]);
+  const link=location.origin+location.pathname+'#add='+b64u.enc({f:$('shFrom').value.trim().slice(0,60),p:ps});
+  $('shLink').value=link;$('shOut').hidden=false;$('shSend').hidden=!navigator.share};
+$('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('shLink').value);toast('Link copied')}catch(e){$('shLink').select();toast('Select the link and copy it')}};
+$('shSend').onclick=async()=>{try{await navigator.share({title:'Phrases for Spectrum Talk',text:'Phrases for the Spectrum Talk board. Open this link on the phone or tablet that has the board:',url:$('shLink').value})}catch(e){}};
+document.querySelector('#ptabs').addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.t==='share')renderShare()});
+function checkIncoming(){const m=location.hash.match(/^#add=([\w-]+)$/);if(!m)return;history.replaceState(null,'',location.pathname);
+  let d;try{d=b64u.dec(m[1])}catch(e){return toast('That share link is incomplete. Ask for it to be sent again.')}
+  const ok=new Set(CATS.map(c=>c.id));const ps=(Array.isArray(d&&d.p)?d.p:[]).slice(0,60).filter(x=>Array.isArray(x)&&ok.has(x[0])&&typeof x[2]==='string'&&x[2].trim()).map(x=>({cat:x[0],emoji:String(x[1]||'').slice(0,8),text:x[2].trim().slice(0,120)}));
+  if(!ps.length)return toast('That share link has no phrases');
+  const have=new Set(S.phrases.map(p=>p.text.trim().toLowerCase()));const fresh=ps.filter(p=>!have.has(p.text.toLowerCase()));
+  const from=String(d.f||'').slice(0,60);const box=document.createElement('div');box.className='shin';
+  box.innerHTML=`<section class="card" role="dialog" aria-modal="true" aria-labelledby="shinH"><h2 id="shinH">${fresh.length?`Add ${fresh.length} shared phrase${fresh.length===1?'':'s'}?`:'You already have these phrases'}</h2>
+    <p class="hint">${from?`From ${esc(from)}. `:''}${fresh.length?'They will be added to your board. You can edit or delete them any time in Grown-up settings.':'Nothing new to add.'}</p>
+    <div class="list" style="max-height:45vh;overflow:auto">${(fresh.length?fresh:ps).map(p=>`<div class="item"><span class="mini">${esc(p.emoji||'⭐')}</span><span class="txt">${esc(p.text)}<span class="sub">${esc((CATS.find(c=>c.id===p.cat)||{}).name||'')}</span></span></div>`).join('')}</div>
+    <div class="row">${fresh.length?'<button class="btn primary" id="shinY">Add to my board</button><button class="btn" id="shinN">No thanks</button>':'<button class="btn primary" id="shinN">OK</button>'}</div></section>`;
+  document.body.appendChild(box);
+  $('shinN').onclick=()=>box.remove();
+  if($('shinY'))$('shinY').onclick=()=>{fresh.forEach(p=>S.phrases.push({id:uid(),...p,img:''}));S.cat=fresh[0].cat;save();box.remove();renderCats();renderGrid();toast(fresh.length+' phrase'+(fresh.length===1?'':'s')+' added')};
+}
+checkIncoming();addEventListener('hashchange',checkIncoming);
 
 /* offline */
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
