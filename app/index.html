@@ -1793,33 +1793,37 @@ const kpi = (label, value, sub = "") => `<div class="card" style="padding:14px">
 
 async function adminView(){
   const acc = await db.access();
-  if (!acc.is_admin) { view.innerHTML = `<div class="card stack"><h2>Admins only</h2><p><a href="#/">Back to your family</a></p></div>`; return; }
+  if (!acc.is_admin) { view.innerHTML = `<div class="card stack"><h2>Admins only</h2><p><a href="#/">Back to the home screen</a></p></div>`; return; }
   const r = await db.sb.rpc("admin_dashboard");
   if (r.error) throw new Error(r.error.message);
   const d = r.data, v = d.visits, g = d.registrations, rev = d.revenue;
   let admins = []; try { admins = await db.adminList(); } catch(e){ admins = null; }
   let ai = null; try { ai = await db.aiCosts(); } catch(e){}
   let st = null; try { const q = await db.sb.rpc("admin_storage"); st = q.error ? null : q.data; } catch(e){}
+  let x = null; try { const q = await db.sb.rpc("admin_dashboard_extra"); x = q.error ? null : q.data; } catch(e){}
+  const pd = t => nice(new Date(t).toLocaleDateString("en-CA", { timeZone: "Australia/Perth" }));
+  const typeTxt = (t, role) => t === "pro" ? `Professional${role ? ` · ${role}` : ""}` : "Parent";
+  const compBy = {}; (x?.comp_status || []).forEach(c => compBy[c.email] = c);
   const gb = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
   const me = (user?.email || "").toLowerCase(), OWNER = "daviesgavin@hotmail.com";
   let noTrack = false; try { noTrack = localStorage.getItem("she-no-track") === "1"; } catch(e){}
   view.innerHTML = `<div class="stack" style="gap:24px">
-    <p class="small"><a href="#/">← Your family</a></p>
+    <p class="small"><a href="#/">← Home</a></p>
     <div class="row" style="justify-content:space-between"><h1>Admin dashboard</h1><button class="btn quiet small" type="button" id="refresh">Refresh</button></div>
 
     <div class="stack"><h2>Money</h2><p class="small muted">Paid invoices and top-ups from Stripe (live).</p>
-      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Last 7 days", money(rev.week))}${kpi("Last 30 days", money(rev.month))}${kpi("Last 12 months", money(rev.year))}${kpi("Paying families", d.paying)}</div>
+      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Last 7 days", money(rev.week))}${kpi("Last 30 days", money(rev.month))}${kpi("Last 12 months", money(rev.year))}${kpi("Paying customers", d.paying, x ? `${x.paying_split.family} family · ${x.paying_split.pro} professional` : "")}</div>
       <div class="card stack"><h3>Revenue by month</h3>${bars((rev.by_month || []).map(m => ({ label: m.month.slice(5) + "/" + m.month.slice(2, 4), value: m.cents })), money)}</div>
     </div>
 
     ${ai ? (() => { const rate = Number(ai.settings?.aud_per_usd ?? 1.55), aud = u => "A$" + (Number(u) * rate).toFixed(2), audc = u => "A$" + (Number(u) * rate).toFixed(3);
       return `<div class="stack"><h2>AI costs</h2><p class="small muted">Real cost from the token counts of every AI run, converted at A$${rate} per US$1. Your own runs count here too.</p>
-      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("This month", aud(ai.month_usd), `${ai.month_runs} AI runs`)}${kpi("Families using AI", ai.families)}${kpi("Average per family", ai.families ? aud(ai.month_usd / ai.families) : "A$0.00", "this month")}${kpi("Fair-use budget", "A$" + Number(ai.settings?.ai_budget_aud ?? 9).toFixed(2), "per family per month")}</div>
+      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("This month", aud(ai.month_usd), `${ai.month_runs} AI runs`)}${kpi("Accounts using AI", ai.families)}${kpi("Average per account", ai.families ? aud(ai.month_usd / ai.families) : "A$0.00", "this month")}${kpi("Fair-use budget", "A$" + Number(ai.settings?.ai_budget_aud ?? 9).toFixed(2), "per family per month")}</div>
       <div class="card stack"><h3>Cost per run, last 30 days</h3>${tbl(["Kind", "Model", "Runs", "Average cost"], (ai.by_model || []).map(m => [esc(m.kind), esc(String(m.model || "").replace("claude-", "").replace(/-5-5/, " 5.5")), m.runs, audc(m.avg_usd)]))}</div>
-      <div class="card stack"><h3>Top families this month</h3>${tbl(["Email", "Runs", "Cost"], (ai.top || []).map(t => [esc(t.email), t.runs, aud(t.usd)]))}</div>
+      <div class="card stack"><h3>Top accounts this month</h3>${tbl(["Email", "Type", "Runs", "Cost"], (ai.top || []).map(t => { const u = (x?.recent || []).find(r => r.email === t.email); return [esc(t.email), u ? esc(typeTxt(u.type, u.role)) : "", t.runs, aud(t.usd)]; }))}</div>
       <form class="card stack" id="aiSet"><h3>Settings</h3>
         <div class="grid2"><label class="f">Worksheet model <select id="sModel"><option value="claude-sonnet-5-5" ${ai.settings?.worksheet_model === "claude-sonnet-5-5" ? "selected" : ""}>Sonnet 5.5 (best quality)</option><option value="claude-haiku-5-5" ${ai.settings?.worksheet_model === "claude-haiku-5-5" ? "selected" : ""}>Haiku 5.5 (about 20 times cheaper)</option></select></label>
-        <label class="f">Monthly fair-use budget per family (A$) <input type="number" id="sBudget" min="1" max="100" step="0.5" value="${esc(ai.settings?.ai_budget_aud ?? 9)}"></label></div>
+        <label class="f">Monthly fair-use budget per account (A$) <input type="number" id="sBudget" min="1" max="100" step="0.5" value="${esc(ai.settings?.ai_budget_aud ?? 9)}"></label></div>
         <label class="f">A$ per US$1 <small>Update now and then to match the exchange rate</small><input type="number" id="sRate" min="0.5" max="3" step="0.01" value="${esc(rate)}"></label>
         <p class="small muted">Use <b>Compare models</b> on any child's Worksheets page to see the same worksheet from both models before you switch.</p>
         <div><button class="btn primary" type="submit">Save settings</button></div></form></div>`; })() : ""}
@@ -1838,9 +1842,15 @@ async function adminView(){
       <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Space used", gb(st.bytes), `${Math.round(st.bytes / 1e9)}% of 100 GB`.replace(/^0%/, "Under 1%"))}${kpi("Photos", st.photos)}${kpi("Videos", st.videos)}${kpi("Families using it", st.families)}</div></div>` : ""}
 
     <div class="stack"><h2>Registrations</h2>
-      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Total accounts", g.total)}${kpi("Last 7 days", g.week)}${kpi("Last 30 days", g.month)}</div>
+      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Total accounts", g.total)}${kpi("Last 7 days", g.week)}${kpi("Last 30 days", g.month)}${x ? kpi("Parent accounts", x.types.family) + kpi("Professional accounts", x.types.pro, `${x.types.pro_month} in the last 30 days`) : ""}</div>
+      ${x && x.roles.length ? `<div class="card stack"><h3>Professionals by role</h3>${tbl(["Role", "Accounts"], x.roles.map(r => [esc(r.role), r.n]))}</div>` : ""}
       <div class="card stack"><h3>Sign-ups per day, last 30 days</h3>${bars(fillDays(g.by_day))}</div>
-      <div class="card stack"><h3>Newest accounts</h3>${tbl(["Email", "Joined", "Children", "Plans"], (g.recent || []).map(u => [esc(u.email), nice(u.created_at.slice(0, 10)), u.children, u.plans]))}</div>
+      <div class="card stack"><h3>Newest accounts</h3>${x ? tbl(["Email", "Joined", "Type", "Access", "Children or students", "Plans", "Last signed in"], x.recent.map(u => [esc(u.email), pd(u.created_at), esc(typeTxt(u.type, u.role)) + (u.org ? `<br><span class="small muted">${esc(u.org)}</span>` : ""), esc(u.access === "free list" ? "Free list" : u.access === "paying" ? "Paying" : "Free"), u.children, u.plans, u.last_sign_in_at ? pd(u.last_sign_in_at) : "Never"]))
+        : tbl(["Email", "Joined", "Children", "Plans"], (g.recent || []).map(u => [esc(u.email), pd(u.created_at), u.children, u.plans]))}</div>
+
+    ${x ? `<div class="stack"><h2>Tool use, last 30 days</h2><p class="small muted">How much the plans and therapy tools are being used, and by how many accounts.</p>
+      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Weekly plans", x.tools.weekly_plans)}${kpi("Session plans", x.tools.session_plans)}${kpi("Home practice sheets", x.tools.home_sheets)}${kpi("Goal tries tapped", x.tools.goal_tries, `${x.tools.users_goals} accounts · ${x.tools.goals} new goals`)}${kpi("Words recorded", x.tools.words, `${x.tools.users_words} accounts`)}${kpi("Regulation notes", x.tools.regulation, `${x.tools.users_regulation} accounts`)}${kpi("Visual schedules", x.tools.schedules, `${x.tools.users_schedules} accounts`)}</div></div>`
+      : ""}
     </div>
 
     <div class="stack"><h2>Paying customers</h2>
@@ -1855,10 +1865,10 @@ async function adminView(){
         <p id="compMsg" role="alert" style="color:var(--bad)"></p>
         <div><button class="btn primary" type="submit">Add to free list</button></div>
       </form>
-      <div class="plans">${(d.comp || []).map(c => `<div class="planrow"><span><b>${esc(c.email)}</b><br><span class="muted small">${esc(c.note || "")}${c.expires_on ? ` · until ${nice(c.expires_on)}` : " · no end date"}</span></span>${c.email === (user?.email || "").toLowerCase() ? `<span class="chip">You</span>` : `<button class="btn danger small" type="button" data-rm="${esc(c.email)}">Remove</button>`}</div>`).join("") || `<p class="muted">Nobody on the list yet.</p>`}</div>
+      <div class="plans">${(d.comp || []).map(c => `<div class="planrow"><span><b>${esc(c.email)}</b><br><span class="muted small">${esc(c.note || "")}${c.expires_on ? ` · until ${nice(c.expires_on)}` : " · no end date"}${x ? (compBy[c.email]?.signed_up ? ` · signed up ${pd(compBy[c.email].signed_up)} as ${esc(typeTxt(compBy[c.email].type, compBy[c.email].role))}` : " · not signed up yet") : ""}</span></span>${c.email === (user?.email || "").toLowerCase() ? `<span class="chip">You</span>` : `<button class="btn danger small" type="button" data-rm="${esc(c.email)}">Remove</button>`}</div>`).join("") || `<p class="muted">Nobody on the list yet.</p>`}</div>
     </div>
 
-    <div class="stack" id="adminSection"><h2>Admins</h2><p class="muted">Admins can see this whole dashboard, including every family's email address and payments, and can manage both lists. Only add people you trust. They sign in with this email address like any parent, then see the Admin button.</p>
+    <div class="stack" id="adminSection"><h2>Admins</h2><p class="muted">Admins can see this whole dashboard, including every account's email address and payments, and can manage both lists. Only add people you trust. They sign in with this email address like anyone else, then see the Admin button.</p>
       ${admins === null ? `<p class="muted">Run supabase/admins.sql to turn on admin management.</p>` : `
       <form class="card stack" id="admForm" novalidate>
         <div class="grid2"><label class="f">Email <input type="email" id="admEmail" required></label><label class="f">Note <small>Optional, e.g. "co-founder"</small><input type="text" id="admNote" maxlength="120"></label></div>
