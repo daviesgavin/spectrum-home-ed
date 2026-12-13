@@ -260,6 +260,7 @@ textarea{min-height:72px;resize:vertical}
 .pfnote{white-space:pre-line;border-left:0;padding:10px 0}
 @media print{.portfolio .card{border:0;padding:0;box-shadow:none}.pfarea{break-before:auto}.pfarea h2{break-after:avoid}.pfcover{min-height:auto}}
 .tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.shrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}.shrow b{word-break:break-all}
 .swline{text-align:center;margin-top:8px}
 @media print{.gbars rect{print-color-adjust:exact;-webkit-print-color-adjust:exact}.gprog{break-inside:avoid}.hsheet h1{font-size:26px}.hsheet h2{font-size:18px;margin:8px 0 2px}.hgrid td{padding:12px 8px}header.top{display:none}}
 </style>
@@ -355,6 +356,16 @@ if (LIVE) {
       for (let i = 0; i < rows.length; i += 100) await sb.storage.from("evidence").remove(rows.slice(i, i + 100).map(r => r.path));
     },
     async setMediaConsent(childId){ must(await sb.from("children").update({ media_consent_at: new Date().toISOString() }).eq("id", childId)); },
+    async sharing(cid){ const { data, error } = await sb.rpc("child_sharing", { cid }); if (error) throw new Error(error.message); return data; },
+    async invite(c, email, role){ must(await sb.from("child_invites").insert({ child_id: c.id, email, role, child_name: c.name })); },
+    async cancelInvite(id){ must(await sb.from("child_invites").delete().eq("id", id)); },
+    async removeMember(cid, uid){ must(await sb.from("child_members").delete().eq("child_id", cid).eq("user_id", uid)); },
+    async leaveChild(cid){ must(await sb.from("child_members").delete().eq("child_id", cid).eq("user_id", user.id)); },
+    async myMembership(cid){ return must(await sb.from("child_members").select("*").eq("child_id", cid).eq("user_id", user.id).maybeSingle()); },
+    async myMemberships(){ return must(await sb.from("child_members").select("child_id,role,shared_by").eq("user_id", user.id)); },
+    async myInvites(){ return must(await sb.from("child_invites").select("id,child_name,role,inviter_email,created_at").eq("email", (user.email || "").toLowerCase())); },
+    async acceptInvite(id){ const { data, error } = await sb.rpc("accept_invite", { invite: id }); if (error) throw new Error(error.message); return data; },
+    async declineInvite(id){ must(await sb.from("child_invites").delete().eq("id", id)); },
     async addFeedback(f){ must(await sb.from("feedback").insert(f)); },
     /* simple per-child lists: words record, regulation logs, visual schedules */
     async list(table, childId, orderCol, asc = false, since){ let q = sb.from(table).select("*").eq("child_id", childId); if (since) q = q.gte(orderCol, since); return must(await q.order(orderCol, { ascending: asc }).limit(2000)); },
@@ -644,8 +655,9 @@ const hideHow = () => { try { return localStorage.getItem("she-hide-how") === "1
 async function homeView(){
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
   if (recoveryPending) return;
+  let invites = [], mships = {}; if (LIVE) { try { [invites, mships] = await Promise.all([db.myInvites(), db.myMemberships().then(l => Object.fromEntries(l.map(m => [m.child_id, m])))]); } catch(e){} }
   try { acc.is_admin ? localStorage.setItem("she-admin", "1") : localStorage.removeItem("she-admin"); } catch(e){}
-  const pro = IS_PRO(), limit = kidLimit(acc), full = LIVE && kids.length >= limit;
+  const pro = IS_PRO(), limit = kidLimit(acc), full = LIVE && kids.filter(isOwner).length >= limit;
   view.innerHTML = `<div class="stack">${banner()}
     ${LIVE && pro && !user?.user_metadata?.pro_consent_at ? `<div class="card stack" style="border-color:var(--accent)"><h2>Before you add students</h2>
       <p>Student information is private. Please use <b>initials or a nickname</b>, not full names, and keep details general.</p>
@@ -663,8 +675,12 @@ async function homeView(){
         <li><b>Tap the student, then Plan a session</b><span>Choose the date and a focus (like "requesting with AAC"). You get a ready-to-run plan with activities and what to record.</span></li>
         <li><b>Share and track</b><span>From the plan, print a home practice sheet for the family and tap goals as you go. Progress reports build from there.</span></li></ol>
       <p class="small muted">The <b>Therapy and home tools</b> on each student's page add speech sound lists, visual schedules, a regulation tracker and more.</p></div>` : ""}
+    ${invites.map(i => `<div class="card stack" style="border-color:var(--accent)" data-inv="${i.id}"><h2>${esc(i.inviter_email || "Someone")} has shared ${esc(i.child_name)} with you</h2>
+      <p class="small">As ${i.role === "carer" ? "a partner or carer" : "a teacher or therapist"}. You'll see ${esc(i.child_name)}'s plans, records, goals and photos, and can add your own.</p>
+      <div class="row"><button class="btn primary" type="button" data-acc="${i.id}">Accept</button><button class="btn quiet" type="button" data-dec="${i.id}">No thanks</button></div></div>`).join("")}
     ${kids.length ? `<div class="kids">${kids.map(k => `<a class="card kid" href="#/child/${k.id}">
         <div class="row" style="justify-content:space-between"><h2>${esc(k.name)}</h2><span class="chip">${esc(k.state)}</span></div>
+        ${!isOwner(k) ? `<p class="small" style="color:var(--accent);font-weight:700;margin:0">Shared with you${mships[k.id]?.shared_by ? ` by ${esc(mships[k.id].shared_by)}` : ""}</p>` : ""}
         <p class="muted small">${age(k.birth_year) ? `Age ${age(k.birth_year)} · ` : ""}${esc(SUP[k.support_level]?.label || "")}</p>
         <div class="chips">${(k.interests||[]).slice(0,5).map(i => `<span class="chip">${esc(i)}</span>`).join("")}</div>
         ${pro ? (k.setting ? `<p class="small">${esc(k.setting)}</p>` : "") : (() => { const n = (window.SHE_deadlines?.(k) || []).find(d => !d.info && !(d.opens && daysTo(d.due) <= 0)); const pr = window.SHE_guideProgress?.(k); return n ? `<p class="small"><b>Next:</b> ${esc(n.title)}, ${whenTxt(n.due)}</p>` : pr && pr.total && pr.done < pr.total ? `<p class="small"><b>Registration:</b> ${pr.done} of ${pr.total} steps done</p>` : ""; })()}
@@ -681,6 +697,8 @@ async function homeView(){
       <div><button class="btn primary" type="submit">Send feedback</button></div><p class="small" id="fbMsg" role="alert" style="color:var(--bad)"></p></form>` : ""}
     ${LIVE ? `<p class="small muted swline">${pro ? `Home educating your own child? <a href="#/account-type">Switch to a parent or carer account</a>` : `Teacher, speech pathologist or therapist? <a href="#/account-type">Switch to a professional account</a> for session plans, goal tracking and home practice sheets.`}</p>` : ""}
   </div>`;
+  view.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => { b.disabled = true; try { const cid = await db.acceptInvite(b.dataset.acc); toast("Accepted"); location.hash = `#/child/${cid}`; } catch(e){ toast(e.message); b.disabled = false; } });
+  view.querySelectorAll("[data-dec]").forEach(b => b.onclick = async () => { try { await db.declineInvite(b.dataset.dec); toast("Invitation declined"); homeView(); } catch(e){ toast(e.message); } });
   if ($("fbForm")) {
     $("fbX").onclick = () => { try { localStorage.setItem("she-fb-later", String(Date.now())); } catch(e){} $("fbForm").remove(); };
     $("fbQ").onchange = () => { $("fbNameRow").hidden = !$("fbQ").checked; };
@@ -741,7 +759,7 @@ async function childFormView(id){
     </div>
     <p id="cMsg" role="alert" style="color:var(--bad)"></p>
     <div class="row"><button class="btn primary" type="submit">${id ? "Save changes" : "Save profile"}</button><a class="btn quiet" href="${id ? `#/child/${id}` : "#/"}">Cancel</a></div>
-    ${id ? `<div id="delArea" class="noprint"><button class="btn danger" type="button" id="cDel">Delete ${esc(c.name)}'s profile</button></div>` : ""}
+    ${id && isOwner(c) ? `<div id="delArea" class="noprint"><button class="btn danger" type="button" id="cDel">Delete ${esc(c.name)}'s profile</button></div>` : ""}
   </form>`;
   const drawChips = () => { $("intChips").innerHTML = interests.map((t,i) => `<span class="chip x">${esc(t)}<button type="button" aria-label="Remove ${esc(t)}" data-i="${i}">×</button></span>`).join("") || `<span class="muted small">None yet</span>`; };
   const addInt = () => { const v = $("cInt").value.trim(); if (v && !interests.includes(v) && interests.length < 15) interests.push(v); $("cInt").value = ""; drawChips(); };
@@ -759,7 +777,7 @@ async function childFormView(id){
   drawLevels();
   drawRec(); $("cYear").oninput = drawRec; $("cState").onchange = () => { drawRec(); drawLevels(); };
   document.querySelectorAll("input[name=tmode]").forEach(r => r.onchange = () => $("adjBox").hidden = r.value !== "adjusted" || !r.checked);
-  if (id) $("cDel").onclick = () => { $("delArea").innerHTML = `<div class="confirm">Delete ${esc(c.name)}, all their plans, and all their photos and videos? This can't be undone.<button class="btn danger small" type="button" id="dy">Delete</button><button class="btn quiet small" type="button" id="dn">Keep</button></div>`; $("dn").onclick = () => childFormView(id); $("dy").onclick = async () => { await db.deleteChild(id); toast("Profile deleted"); location.hash = "#/"; }; };
+  if (id && $("cDel")) $("cDel").onclick = () => { $("delArea").innerHTML = `<div class="confirm">Delete ${esc(c.name)}, all their plans, and all their photos and videos? This can't be undone.<button class="btn danger small" type="button" id="dy">Delete</button><button class="btn quiet small" type="button" id="dn">Keep</button></div>`; $("dn").onclick = () => childFormView(id); $("dy").onclick = async () => { await db.deleteChild(id); toast("Profile deleted"); location.hash = "#/"; }; };
   $("cForm").onsubmit = async e => {
     e.preventDefault(); addInt();
     const name = $("cName").value.trim(); if (!name) { $("cMsg").textContent = "Add a first name or nickname."; return; }
@@ -784,7 +802,7 @@ async function childView(id){
   const wk = iso(mondayOf(new Date()));
   view.innerHTML = `<div class="stack">${banner()}
     <p class="small"><a href="#/">← ${pro ? "Your students" : "Your family"}</a></p>
-    <div class="row" style="justify-content:space-between"><div class="stack" style="gap:4px"><h1>${esc(c.name)}</h1><p class="muted">${age(c.birth_year) ? `Age ${age(c.birth_year)} · ` : ""}${esc(SUP[c.support_level]?.label)} · ${esc(fw.name)}${pro && c.setting ? ` · ${esc(c.setting)}` : ""}</p></div><a class="btn quiet" href="#/child/${id}/edit">Edit profile</a></div>
+    <div class="row" style="justify-content:space-between"><div class="stack" style="gap:4px"><h1>${esc(c.name)}</h1><p class="muted">${age(c.birth_year) ? `Age ${age(c.birth_year)} · ` : ""}${esc(SUP[c.support_level]?.label)} · ${esc(fw.name)}${pro && c.setting ? ` · ${esc(c.setting)}` : ""}</p>${!isOwner(c) ? `<p class="small" style="color:var(--accent);font-weight:700;margin:0">Shared with you</p>` : ""}</div><a class="btn quiet" href="#/child/${id}/edit" id="editLink">Edit profile</a></div>
     <div class="chips">${(c.interests||[]).map(i => `<span class="chip">${esc(i)}</span>`).join("") || `<span class="muted small">Add favourite things to their profile for better plans.</span>`}</div>
     ${pro && LIVE ? `<form class="card stack" id="sesForm" style="border-color:var(--accent)"><h2>Plan a session</h2><p class="small muted" style="margin-top:-6px">A ready-to-run plan built around ${esc(c.name)}'s interests and how they communicate: activities for your session length, what to record for each, and a home practice sheet for the family. Usually ready in under a minute.</p>
       <div class="grid2"><label class="f">Date <input type="date" id="sDate" value="${iso(new Date())}" required></label>
@@ -812,6 +830,7 @@ async function childView(id){
       ${new Date().getMonth() >= 9 ? `<p class="small"><a href="#/child/${id}/year/${yr + 1}">Plan ${yr + 1} →</a></p>` : ""}</div>`; })() : ""}
     <div class="card stack"><div class="row" style="justify-content:space-between"><h2>Goals and progress</h2><a class="small" href="#/child/${id}/goals">All goals and progress →</a></div><div class="stack" id="goalBox"><span class="spinner"></span></div></div>
     ${toolsCard(id)}
+    ${LIVE ? `<div class="card stack"><h2>${isOwner(c) ? "Sharing" : "Shared with you"}</h2><div class="stack" id="shareBox"><span class="spinner"></span></div></div>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/worksheets"><h2>Worksheets</h2><p class="small muted">Printable practice for any subject and topic, at ${esc(c.name)}'s level and themed on their interests, with an answer key.</p><span class="small" style="color:var(--accent);font-weight:700">Make a worksheet →</span></a>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/report"><h2>Progress report</h2><p class="small muted">Everything you've recorded, organised by learning area with photos and a written summary, ready for ${pro ? "parents or your team" : `your ${c.state === "WA" ? "moderator" : "review or report"}`}.</p><span class="small" style="color:var(--accent);font-weight:700">Open the report →</span></a>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/portfolio"><h2>Evidence portfolio</h2><p class="small muted">${pro ? "A printable record of lessons, notes, photos and goal progress for any period, for reviews and team meetings." : `One printable record of lessons by learning area, your notes, photos and goal progress, for a ${c.state === "WA" ? "moderator visit" : "review, visit or renewal"}.`}</p><span class="small" style="color:var(--accent);font-weight:700">Build the portfolio →</span></a>` : ""}
@@ -829,6 +848,8 @@ async function childView(id){
       ${plans.length ? `<div class="plans">${plans.map(p => `<a class="planrow" href="#/plan/${p.id}"><span><b>${p.kind === "session" ? `${(p.group_ids || []).length ? "Group session" : "Session"} · ${nice(p.week_start)}` : `Week of ${nice(p.week_start)}`}</b><br><span class="muted small">${esc(p.title || "")}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div>` : `<p class="muted">No plans yet. Create the first one above.</p>`}
     </div>
   </div>`;
+  if ($("shareBox")) mountSharing($("shareBox"), c);
+  if (LIVE && !isOwner(c)) db.myMembership(c.id).then(m => { if (m && m.role !== "carer" && $("editLink")) $("editLink").remove(); }).catch(() => {});
   mountGoals($("goalBox"), c, null).catch(() => { $("goalBox").innerHTML = `<p class="small muted">Goal tracking isn't available yet.</p>`; });
   if ($("sesForm")) $("sesForm").onsubmit = async e => { e.preventDefault(); const date = $("sDate").value; if (!date) return;
     const grp = [...document.querySelectorAll("input[name=grp]:checked")].map(x => x.value);
@@ -1679,6 +1700,38 @@ async function ndisView(childId){
       <p class="small muted">The NDIA decides what goes in a plan. This page and the report help you show ${esc(c.name)}'s needs and progress clearly; they're not advice about eligibility or funding.</p></section>
   </div>`;
   $("ndRep").onclick = () => { try { sessionStorage.setItem("she-aud", "ndis"); } catch(e){} };
+}
+
+/* ---------- Sharing a child ---------- */
+const isOwner = c => !LIVE || !c?.parent_id || c.parent_id === user?.id;
+const ROLE_TXT = { carer: "Partner or carer", professional: "Teacher or therapist" };
+async function mountSharing(box, c){
+  if (!isOwner(c)) {
+    let m = null; try { m = await db.myMembership(c.id); } catch(e){}
+    box.innerHTML = `<p class="small">${esc(c.name)}'s records are shared with you${m?.shared_by ? ` by ${esc(m.shared_by)}` : ""} as ${m ? (m.role === "carer" ? "a partner or carer" : "a teacher or therapist") : "a team member"}. You can see everything and add plans, records, goals and notes. ${m?.role === "carer" ? "" : "Only the family can change the profile. "}</p>
+      <div><span id="shLeaveArea"><button class="btn quiet small" type="button" id="shLeave">Stop seeing ${esc(c.name)}'s records</button></span></div>`;
+    $("shLeave").onclick = () => { $("shLeaveArea").innerHTML = `<span class="confirm">Remove ${esc(c.name)} from your list? The family can share again later.<button class="btn danger small" type="button" id="shLy">Remove</button><button class="btn quiet small" type="button" id="shLn">Keep</button></span>`;
+      $("shLn").onclick = () => mountSharing(box, c); $("shLy").onclick = async () => { try { await db.leaveChild(c.id); toast("Removed"); location.hash = "#/"; } catch(e){ toast(e.message); } }; };
+    return;
+  }
+  let S; try { S = await db.sharing(c.id); } catch(e){}
+  if (!S || !Array.isArray(S.members)) { box.innerHTML = `<p class="small muted">Sharing isn't available yet.</p>`; return; }
+  const pro = IS_PRO();
+  box.innerHTML = `<p class="small muted">${pro ? `Share ${esc(c.name)} with their family or another professional on the team.` : `Share ${esc(c.name)}'s records with a partner, grandparent, carer, teacher or therapist.`} They sign in with their own account and see the same plans, records, goals and photos, and can add their own. Only you can delete ${esc(c.name)} or change who has access.</p>
+    ${S.members.length || S.invites.length ? `<div class="stack" style="gap:6px">${S.members.map(m => `<div class="shrow"><span><b>${esc(m.email)}</b><br><span class="small muted">${ROLE_TXT[m.role]} · has access</span></span><button class="btn quiet small" type="button" data-rm="${m.user_id}">Remove</button></div>`).join("")}
+      ${S.invites.map(i => `<div class="shrow"><span><b>${esc(i.email)}</b><br><span class="small muted">${ROLE_TXT[i.role]} · invited, waiting</span></span><button class="btn quiet small" type="button" data-ci="${i.id}">Cancel</button></div>`).join("")}</div>` : ""}
+    <form class="stack" id="shForm" style="gap:8px"><div class="grid2"><label class="f">Their email <input type="email" id="shEmail" required maxlength="200" autocomplete="off"></label>
+      <label class="f">They are <select id="shRole"><option value="carer">${pro ? "Family: parent or carer" : "A partner or carer (can also edit the profile)"}</option><option value="professional"${pro ? " selected" : ""}>A teacher or therapist</option></select></label></div>
+      <div><button class="btn" type="submit">Invite</button></div><p class="small" id="shMsg" role="status"></p></form>`;
+  $("shForm").onsubmit = async e => { e.preventDefault(); const email = $("shEmail").value.trim().toLowerCase();
+    try { await db.invite(c, email, $("shRole").value); await mountSharing(box, c);
+      const link = new URL("#/signup", location.href).href;
+      $("shMsg").innerHTML = `Invited. Let ${esc(email)} know: they sign in (or create a free account at <a href="${esc(link)}" target="_blank" rel="noopener">spectrumhomeed.com/app</a>) with this email, and accept on their home screen. <button class="linkbtn" type="button" id="shCopy">Copy a message to send</button>`;
+      $("shCopy").onclick = () => copyText(`I've shared ${c.name}'s records with you on Spectrum Home Ed. Sign in or create a free account with ${email} at ${link} and accept the invitation on your home screen.`); }
+    catch(err){ $("shMsg").textContent = /duplicate|unique/i.test(err.message) ? "That email is already invited." : err.message; } };
+  box.querySelectorAll("[data-ci]").forEach(b => b.onclick = async () => { try { await db.cancelInvite(b.dataset.ci); toast("Invitation cancelled"); mountSharing(box, c); } catch(err){ toast(err.message); } });
+  box.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to remove"; b.classList.add("danger"); return; }
+    try { await db.removeMember(c.id, b.dataset.rm); toast("Access removed"); mountSharing(box, c); } catch(err){ toast(err.message); } });
 }
 
 /* ---------- Home practice sheet (from a session plan) ---------- */
