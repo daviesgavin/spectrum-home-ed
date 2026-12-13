@@ -243,6 +243,10 @@ textarea{min-height:72px;resize:vertical}
 .steps3 li{counter-increment:st;display:grid;grid-template-columns:32px 1fr;gap:2px 10px}
 .steps3 li::before{content:counter(st);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);display:flex;align-items:center;justify-content:center;font-weight:800}
 .steps3 li.done::before{content:"✓";background:var(--good)}.steps3 span{font-size:15px;color:var(--muted)}
+.consent{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.irgroup{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.irgroup legend{font-weight:700;padding:0 4px}
+.iritem{display:flex;gap:8px;align-items:flex-start}.iritem input{margin-top:10px;width:20px;height:20px;flex:none}.iritem textarea{flex:1;font:15px/1.4 var(--body);padding:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.irlist{margin:0;padding-left:20px}.irlist li{margin:2px 0}.srcline{margin-top:-4px}
 .swline{text-align:center;margin-top:8px}
 @media print{.gbars rect{print-color-adjust:exact;-webkit-print-color-adjust:exact}.gprog{break-inside:avoid}.hsheet h1{font-size:26px}.hsheet h2{font-size:18px;margin:8px 0 2px}.hgrid td{padding:12px 8px}header.top{display:none}}
 </style>
@@ -397,6 +401,11 @@ if (LIVE) {
     async reports(childId){ return must(await sb.from("reports").select("*").eq("child_id", childId).order("created_at", { ascending:false })); },
     async saveReport(id, content){ return must(await sb.from("reports").update({ content, updated_at: new Date().toISOString() }).eq("id", id).select().single()); },
     async deleteReport(id){ must(await sb.from("reports").delete().eq("id", id)); },
+    async readReport(child, prep){
+      const r = await sb.functions.invoke("generate-plan", { body:{ kind: "readreport", child_id: child.id, text: prep.text, pages: prep.pages } });
+      if (r.error) { let msg = r.error.message; try { const b = await r.error.context.json(); if (b.error) msg = b.error; } catch(e){} throw new Error(msg); }
+      return r.data;
+    },
     async writeReport(child, from, to, facts, audience){
       const r = await sb.functions.invoke("generate-plan", { body:{ kind: "report", child_id: child.id, from, to, facts, audience } });
       if (r.error) { let msg = r.error.message, code; try { const b = await r.error.context.json(); if (b.error) msg = b.error; code = b.code; } catch(e){} const err = new Error(msg); err.code = code; throw err; }
@@ -824,7 +833,7 @@ async function planView(id, dayIdx = 0){
     ${ct.home_practice ? `<div class="teach"><b>Home practice idea for families</b><p>${esc(ct.home_practice)}</p></div>` : ""}
     ${ct.kind === "session" ? `<div class="row noprint"><a class="btn" href="#/plan/${id}/home">🏡 Home practice sheet for the family</a></div>
     <div class="card stack noprint"><div class="row" style="justify-content:space-between"><h3>${esc(c.name)}'s goals this session</h3><a class="small" href="#/child/${c.id}/goals">Manage goals →</a></div><div class="stack" id="goalBox"><span class="spinner"></span></div></div>` : ""}
-    ${ct.summary ? `<p>${esc(ct.summary)}</p>` : ""}
+    ${ct.summary ? `<p>${esc(ct.summary)}</p>` : ""}${sourcesLine(ct)}
     <div class="card stack"><div class="row" style="justify-content:space-between"><h3>${ct.kind === "session" ? "Session progress" : "This week's progress"}</h3><span class="small muted">${done} of ${total} lessons recorded</span></div><div class="progress"><i style="width:${total ? Math.round(done/total*100) : 0}%"></i></div></div>
     ${ct.focus_goals?.length ? `<div class="card stack"><h3>Focus goals</h3><ul style="margin:0;padding-left:20px">${ct.focus_goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
     ${ct.kind === "session" ? "" : (() => { const tg = ct.targets || null; const tot = Object.values(cov).reduce((a,b) => a + b, 0); const short = Object.entries(cov).filter(([a,n]) => !n || (tg && tg[a] && n < tg[a] * 0.75));
@@ -1096,6 +1105,7 @@ async function goalsView(childId, from, to){
 }
 /* ---------- Therapy and home tools ---------- */
 const TOOLS = [
+  ["reports", "📄", "Reports and assessments", "Add a therapy or diagnostic report to tailor plans"],
   ["words", "🗣️", "Words and phrases", "Record each new word, sign or phrase"],
   ["regulation", "🌡️", "Regulation tracker", "What upsets them, what helps"],
   ["schedules", "📅", "Visual schedules", "First/Then boards and daily routines"],
@@ -1103,7 +1113,7 @@ const TOOLS = [
   ["speech", "🔤", "Speech sound practice", "Word lists by sound, to print or practise"],
   ["board-sets", "💬", "Phrase board sets", "Core words and ready-made sets to send"]
 ];
-const toolsCard = id => `<div class="card stack"><h2>Therapy and home tools</h2><div class="tools">${TOOLS.map(([k, e, t, d]) => `<a class="tool" href="#/child/${id}/${k}"><span class="temo" aria-hidden="true">${e}</span><span><b>${t}</b><span class="small muted">${d}</span></span></a>`).join("")}</div></div>`;
+const toolsCard = id => `<div class="card stack"><h2>Therapy and home tools</h2><div class="tools">${TOOLS.filter(t => t[0] !== "reports" || LIVE).map(([k, e, t, d]) => `<a class="tool" href="#/child/${id}/${k}"><span class="temo" aria-hidden="true">${e}</span><span><b>${t}</b><span class="small muted">${d}</span></span></a>`).join("")}</div></div>`;
 const backTo = c => `<p class="small noprint"><a href="#/child/${c.id}">← ${esc(c.name)}</a></p>`;
 const tableMissing = (c, what) => { view.innerHTML = `<div class="card stack"><h2>${what} is nearly ready</h2><p>It's being switched on. Please check back a little later.</p><p><a class="btn" href="#/child/${c.id}">Back to ${esc(c.name)}</a></p></div>`; };
 const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
@@ -1390,6 +1400,110 @@ async function boardSetsView(childId){
     copyText(msg + "\n" + link); });
 }
 
+/* ---------- Professional reports: read once, keep only the approved summary ---------- */
+const ICAT = { findings: "Findings", strengths: "Strengths", communication: "Communication", sensory: "Sensory", learning: "Learning", social: "Social and play", motor: "Movement and fine motor", goals: "Goals", strategies: "Strategies that help", avoid: "Avoid" };
+const sourcesLine = ct => (ct?.sources || []).length ? `<p class="small muted srcline">Tailored using ${ct.sources.map(esc).join(", ")}.</p>` : "";
+function redactReport(t, childName){
+  const label = /^\s*(name|child'?s name|client|patient|student|d\.?\s?o\.?\s?b\.?|date of birth|born|address|suburb|postcode|medicare|ndis (?:number|no\.?)|participant (?:number|no\.?)|phone|mobile|tel|fax|email|parent(?:s|\/guardian)?|guardian|mother|father|carer|referr\w*|provider (?:number|no\.?)|ahpra|abn|signed|signature|urn|mrn|ur number|school|clinic)\s*[:\-–]/i;
+  let s = String(t || "").split(/\n/).map(l => label.test(l) ? "[details removed]" : l).join("\n");
+  s = s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]")
+    .replace(/(?:\+?61\s?|\b0)[2-478](?:[\s-]?\d){8}\b/g, "[phone]")
+    .replace(/\b\d{4}\s?\d{5}\s?\d(?:\s?\d)?\b/g, "[number]")
+    .replace(/\b\d{8,}\b/g, "[number]")
+    .replace(/\b\d{1,5}[A-Za-z]?\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Court|Ct|Place|Pl|Way|Crescent|Cres|Close|Lane|Ln|Parade|Pde|Boulevard|Blvd|Terrace|Tce|Highway|Hwy)\b[^\n]*/g, "[address]")
+    .replace(/\b\d{1,2}[\/.-](\d{1,2})[\/.-](\d{2,4})\b/g, "$1/$2")
+    .replace(/\b(?:Dr|Mr|Mrs|Ms|Miss|Prof)\.?\s+[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?/g, "[name]");
+  const parts = String(childName || "").trim().split(/\s+/);
+  if (parts.length > 1) parts.slice(1).forEach(w => { if (w.length > 1) s = s.replace(new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "g"), ""); });
+  return s;
+}
+let pdfjsLib = null;
+async function loadPdfJs(){
+  if (pdfjsLib) return pdfjsLib;
+  const v = "4.4.168";
+  pdfjsLib = await import(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${v}/pdf.min.mjs`);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${v}/pdf.worker.min.mjs`;
+  return pdfjsLib;
+}
+const canvasJpeg = (cv) => cv.toDataURL("image/jpeg", 0.75).split(",")[1];
+async function imageToJpeg(file){
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That picture couldn't be opened. Try a JPG or PNG.")); i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)); const cv = document.createElement("canvas");
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); return canvasJpeg(cv); }
+  finally { URL.revokeObjectURL(url); }
+}
+// Turns the chosen files into either redacted text (a PDF with text) or page pictures (scans and photos), in the browser
+async function prepareReport(files, childName, say){
+  const pages = []; let text = "";
+  for (const f of files) {
+    if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+      say("Opening the PDF…"); const lib = await loadPdfJs();
+      const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      let t = ""; for (let i = 1; i <= Math.min(doc.numPages, 30); i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n"; }
+      if (t.replace(/\s/g, "").length > 300) text += t + "\n";
+      else { for (let i = 1; i <= Math.min(doc.numPages, 8 - pages.length); i++) { say(`Reading page ${i}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, 1400 / vp0.width) });
+          const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; pages.push(canvasJpeg(cv)); } }
+    } else if (/^image\//.test(f.type)) { if (pages.length < 8) pages.push(await imageToJpeg(f)); }
+    else throw new Error(`${f.name} isn't a PDF or a photo.`);
+  }
+  return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, 8) };
+}
+async function reportsView(childId, draft){
+  const c = await db.child(childId); let rows;
+  try { rows = await db.list("child_insights", childId, "created_at"); } catch(e){ return tableMissing(c, "Reports"); }
+  const pro = IS_PRO(), mName = m => m ? new Date(m + "-01T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" }) : "";
+  const group = items => Object.keys(ICAT).filter(k => items.some(i => i.c === k)).map(k => ({ k, list: items.filter(i => i.c === k) }));
+  view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s reports</h1><p class="muted">Add a diagnostic, therapy or school report and the app pulls out what helps with planning: strengths, communication, sensory needs, goals and the strategies the report recommends. You check every line before anything is saved, and ${pro ? "your session and goal plans" : "lesson plans"} then use what you keep.</p></div>
+    ${draft ? `<form class="card stack" id="irForm"><h2>Check what we found</h2><p class="small muted">Untick anything you don't want used, and fix any wording. Nothing is saved until you press Save. The report itself is never stored.</p>
+        <label class="f">Name for this report <input type="text" id="irLabel" maxlength="120" value="${esc(draft.label)}" required></label>
+        ${draft.items.length ? group(draft.items.map((x, i) => ({ ...x, i }))).map(g => `<fieldset class="irgroup"><legend>${ICAT[g.k]}</legend>${g.list.map(x => `<div class="iritem"><input type="checkbox" data-ii="${x.i}" checked aria-label="Use this line"><textarea data-it="${x.i}" rows="2" maxlength="300">${esc(x.t)}</textarea></div>`).join("")}</fieldset>`).join("")
+          : `<p>We couldn't find anything useful for planning in that file. Try a clearer photo, or a different report.</p>`}
+        <div class="row">${draft.items.length ? `<button class="btn primary" type="submit">Save to ${esc(c.name)}'s profile</button>` : ""}<button class="btn" type="button" id="irCancel">Cancel</button></div>
+        <p class="small" id="irMsg" role="alert" style="color:var(--bad)"></p></form>` : `
+      <form class="card stack" id="rpForm"><h2>Add a report</h2>
+        <p class="small">A PDF, or photos of each page (up to 8). Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
+        <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*" multiple required></label>
+        <div class="consent small stack" style="gap:6px"><b>Before you upload</b>
+          <span>• The report is read once to write a summary, then thrown away. Only the lines you approve are saved, in Australia, and you can delete them any time.</span>
+          <span>• For a PDF with text, we remove common identifying details first, such as dates of birth, addresses, phone numbers, Medicare and NDIS numbers and clinicians' names. Photos and scans can't be cleaned first, so the AI reading them sees the whole page; it's told to leave identifying details out of the summary.</span>
+          <span>• The summary is written by Anthropic's Claude AI, which may process it outside Australia and doesn't use it to train AI models. <a href="../privacy.html#reports" target="_blank" rel="noopener">More in our privacy policy</a>.</span></div>
+        <label class="row small" style="align-items:flex-start;gap:8px"><input type="checkbox" id="rpOk" required style="margin-top:3px"> <span>${pro ? `I have the family's consent to use this report to plan for ${esc(c.name)}, and I agree to it being read as described above.` : `I'm ${esc(c.name)}'s parent or carer, and I agree to the report being read as described above.`}</span></label>
+        <div><button class="btn primary" type="submit" id="rpGo">Read the report</button></div>
+        <p class="small" id="rpMsg" role="status"></p></form>`}
+    ${rows.length ? rows.map(r => `<section class="card stack" data-r="${r.id}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(r.label)}</h2><p class="small muted" style="margin:2px 0 0">Added ${nice(iso(new Date(r.created_at)))}</p></div>
+        <label class="row small" style="gap:6px"><input type="checkbox" data-use ${r.use_in_plans ? "checked" : ""}> Use in plans</label></div>
+        ${group(r.items || []).map(g => `<div class="stack" style="gap:4px"><b class="small">${ICAT[g.k]}</b><ul class="irlist">${g.list.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul></div>`).join("")}
+        <div class="row"><span data-delarea><button class="btn quiet small" type="button" data-del>Delete this summary</button></span></div></section>`).join("")
+      : (draft ? "" : `<p class="muted">No reports added yet.</p>`)}
+  </div>`;
+  if ($("rpForm")) $("rpForm").onsubmit = async e => { e.preventDefault(); const msg = $("rpMsg"), files = [...$("rpFile").files];
+    if (!files.length) { msg.textContent = "Choose the report file or photos first."; return; }
+    if (!$("rpOk").checked) { msg.textContent = "Please tick the box to agree first."; return; }
+    if (files.some(f => f.size > 25e6)) { msg.textContent = "That file is over 25 MB. Try fewer or smaller photos."; return; }
+    $("rpGo").disabled = true; const say = t => { msg.innerHTML = `<span class="spinner"></span> ${esc(t)}`; };
+    try { const prep = await prepareReport(files, c.name, say); say("Reading the report. This takes up to a minute…");
+      const r = await db.readReport(c, prep);
+      const label = [r.report_type || r.author_role || "Report", r.report_month ? mName(r.report_month) : ""].filter(Boolean).join(", ");
+      reportsView(childId, { label, month: r.report_month || null, items: r.items || [] }); }
+    catch(err){ msg.textContent = err.message || "Something went wrong reading the report."; $("rpGo").disabled = false; } };
+  if ($("irForm")) {
+    $("irCancel").onclick = () => { toast("Nothing was saved"); reportsView(childId); };
+    $("irForm").onsubmit = async e => { e.preventDefault();
+      const items = draft.items.map((x, i) => ({ c: x.c, t: (view.querySelector(`[data-it="${i}"]`)?.value || "").trim(), on: view.querySelector(`[data-ii="${i}"]`)?.checked })).filter(x => x.on && x.t).map(({ c: cc, t }) => ({ c: cc, t: t.slice(0, 300) }));
+      if (!items.length) { $("irMsg").textContent = "Tick at least one line to save, or press Cancel."; return; }
+      try { await db.addRow("child_insights", { child_id: childId, label: $("irLabel").value.trim() || "Report", report_month: draft.month, items, use_in_plans: true }); toast("Saved. New plans will use it."); reportsView(childId); }
+      catch(err){ $("irMsg").textContent = err.message; } };
+  }
+  view.querySelectorAll("[data-r]").forEach(sec => { const id = sec.dataset.r;
+    sec.querySelector("[data-use]").onchange = async ev => { try { await db.updRow("child_insights", id, { use_in_plans: ev.target.checked }); toast(ev.target.checked ? "New plans will use this report" : "New plans won't use this report"); } catch(err){ toast(err.message); ev.target.checked = !ev.target.checked; } };
+    sec.querySelector("[data-del]").onclick = () => { const a = sec.querySelector("[data-delarea]"); a.innerHTML = `<span class="confirm">Delete this summary? This can't be undone.<button class="btn danger small" type="button" data-y>Delete</button><button class="btn quiet small" type="button" data-n>Keep</button></span>`;
+      a.querySelector("[data-n]").onclick = () => reportsView(childId);
+      a.querySelector("[data-y]").onclick = async () => { try { await db.delRow("child_insights", id); toast("Deleted"); reportsView(childId); } catch(err){ toast(err.message); } }; };
+  });
+}
+
 /* ---------- Home practice sheet (from a session plan) ---------- */
 async function homeSheetView(planId){
   const p = await db.plan(planId); const c = await db.child(p.child_id).catch(() => ({ name: "", id: p.child_id }));
@@ -1559,7 +1673,7 @@ async function programView(id){
   view.innerHTML = `<div class="stack">${banner()}
     <p class="small noprint"><a href="#/child/${p.child_id}">← ${esc(c.name)}</a></p>
     <div class="stack" style="gap:6px"><h1>${esc(p.title)}</h1><p class="muted">${esc(g.name || p.state)} · written ${nice(iso(new Date(p.created_at)))}</p></div>
-    <p class="banner noprint">This is a draft. Read it through, fix anything that isn't right, and fill in any [square brackets] before you ${IS_PRO() ? "share it with the team" : "send it"}. ${IS_PRO() ? "If your school has its own plan template, paste these sections into it." : esc(PACK_TIP[p.state] || "")}</p>
+    ${sourcesLine(ct)}<p class="banner noprint">This is a draft. Read it through, fix anything that isn't right, and fill in any [square brackets] before you ${IS_PRO() ? "share it with the team" : "send it"}. ${IS_PRO() ? "If your school has its own plan template, paste these sections into it." : esc(PACK_TIP[p.state] || "")}</p>
     ${ct.sections.map((x, i) => `<section class="card stack psec"><h2>${esc(x.heading)}</h2><textarea class="noprint" data-i="${i}" rows="8">${esc(x.body)}</textarea><div class="printonly ptext">${esc(x.body)}</div></section>`).join("")}
     <div class="row noprint"><button class="btn primary" type="button" id="pgSave">Save changes</button><button class="btn" type="button" id="pgCopy">Copy all text</button><button class="btn" type="button" id="pgPrint">Print or save as PDF</button><span id="pgDelArea"><button class="btn danger" type="button" id="pgDel">Delete</button></span></div>
     <p class="small muted noprint">To send it: print to PDF, or copy the text into your state's form. <a href="#/child/${p.child_id}/guide">Back to the ${esc(g.name || "")} guide</a></p>
@@ -1925,6 +2039,7 @@ async function route(){
   if (LIVE && (m = h.match(/^\/child\/([\w-]+)\/report$/))) return guard(() => reportView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/goals$/))) return guard(() => goalsView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/words$/))) return guard(() => wordsView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/reports$/)) && LIVE) return guard(() => reportsView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/regulation$/))) return guard(() => regulationView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/schedules$/))) return guard(() => schedulesView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/schedule\/([\w-]+)$/))) return guard(() => scheduleEditView(m[1], m[2]));
