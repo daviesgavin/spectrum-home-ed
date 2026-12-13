@@ -206,10 +206,10 @@ Deno.serve(async (req) => {
   const { child_id, week_start, focus, extra, kind, answers, year, facts, from, to, ws, audience, group_ids } = body ?? {};
   const isProgram = kind === "program", isYear = kind === "year", isReport = kind === "report", isSheet = kind === "worksheet", isSession = kind === "session";
   const isPro = user.user_metadata?.account_type === "pro";
-  const isRead = kind === "readreport";
+  const isRead = kind === "readreport", isStory = kind === "story";
   if (isSheet && (!ws?.subject || !String(ws?.topic ?? "").trim())) return json({ error: "Choose a subject and a topic." }, 400);
   if (isReport && (!/^\d{4}-\d{2}-\d{2}$/.test(from ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(to ?? "") || !facts)) return json({ error: "Choose a period with some records first." }, 400);
-  if (!child_id || (!isProgram && !isYear && !isReport && !isSheet && !isRead && !/^\d{4}-\d{2}-\d{2}$/.test(week_start ?? ""))) return json({ error: "Choose a child and a week." }, 400);
+  if (!child_id || (!isProgram && !isYear && !isReport && !isSheet && !isRead && !isStory && !/^\d{4}-\d{2}-\d{2}$/.test(week_start ?? ""))) return json({ error: "Choose a child and a week." }, 400);
   if (isYear && !(Number(year) >= 2020 && Number(year) <= 2100)) return json({ error: "Choose a year." }, 400);
 
   const { data: child, error: childErr } = await userClient.from("children").select("*").eq("id", child_id).single();
@@ -224,9 +224,9 @@ Deno.serve(async (req) => {
   }
 
   // Daily limits per kind of AI run
-  const KIND = isRead ? "readreport" : isProgram ? "program" : isYear ? "year" : isReport ? "report" : isSheet ? "worksheet" : "plan"; // sessions count as plans
-  const DAILY: Record<string, number> = { plan: Number(Deno.env.get("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(Deno.env.get("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 25 };
-  const NOUN: Record<string, string> = { plan: "weekly plans", worksheet: "worksheets", program: "registration packs", year: "year plans", report: "report summaries", readreport: "report reads" };
+  const KIND = isRead ? "readreport" : isStory ? "story" : isProgram ? "program" : isYear ? "year" : isReport ? "report" : isSheet ? "worksheet" : "plan"; // sessions count as plans
+  const DAILY: Record<string, number> = { plan: Number(Deno.env.get("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(Deno.env.get("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 25, story: 20 };
+  const NOUN: Record<string, string> = { plan: "weekly plans", worksheet: "worksheets", program: "registration packs", year: "year plans", report: "report summaries", readreport: "report reads", story: "social stories" };
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await admin.from(isRead ? "ai_usage" : "generations").select("id", { count: "exact", head: true }).eq("parent_id", user.id).eq("kind", KIND).gte("created_at", since);
   if ((count ?? 0) >= DAILY[KIND]) return json({ error: `You've made ${DAILY[KIND]} ${NOUN[KIND]} in the last 24 hours. You can make more tomorrow.`, code: "daily" }, 429);
@@ -367,6 +367,40 @@ ${reportNote}`;
     throw new Error("planner failed");
   }
 
+  // ---------- Social story: a short illustrated story for an event or change ----------
+  if (isStory) {
+    const topic = String(body?.story?.topic ?? "").trim().slice(0, 160), details = String(body?.story?.details ?? "").trim().slice(0, 1200);
+    const voice = body?.story?.voice === "third" ? "third" : "first";
+    if (!topic) return json({ error: "Say what the story is about first." }, 400);
+    const storySchema = { type: "object", properties: {
+      title: { type: "string" },
+      pages: { type: "array", minItems: 5, maxItems: 12, items: { type: "object", properties: {
+        text: { type: "string", description: "One to three short sentences for this page" },
+        picture: { type: "string", description: "1 to 3 emoji that illustrate this page" } }, required: ["text", "picture"] } },
+      tips: { type: "string", description: "Two or three sentences for the adult: when and how to read it" } }, required: ["title", "pages"] };
+    const storyPrompt = `${profile}
+
+Write a social story for ${child.name} about: ${topic}
+${details ? `Details from the ${isPro ? "professional" : "parent"} (places, people, what will happen, what helps): ${details}\n` : ""}
+Follow good social story practice:
+- ${voice === "first" ? `Write in the first person, as ${child.name} ("I", "me")` : `Write in the third person, using ${child.name}'s name`}. Present or future tense, literal and concrete, no idioms.
+- Mostly describe what happens, where, who and why. Include how others might feel or think, and a few gentle "I can…" or "I might…" sentences. Never "I must" or "I will not".
+- Reassuring and positive. Name what might be hard (noise, waiting, a touch) honestly, and what helps (headphones, a countdown, holding something, a break).
+- Use ${child.name}'s communication (${child.communication || "as described"}) and an interest (${interests.slice(0, 3).join(", ")}) where it fits naturally, for example a favourite thing to look forward to afterwards.
+- ${child.support_level === "high" ? "Very short: one simple sentence per page, 5 to 7 pages." : "One to three short sentences per page, 6 to 10 pages."}
+- End on a calm, positive page.
+- Each page gets 1 to 3 emoji that clearly picture it.
+- Add brief tips for the adult reading it.`;
+    try {
+      const out = obj(await callTool(storyPrompt, "save_story", storySchema, 3000, (d) => arr(d?.pages).length >= 3));
+      const pages = arr(out.pages).map(obj).map((x: any) => ({ text: String(x.text ?? "").trim().slice(0, 400), picture: String(x.picture ?? "").trim().slice(0, 24) })).filter((x: any) => x.text).slice(0, 12);
+      if (pages.length < 3) return json({ error: "The story came back too short. Please try again." }, 502);
+      await admin.from("generations").insert({ parent_id: user!.id, kind: KIND });
+      return json({ title: String(out.title ?? topic).slice(0, 100), pages, tips: String(out.tips ?? "").slice(0, 600), topic, voice });
+    } catch (e) { console.error("Story failed", String(e)); return json({ error: "The story writer had a problem. Please try again in a minute." }, 502); }
+    finally { await recordUsage(); }
+  }
+
   // ---------- Read a professional report (diagnostic, therapy or school report) ----------
   // Nothing is stored here: the pages or text come in, a plain-language summary goes back for the person to review.
   if (isRead) {
@@ -505,7 +539,22 @@ Rules:
 
   // ---------- Progress report: a written summary from the family's own records ----------
   if (isReport) {
-    const rPrompt = `${profile}
+    const ndisPrompt = `${profile}
+
+Write ${child.name}'s NDIS progress report for ${from} to ${to}, ${isPro ? `from their ${user.user_metadata?.role || "therapist"}` : "from the family"}, to support an NDIS plan check-in or reassessment.
+Use ONLY these records from the app (lesson records, goal tracking, notes, report summaries). Don't invent results, test scores, diagnoses or events. Where records are thin, say so briefly.
+
+${String(facts).slice(0, 12000)}
+
+Sections, in this order, with these exact headings:
+1. About ${child.name}: 1 or 2 short paragraphs on ${child.name}, how they communicate and what supports are in place.
+2. Progress towards goals: for each goal in the records, a short paragraph: the goal, the strategies and supports used, what changed (use the numbers from goal tracking and help levels), and a status of Achieved, Progressing or Not yet progressing.
+3. Day-to-day impact: how ${child.name} is managing communication, self-care and independence, social interaction, community participation and learning, from the records.
+4. What's working: the strategies, routines and supports that help most.
+5. Looking ahead: 3 to 5 bullet points on priorities and the kinds of support that would help next. Describe needs; don't name funding amounts or line items.
+
+${isPro ? "Write as the professional, objective and specific, using the data." : "Write as the parent, first person, plainly and honestly."} Plain Australian English, respectful and neuro-affirming. Short paragraphs, "- " bullets, no markdown headings or bold.`;
+    const rPrompt = audience === "ndis" ? ndisPrompt : `${profile}
 
 ${audience === "parent" ? `Write ${child.name}'s progress report for ${from} to ${to}, from their ${user.user_metadata?.role || "teacher"} to their parents and carers.` : audience === "team" ? `Write ${child.name}'s progress report for ${from} to ${to}, for the school or therapy team.` : `Write ${child.name}'s home education progress report for ${from} to ${to}, for the parent to give to ${fw.regulator}.`}
 Use ONLY these records from the family's app. Don't invent results, test scores or events. If a learning area has few records, say so honestly and briefly.
@@ -531,7 +580,7 @@ ${audience === "parent" ? `Write as the professional ("I" or "we") to the family
         const sections = arr(out.sections).map(obj).map((x: any) => ({ heading: String(x.heading ?? "").slice(0, 120), body: String(x.body ?? "").slice(0, 8000) })).filter((x: any) => x.heading && x.body);
         if (!sections.length) { await setJob({ status: "failed", error: "The report came back empty. Please try again." }); return; }
         await admin.from("generations").insert({ parent_id: user!.id, kind: KIND });
-        const { data: saved, error } = await admin.from("reports").insert({ parent_id: user!.id, child_id, period_start: from, period_end: to, content: { sections } }).select("id").single();
+        const { data: saved, error } = await admin.from("reports").insert({ parent_id: user!.id, child_id, period_start: from, period_end: to, content: { sections, audience: audience || "regulator" } }).select("id").single();
         if (error || !saved) { console.error("Report save failed", error); await setJob({ status: "failed", error: "Couldn't save the report. Please try again." }); return; }
         await setJob({ status: "done", report_id: saved.id, progress: 5 });
       } catch (e) { console.error("Report failed", e); await setJob({ status: "failed", error: "The writer had a problem. Please try again in a minute." }); }
