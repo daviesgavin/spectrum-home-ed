@@ -2060,7 +2060,7 @@ async function billingView(focus){
       <h1>Account and billing</h1>
       ${status === "success" ? `<p class="banner">${acc.subscribed ? "Thank you! Your subscription is active." : "Thanks! Your payment went through. It can take a minute to show here; refresh shortly."}</p>` : ""}
       ${status === "cancelled" ? `<p class="banner">Checkout was cancelled. You haven't been charged.</p>` : ""}
-      ${(() => { const ep = { weekly: true, monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) };
+      ${(() => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) };
         return `<div class="card stack" id="emCard"><h2>Email reminders</h2><p class="small muted">Sent to ${esc(user?.email || "your email")}. Every email has a link to stop it.</p>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="renewal" ${ep.renewal ? "checked" : ""} style="margin-top:4px"> <span><b>Registration reminders</b><br><span class="small muted">30 and 7 days before each deadline in your state's guide. Add your registration date in the guide to get these.</span></span></label>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="weekly" ${ep.weekly ? "checked" : ""} style="margin-top:4px"> <span><b>Sunday planning reminder</b><br><span class="small muted">Only when a ${IS_PRO() ? "student" : "child"} has no plan for the coming week.</span></span></label>
@@ -2104,7 +2104,7 @@ async function billingView(focus){
     document.querySelectorAll("input[name=swt]").forEach(r => r.onchange = swDirty); if ($("swRole")) { $("swRole").onchange = swDirty; $("swOrg").oninput = swDirty; }
     if ($("swType")) $("swType").onclick = async () => { const pro = swSel() === "pro"; try { user = await db.setAccount(pro ? { account_type: "pro", role: $("swRole").value, organisation: $("swOrg").value.trim() || null } : { account_type: "family" }); toast(pro ? "You're now on a professional account" : "You're now on a parent or carer account"); location.hash = "#/"; } catch(e){ toast(e.message); } };
     if (focus === "type") $("atCard").scrollIntoView({ block: "start" });
-    view.querySelectorAll("[data-ep]").forEach(cb => cb.onchange = async () => { const ep = { weekly: true, monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) }; ep[cb.dataset.ep] = cb.checked;
+    view.querySelectorAll("[data-ep]").forEach(cb => cb.onchange = async () => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) }; ep[cb.dataset.ep] = cb.checked;
       try { user = await db.setAccount({ email_prefs: ep }); toast(cb.checked ? "Turned on" : "Turned off"); } catch(e){ toast(e.message); cb.checked = !cb.checked; } });
     const bindDel = () => { $("delStart").onclick = () => {
       $("delArea").innerHTML = `<div class="stack"><label class="f">To confirm, type your email address <input type="email" id="delEmail" autocomplete="off" autocapitalize="off" spellcheck="false"></label>

@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
 
   for (const u of users) {
     if (!u.email || !u.email_confirmed_at) continue;
-    const prefs = { weekly: true, monthly: true, renewal: true, ...(u.user_metadata?.email_prefs ?? {}) };
+    const prefs = { weekly: u.user_metadata?.account_type !== "pro", monthly: true, renewal: true, ...(u.user_metadata?.email_prefs ?? {}) };
     const own = (kids ?? []).filter((k: any) => k.parent_id === u.id);
     const sharedIds = new Set((members ?? []).filter((m: any) => m.user_id === u.id).map((m: any) => m.child_id));
     const mine = [...own, ...(kids ?? []).filter((k: any) => sharedIds.has(k.id))];
