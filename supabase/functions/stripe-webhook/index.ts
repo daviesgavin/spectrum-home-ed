@@ -42,6 +42,26 @@ async function save(sub: any, fallbackUserId?: string | null) {
   if (error) console.error("Save failed", error);
 }
 
+// Refer a friend: the first time a referred friend pays, give the person who referred them one free month
+async function rewardReferrer(friendId: string) {
+  try {
+    const { data: on } = await admin.from("app_settings").select("value").eq("key", "referrals_on").maybeSingle();
+    if (on?.value !== true) return;
+    const { data: ref } = await admin.from("referrals").select("referrer_id,status").eq("friend_id", friendId).maybeSingle();
+    if (!ref || ref.status !== "signed_up") return;
+    const { count } = await admin.from("referrals").select("friend_id", { count: "exact", head: true }).eq("referrer_id", ref.referrer_id).neq("status", "signed_up").gte("rewarded_at", new Date(Date.now() - 365 * 864e5).toISOString());
+    if ((count ?? 0) >= 12) return; // at most 12 free months a year
+    const { data: rs } = await admin.from("subscriptions").select("stripe_customer_id,status,plan").eq("user_id", ref.referrer_id).maybeSingle();
+    const cents = rs?.plan === "pro" ? 3999 : 2499;
+    if (rs?.stripe_customer_id && ["active", "trialing", "past_due"].includes(rs.status)) {
+      await stripe.customers.createBalanceTransaction(rs.stripe_customer_id, { amount: -cents, currency: "aud", description: "Refer a friend: one free month" });
+      await admin.from("referrals").update({ status: "rewarded", reward_cents: cents, rewarded_at: new Date().toISOString() }).eq("friend_id", friendId).eq("status", "signed_up");
+    } else {
+      await admin.from("referrals").update({ status: "reward_pending", reward_cents: cents, rewarded_at: new Date().toISOString() }).eq("friend_id", friendId).eq("status", "signed_up");
+    }
+  } catch (e) { console.error("Referral reward failed", e); }
+}
+
 Deno.serve(async (req) => {
   const sig = req.headers.get("stripe-signature");
   const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
@@ -88,9 +108,18 @@ Deno.serve(async (req) => {
           paid_at: new Date(((inv.status_transitions?.paid_at) ?? inv.created) * 1000).toISOString(),
         });
         if (error) console.error("Payment save failed", error);
+        if (subRow?.user_id) await rewardReferrer(subRow.user_id);
         break;
       }
-      case "customer.subscription.created":
+      case "customer.subscription.created": {
+        const sb0 = event.data.object;
+        if (sb0.trial_end && sb0.metadata?.user_id) {
+          const { data: p } = await admin.from("referrals").select("friend_id").eq("referrer_id", sb0.metadata.user_id).eq("status", "reward_pending").limit(1);
+          if (p?.length) await admin.from("referrals").update({ status: "reward_used" }).eq("friend_id", p[0].friend_id);
+        }
+        await save(sb0);
+        break;
+      }
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
         await save(event.data.object);

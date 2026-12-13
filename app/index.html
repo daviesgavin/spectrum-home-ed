@@ -305,6 +305,7 @@ let db, user = null;
 // A password reset link arrives as #access_token=...&type=recovery. Supabase clears it from the address
 // while it signs the person in, so note it first and keep them on "Set a new password" until it's saved.
 let recoveryPending = /type=recovery/.test(location.hash);
+try { const rf = (location.search.match(/[?&]ref=([A-Za-z0-9]{6,12})/) || location.hash.match(/[?&]ref=([A-Za-z0-9]{6,12})/) || [])[1]; if (rf) localStorage.setItem("she-ref", rf.toUpperCase()); } catch(e){}
 if (LIVE) {
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
   const must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
@@ -366,6 +367,8 @@ if (LIVE) {
     async myInvites(){ return must(await sb.from("child_invites").select("id,child_name,role,inviter_email,created_at").eq("email", (user.email || "").toLowerCase())); },
     async acceptInvite(id){ const { data, error } = await sb.rpc("accept_invite", { invite: id }); if (error) throw new Error(error.message); return data; },
     async declineInvite(id){ must(await sb.from("child_invites").delete().eq("id", id)); },
+    async myReferral(){ const { data, error } = await sb.rpc("my_referral"); if (error) throw new Error(error.message); return data; },
+    async recordReferral(code){ const { data } = await sb.rpc("record_referral", { code }); return data; },
     async addFeedback(f){ must(await sb.from("feedback").insert(f)); },
     /* simple per-child lists: words record, regulation logs, visual schedules */
     async list(table, childId, orderCol, asc = false, since){ let q = sb.from(table).select("*").eq("child_id", childId); if (since) q = q.gte(orderCol, since); return must(await q.order(orderCol, { ascending: asc }).limit(2000)); },
@@ -655,6 +658,7 @@ const hideHow = () => { try { return localStorage.getItem("she-hide-how") === "1
 async function homeView(){
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
   if (recoveryPending) return;
+  if (LIVE) { try { const rf = localStorage.getItem("she-ref"); if (rf) { localStorage.removeItem("she-ref"); db.recordReferral(rf).catch(() => {}); } } catch(e){} }
   let invites = [], mships = {}; if (LIVE) { try { [invites, mships] = await Promise.all([db.myInvites(), db.myMemberships().then(l => Object.fromEntries(l.map(m => [m.child_id, m])))]); } catch(e){} }
   try { acc.is_admin ? localStorage.setItem("she-admin", "1") : localStorage.removeItem("she-admin"); } catch(e){}
   const pro = IS_PRO(), limit = kidLimit(acc), full = LIVE && kids.filter(isOwner).length >= limit;
@@ -2065,6 +2069,7 @@ async function billingView(focus){
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="renewal" ${ep.renewal ? "checked" : ""} style="margin-top:4px"> <span><b>Registration reminders</b><br><span class="small muted">30 and 7 days before each deadline in your state's guide. Add your registration date in the guide to get these.</span></span></label>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="weekly" ${ep.weekly ? "checked" : ""} style="margin-top:4px"> <span><b>Sunday planning reminder</b><br><span class="small muted">Only when a ${IS_PRO() ? "student" : "child"} has no plan for the coming week.</span></span></label>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="monthly" ${ep.monthly ? "checked" : ""} style="margin-top:4px"> <span><b>Monthly summary</b><br><span class="small muted">On the 1st: last month's plans, lessons, goals and new words at a glance.</span></span></label></div>`; })()}
+      <div id="refBox"></div>
       <div class="card stack" id="atCard"><div class="row" style="justify-content:space-between"><h2>Account type</h2><span class="atchip ${IS_PRO() ? "pro" : "fam"}">${IS_PRO() ? "Professional" : "Parent or carer"}</span></div>
         <div class="levels atiles">
           <label class="level"><input type="radio" name="swt" value="family"${IS_PRO() ? "" : " checked"}><span><span class="aemo" aria-hidden="true">🏡</span><b>Parent or carer</b><span>Weekly lesson plans, your state's registration steps, registration pack and progress reports.</span></span></label>
@@ -2104,6 +2109,11 @@ async function billingView(focus){
     document.querySelectorAll("input[name=swt]").forEach(r => r.onchange = swDirty); if ($("swRole")) { $("swRole").onchange = swDirty; $("swOrg").oninput = swDirty; }
     if ($("swType")) $("swType").onclick = async () => { const pro = swSel() === "pro"; try { user = await db.setAccount(pro ? { account_type: "pro", role: $("swRole").value, organisation: $("swOrg").value.trim() || null } : { account_type: "family" }); toast(pro ? "You're now on a professional account" : "You're now on a parent or carer account"); location.hash = "#/"; } catch(e){ toast(e.message); } };
     if (focus === "type") $("atCard").scrollIntoView({ block: "start" });
+    if (LIVE) db.myReferral().then(r => { if (!r?.enabled || !$("refBox")) return; const link = `https://spectrumhomeed.com/?ref=${r.code}`;
+      $("refBox").innerHTML = `<div class="card stack"><h2>Give a month, get a month</h2><p class="small">Share your link. When ${IS_PRO() ? "a colleague or family" : "a friend"} subscribes through it, their first month is free, and you get a month free too, as credit on your next bill.</p>
+        <div class="row"><input type="text" value="${esc(link)}" readonly aria-label="Your invite link" style="flex:1;min-width:200px"><button class="btn" type="button" id="refShare">${navigator.share ? "Share" : "Copy"}</button></div>
+        <p class="small muted">${r.signed_up ? `${r.signed_up} ${r.signed_up === 1 ? "person has" : "people have"} joined with your link${r.rewarded ? `, and you've earned ${r.rewarded} free ${r.rewarded === 1 ? "month" : "months"}` : ""}.` : "Nobody has joined with your link yet."} Up to 12 free months a year.</p></div>`;
+      $("refShare").onclick = async () => { const msg = "I use Spectrum Home Ed for home education. Your first month is free with my link:"; try { if (navigator.share) { await navigator.share({ title: "Spectrum Home Ed", text: msg, url: link }); return; } } catch(e){ return; } copyText(msg + " " + link); }; }).catch(() => {});
     view.querySelectorAll("[data-ep]").forEach(cb => cb.onchange = async () => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) }; ep[cb.dataset.ep] = cb.checked;
       try { user = await db.setAccount({ email_prefs: ep }); toast(cb.checked ? "Turned on" : "Turned off"); } catch(e){ toast(e.message); cb.checked = !cb.checked; } });
     const bindDel = () => { $("delStart").onclick = () => {

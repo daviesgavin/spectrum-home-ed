@@ -109,13 +109,21 @@ Deno.serve(async (req) => {
       return json({ error: "You already have a subscription. Use Manage subscription to change it." }, 409);
     }
 
+    // Refer a friend (only when switched on): a referred new subscriber, or a referrer with an unused reward, gets 30 days free
+    let trialDays = 0;
+    const { data: refOn } = await admin.from("app_settings").select("value").eq("key", "referrals_on").maybeSingle();
+    if (refOn?.value === true && !sub) {
+      const { data: asFriend } = await admin.from("referrals").select("status").eq("friend_id", user.id).maybeSingle();
+      const { data: pending } = await admin.from("referrals").select("friend_id").eq("referrer_id", user.id).eq("status", "reward_pending").limit(1);
+      if (asFriend?.status === "signed_up" || pending?.length) trialDays = 30;
+    }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price, quantity: 1 }],
       ...(sub?.stripe_customer_id ? { customer: sub.stripe_customer_id } : { customer_email: user.email }),
       client_reference_id: user.id,
       metadata: { user_id: user.id },
-      subscription_data: { metadata: { user_id: user.id } },
+      subscription_data: { metadata: { user_id: user.id }, ...(trialDays ? { trial_period_days: trialDays } : {}) },
       allow_promotion_codes: true,
       billing_address_collection: "required",
       success_url: `${APP_URL}#/billing?status=success`,
