@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
 
   // Daily limits per kind of AI run
   const KIND = isRead ? "readreport" : isProgram ? "program" : isYear ? "year" : isReport ? "report" : isSheet ? "worksheet" : "plan"; // sessions count as plans
-  const DAILY: Record<string, number> = { plan: Number(Deno.env.get("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(Deno.env.get("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 10 };
+  const DAILY: Record<string, number> = { plan: Number(Deno.env.get("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(Deno.env.get("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 25 };
   const NOUN: Record<string, string> = { plan: "weekly plans", worksheet: "worksheets", program: "registration packs", year: "year plans", report: "report summaries", readreport: "report reads" };
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await admin.from(isRead ? "ai_usage" : "generations").select("id", { count: "exact", head: true }).eq("parent_id", user.id).eq("kind", KIND).gte("created_at", since);
