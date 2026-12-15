@@ -223,6 +223,23 @@ Deno.serve(async (req) => {
     return json({ error: "Your free starter plan has been used. Subscribe for unlimited personalised plans, or create a free template plan.", code: "upgrade" }, 402);
   }
 
+  // Free-month trial (from refer a friend): genuinely useful, but limited so a trial can't be used to stock up months of plans
+  if (access?.subscribed && !access?.comp && !access?.is_admin) {
+    const { data: ts } = await admin.from("subscriptions").select("status,current_period_end").eq("user_id", user.id).in("status", ["trialing"]).maybeSingle();
+    if (ts?.status === "trialing") {
+      const trialEnd = ts.current_period_end ? new Date(ts.current_period_end) : new Date(Date.now() + 30 * 864e5);
+      const trialStart = new Date(trialEnd.getTime() - 31 * 864e5).toISOString();
+      const TRIAL_CAP = Number(Deno.env.get("TRIAL_AI_LIMIT") ?? "12");
+      if (isYear) return json({ error: "Year plans unlock when your free month ends and your subscription starts. Weekly plans, session plans and all the free tools work during the free month.", code: "trial" }, 402);
+      if (!isProgram && !isReport && !isSheet && !isStory && !isRead && typeof week_start === "string" && new Date(week_start + "T00:00:00Z") > trialEnd)
+        return json({ error: `During your free month you can plan weeks up to ${trialEnd.toLocaleDateString("en-AU", { day: "numeric", month: "long" })}. Later weeks open when your subscription starts.`, code: "trial" }, 402);
+      if (!isRead) {
+        const { count: used } = await admin.from("generations").select("id", { count: "exact", head: true }).eq("parent_id", user.id).gte("created_at", trialStart);
+        if ((used ?? 0) >= TRIAL_CAP) return json({ error: `You've used the ${TRIAL_CAP} AI plans and resources included in your free month. More unlock when your subscription starts on ${trialEnd.toLocaleDateString("en-AU", { day: "numeric", month: "long" })}.`, code: "trial" }, 402);
+      }
+    }
+  }
+
   // Daily limits per kind of AI run
   const KIND = isRead ? "readreport" : isStory ? "story" : isProgram ? "program" : isYear ? "year" : isReport ? "report" : isSheet ? "worksheet" : "plan"; // sessions count as plans
   const DAILY: Record<string, number> = { plan: Number(Deno.env.get("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(Deno.env.get("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 25, story: 20 };
