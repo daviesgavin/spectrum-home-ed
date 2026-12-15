@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Spectrum Home Ed to your home screen</title>
+<link rel="canonical" href="https://spectrumhomeed.com/install/">
+<meta name="description" content="How to add the Spectrum Home Ed app and the free Spectrum Talk phrase board to an iPhone, iPad or Android home screen, step by step, with no app store download.">
+<meta property="og:image" content="https://spectrumhomeed.com/share.png">
+<link rel="icon" href="../app/icon-192.png">
+<meta name="claude:search" content="An animated how-to showing how to add the Spectrum Home Ed web app to a phone home screen so it opens like an app. Two looping phone animations side by side: iPhone with Safari's Share and Add to Home Screen, and Android with Chrome's menu and Install app. Step captions highlight each tap.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f6,#10262b);--ink:light-dark(#1b3a40,#eaf3f4);--mute:light-dark(#55707a,#a9c3c8);--card:light-dark(#fff,#18343a);--teal:#1f7a87;--blue:#5bb0c9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1100px;margin:0 auto;padding:28px 18px 6px;text-align:center}
+.bars{display:inline-flex;gap:4px;align-items:flex-end;height:30px;margin-bottom:8px}.bars i{width:7px;border-radius:4px;display:block}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{color:var(--mute);max-width:620px;margin:10px auto 0}
+.stage{max-width:1100px;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.dev{background:var(--card);border-radius:24px;padding:20px 18px 22px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.dev h2{font-size:26px}
+.phone{position:relative;width:250px;height:500px;border-radius:38px;background:#0d1a1d;padding:10px;box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.scr{position:relative;width:100%;height:100%;border-radius:30px;overflow:hidden;background:#fff;color:#1b3a40}
+.bar{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font:700 11px Nunito;color:#1b3a40}
+.page{position:absolute;inset:26px 0 0;transition:opacity .4s}
+.addr{margin:6px 10px;background:#eef1f2;border-radius:10px;padding:7px 10px;font:600 11px Nunito;color:#55707a;text-align:center}
+.hero{margin:14px 14px 0;border-radius:14px;background:#f4f6f6;padding:16px 12px}
+.hero b{font:800 20px/1.05 "Baloo 2";display:block;margin:8px 0 6px}
+.hero span{font-size:11px;color:#55707a}
+.btn1{display:inline-block;margin-top:10px;background:#1f7a87;color:#fff;border-radius:8px;padding:6px 10px;font:700 11px Nunito}
+.tb{position:absolute;left:0;right:0;bottom:0;height:52px;background:#f7f8f8;border-top:1px solid #e3e7e8;display:flex;justify-content:space-around;align-items:center;color:#1f7a87}
+.tb svg{width:22px;height:22px}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:#fff;border-radius:16px;box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:10px 12px;transform:translateY(120%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid #eef1f2;font:600 12px Nunito}
+.row:last-child{border:0}
+.row.hl{background:#e3f2f5;border-radius:8px}
+.menu{position:absolute;right:8px;top:62px;width:170px;background:#fff;border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.2);padding:4px 0;transform:scale(.6);opacity:0;transform-origin:top right;transition:.3s}
+.menu.on{transform:none;opacity:1}
+.menu div{padding:8px 12px;font:600 12px Nunito}
+.menu .hl{background:#e3f2f5}
+.dlg{position:absolute;left:16px;right:16px;top:150px;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px;opacity:0;transform:scale(.9);transition:.3s;font-size:12px}
+.dlg.on{opacity:1;transform:none}
+.dlg .ic{width:36px;height:36px;border-radius:9px;background:#1f3a40;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:7px}
+.dlg .ic i{width:3px;border-radius:2px;display:block}
+.dlg .acts{display:flex;justify-content:flex-end;gap:14px;margin-top:12px;font-weight:700;color:#1f7a87}
+.dlg .acts .go{background:#1f7a87;color:#fff;border-radius:16px;padding:4px 12px}
+.home{position:absolute;inset:0;z-index:1;background:linear-gradient(160deg,#5bb0c9,#7f8fd4);opacity:0;transition:opacity .5s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:48px 14px;align-content:start}
+.home.on{opacity:1}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 9px Nunito;color:#fff;text-align:center}
+.app i{width:44px;height:44px;border-radius:11px;background:rgba(255,255,255,.35);display:block}
+.app.me i{background:#1f3a40;display:flex;align-items:flex-end;justify-content:center;gap:3px;padding:9px;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.home.on .app.me i{transform:none}
+.app.me i b{width:4px;border-radius:2px;display:block}
+.tap{position:absolute;z-index:2;width:34px;height:34px;border-radius:50%;background:rgba(31,122,135,.35);border:3px solid #1f7a87;pointer-events:none;opacity:0;transition:left .5s,top .5s,opacity .3s;transform:translate(-50%,-50%)}
+.tap.on{opacity:1;animation:pulse .5s .45s}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(.7)}}
+.steps{list-style:none;margin:0;padding:0;width:100%;max-width:340px;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;color:var(--mute);transition:.3s}
+.steps li span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--blue) 22%,transparent);font-weight:800;color:var(--ink)}
+.steps li.on{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--ink);font-weight:700}
+.steps li.on span{background:var(--teal);color:#fff}
+.foot{max-width:760px;margin:6px auto 30px;padding:0 18px;text-align:center;color:var(--mute);font-size:15px}
+.foot b{color:var(--ink)}
+</style>
+<header>
+  <div class="bars" aria-hidden="true"><i style="height:10px;background:#f2a65a"></i><i style="height:15px;background:#e8c75a"></i><i style="height:20px;background:#7cc49a"></i><i style="height:26px;background:#5bb0c9"></i><i style="height:20px;background:#7f8fd4"></i><i style="height:15px;background:#c68ac9"></i></div>
+  <h1>Put Spectrum Home Ed on your home screen</h1>
+  <p>No app store needed. Add it once and it opens full screen like any other app, with its own icon. Works for the app and the free Spectrum Talk board.</p>
+</header>
+
+<section class="stage">
+  <div class="dev" id="ios">
+    <h2>iPhone and iPad (Safari)</h2>
+    <div class="phone"><div class="scr"></div></div>
+    <ol class="steps"></ol>
+  </div>
+  <div class="dev" id="and">
+    <h2>Android (Chrome)</h2>
+    <div class="phone"><div class="scr"></div></div>
+    <ol class="steps"></ol>
+  </div>
+</section>
+
+<p class="foot"><a href="../app/" style="color:inherit;font-weight:700">Open the app</a> · <a href="../board/" style="color:inherit;font-weight:700">Open Spectrum Talk</a></p>
+<p class="foot">Open <b>spectrumhomeed.com/app</b> (or <b>spectrumhomeed.com/board</b> for the talking board) first. On iPhone it must be in <b>Safari</b>; on Android use <b>Chrome</b>. If you don't see "Install app", choose <b>Add to home screen</b> instead.</p>
+
+<script>
+{
+const logo=(h,w)=>['#f2a65a','#e8c75a','#7cc49a','#5bb0c9','#7f8fd4','#c68ac9'].map((c,i)=>`<b style="height:${[6,9,12,16,12,9][i]*h}px;width:${w}px;background:${c}"></b>`).join('');
+const site=`<div class="addr">🔒 spectrumhomeed.com/app</div><div class="hero"><div style="display:flex;gap:2px;align-items:flex-end;height:18px">${logo(1,3).replaceAll('<b','<i').replaceAll('</b>','</i>')}</div><b>Home education for autistic and nonverbal learners</b><span>Lesson plans around what your child loves, and your state's registration made simple.</span><br><span class="btn1">Start free</span></div>`;
+const homeGrid=`<div class="home">${['Photos','Maps','Mail','Clock','Camera','Notes','Music','Weather'].map(n=>`<div class="app"><i></i>${n}</div>`).join('')}<div class="app me"><i>${logo(1.2,4)}</i>Spectrum</div></div>`;
+const share='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg>';
+const dev={
+ ios:{
+  html:`<div class="bar"><span>9:41</span><span>●●● ▮</span></div><div class="page">${site}</div><div class="tb"><span>‹</span><span>›</span><span id="iS">${share}</span><span>▢</span><span>⧉</span></div>
+  <div class="sheet" id="iSh"><div class="row">Copy <span>⎘</span></div><div class="row">Add to Reading List <span>◎</span></div><div class="row" id="iAdd">Add to Home Screen <span>⊞</span></div><div class="row">Find on Page <span>⌕</span></div></div>
+  <div class="dlg" id="iD"><div style="display:flex;gap:10px;align-items:center"><div class="ic">${logo(1,3).replaceAll('<b','<i').replaceAll('</b>','</i>')}</div><div><b>Spectrum Home Ed</b><br><span style="color:#55707a">spectrumhomeed.com</span></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #eef1f2"><span>Open as Web App</span><span style="width:30px;height:18px;border-radius:9px;background:#34c759;position:relative;display:inline-block"><span style="position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff"></span></span></div><div class="acts"><span>Cancel</span><span class="go" id="iGo">Add</span></div></div>${homeGrid}`,
+  steps:['Open spectrumhomeed.com/app in Safari','Tap Share (on iOS 26, tap ••• next to the address bar first)','Scroll down and tap Add to Home Screen','Keep Open as Web App on, then tap Add','Find the Spectrum icon on your home screen'],
+  seq:[[0,''],[1,'#iS'],[2,'#iAdd'],[3,'#iGo'],[4,'.app.me']]
+ },
+ and:{
+  html:`<div class="bar"><span>9:41</span><span>▾ ▮</span></div><div class="page"><div style="display:flex;align-items:center;gap:6px;padding:0 8px"><div class="addr" style="flex:1;margin:6px 0">🔒 spectrumhomeed.com/app</div><span id="aM" style="font:800 18px Nunito;padding:4px">⋮</span></div>${site.replace('<div class="addr">🔒 spectrumhomeed.com/app</div>','')}</div>
+  <div class="menu" id="aMn"><div>New tab</div><div>Bookmarks</div><div>History</div><div id="aIn">Install app</div><div>Settings</div></div>
+  <div class="dlg" id="aD"><b style="font-size:14px">Install app</b><div style="display:flex;gap:10px;align-items:center;margin-top:10px"><div class="ic">${logo(1,3).replaceAll('<b','<i').replaceAll('</b>','</i>')}</div><div><b>Spectrum Home Ed</b><br><span style="color:#55707a">spectrumhomeed.com</span></div></div><div class="acts"><span>Cancel</span><span class="go" id="aGo">Install</span></div></div>${homeGrid}`,
+  steps:['Open spectrumhomeed.com/app in Chrome','Tap the ⋮ menu, top right','Tap Install app (or Add to home screen)','Tap Install','Find the Spectrum icon on your home screen'],
+  seq:[[0,''],[1,'#aM'],[2,'#aIn'],[3,'#aGo'],[4,'.app.me']]
+ }
+};
+for(const [id,d] of Object.entries(dev)){
+ const root=document.getElementById(id),scr=root.querySelector('.scr'),ol=root.querySelector('.steps');
+ scr.innerHTML=d.html+'<div class="tap"></div>';
+ ol.innerHTML=d.steps.map((s,i)=>`<li><span>${i+1}</span>${s}</li>`).join('');
+ const tap=scr.querySelector('.tap'),lis=[...ol.children],$=s=>scr.querySelector(s);
+ let i=0;
+ const reset=()=>{scr.querySelectorAll('.on,.hl').forEach(e=>e.classList.remove('on','hl'))};
+ const step=()=>{
+  const [n,sel]=d.seq[i];
+  if(n===0)reset();if(n===4)$('.home').classList.add('on');
+  lis.forEach((l,k)=>l.classList.toggle('on',k===n));
+  tap.classList.remove('on');
+  if(sel){const r=$(sel).getBoundingClientRect(),o=scr.getBoundingClientRect();tap.style.left=(r.left-o.left+r.width/2)+'px';tap.style.top=(r.top-o.top+r.height/2)+'px';void tap.offsetWidth;tap.classList.add('on')}
+  setTimeout(()=>{
+   if(id==='ios'){if(n===1)$('#iSh').classList.add('on');if(n===2){$('#iAdd').classList.add('hl');setTimeout(()=>{$('#iSh').classList.remove('on');$('#iD').classList.add('on')},500)}if(n===3)setTimeout(()=>{$('#iD').classList.remove('on');$('.home').classList.add('on')},500)}
+   else{if(n===1)$('#aMn').classList.add('on');if(n===2){$('#aIn').classList.add('hl');setTimeout(()=>{$('#aMn').classList.remove('on');$('#aD').classList.add('on')},500)}if(n===3)setTimeout(()=>{$('#aD').classList.remove('on');$('.home').classList.add('on')},500)}
+  },600);
+  i=(i+1)%d.seq.length;
+  setTimeout(step,n===4?3200:2300);
+ };
+ step();
+}
+}
+</script>
+<script src="../track.js" defer></script>
+</body>
+</html>

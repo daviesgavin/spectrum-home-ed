@@ -640,6 +640,7 @@ function installView(){
     ${isStandalone() ? `<p class="banner">You're already using the installed app. 🎉</p>` : ""}
     <p>Add Spectrum Home Ed to your home screen and it works like a normal app: full screen, its own icon, and quicker to open. There's nothing to download from an app store.</p>
     <p class="row" style="gap:10px"><button class="btn" type="button" data-install-btn ${installPrompt ? "" : "hidden"}>Install app</button></p>
+    <p><a class="btn quiet" href="../install/" target="_blank" rel="noopener">▶ Watch how (short animation)</a></p>
     <div class="card stack"><h2>${isIOS() ? "iPhone and iPad" : "Android"}</h2>${installSteps()}</div>
     <details class="card"><summary><b>${isIOS() ? "Android" : "iPhone and iPad"}</b></summary>${isIOS() ? `<ol class="isteps"><li>Open <b>spectrumhomeed.com/app</b> in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu, then <b>Add to home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b>.</li></ol>` : `<ol class="isteps"><li>Open <b>spectrumhomeed.com/app</b> in <b>Safari</b>.</li><li>Tap <b>Share</b> (on iOS 26, tap <b>•••</b> next to the address bar, then <b>Share</b>).</li><li>Tap <b>Add to Home Screen</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.</li></ol>`}</details>
     <details class="card"><summary><b>Computer (Chrome or Edge)</b></summary><ol class="isteps"><li>Open <b>spectrumhomeed.com/app</b>.</li><li>Click the install icon at the right of the address bar, or the <b>⋮</b> menu, then <b>Cast, save and share</b>, then <b>Install page as app</b>.</li></ol></details>
