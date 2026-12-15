@@ -177,6 +177,12 @@ textarea{min-height:72px;resize:vertical}
 .pcl{display:flex;gap:10px;align-items:flex-start;break-inside:avoid}
 .pcl .box{flex:0 0 22px;height:22px;border:2px solid var(--ink);border-radius:5px;display:grid;place-items:center;font-weight:700;line-height:1}
 .pcl.na{opacity:.55}
+.pdfmode{--bg:#fff;--surface:#fff;--ink:#16323a;--muted:#4e6870;--line:#d6e0df;--accent:#1f7a8c;--accent-ink:#fff;--tint:#e7f2f4;--h:#fbe1e6;--p:#fbf4d6;--i:#e3f3e9;--good:#2f7d4f;--warn:#a86b00;--bad:#b3263e;color-scheme:light;background:#fff;color:#16323a;width:690px;max-width:690px;padding:0;margin:0;font-size:14px}.pdfmode *{max-width:100%}
+.pdfmode .card{box-shadow:none;break-inside:avoid}.pdfmode .stack{gap:12px}
+.pdfbreak{break-before:page;page-break-before:always}
+.pkwait{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 92%,transparent);display:grid;place-items:center;padding:20px}
+.pkcover{min-height:40vh}
+.shlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}.shlist li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 @media print{.printsheet h2{font-size:18px;margin-top:14px}.printsheet{font-size:13px}}
 .isteps{display:grid;gap:10px;padding-left:22px;margin:0}
 .isteps li{line-height:1.5}
@@ -427,6 +433,10 @@ if (LIVE) {
       return { plans, logs, ev, yps };
     },
     async reports(childId){ return must(await sb.from("reports").select("*").eq("child_id", childId).order("created_at", { ascending:false })); },
+    async createShare(r){ return must(await sb.from("share_links").insert(r).select("id,token").single()); },
+    async shares(childId){ return must(await sb.from("share_links").select("id,token,kind,title,created_at,expires_at,views").eq("child_id", childId).is("revoked_at", null).order("created_at", { ascending:false })); },
+    async deleteShare(id){ must(await sb.from("share_links").delete().eq("id", id)); },
+    async logCounts(ids){ const out = {}; for (let i = 0; i < ids.length; i += 100) { const rows = must(await sb.from("lesson_logs").select("plan_id,rating").in("plan_id", ids.slice(i, i + 100))); rows.forEach(r => { if (r.rating) out[r.plan_id] = (out[r.plan_id] || 0) + 1; }); } return out; },
     async saveReport(id, content){ return must(await sb.from("reports").update({ content, updated_at: new Date().toISOString() }).eq("id", id).select().single()); },
     async deleteReport(id){ must(await sb.from("reports").delete().eq("id", id)); },
     async writeStory(child, story){
@@ -500,6 +510,7 @@ if (LIVE) {
     async yearPlan(){ return null; },
     async deletePlan(id){ const d = load(); d.plans = d.plans.filter(x => x.id !== id); d.logs = d.logs.filter(l => l.plan_id !== id); save(d); },
     async logs(planId){ return load().logs.filter(l => l.plan_id === planId); },
+    async logCounts(ids){ const out = {}; load().logs.forEach(l => { if (l.rating && ids.includes(l.plan_id)) out[l.plan_id] = (out[l.plan_id] || 0) + 1; }); return out; },
     async log(planId, key, rating, note){ const d = load(); let l = d.logs.find(x => x.plan_id === planId && x.lesson_key === key); if (!l) { l = { id: uuid(), plan_id: planId, lesson_key: key }; d.logs.push(l); } l.rating = rating; l.note = note; save(d); return l; },
     async access(){ return { comp: true }; },
     async list(table, childId, orderCol, asc = false, since){ const l = (load()[table] || []).filter(r => r.child_id === childId && (!since || r[orderCol] >= since)); l.sort((a, b) => String(a[orderCol]).localeCompare(String(b[orderCol])) * (asc ? 1 : -1)); return l; },
@@ -849,11 +860,16 @@ async function childView(id){
       <div class="row"><button class="btn primary" type="submit" id="gGo">Create ${esc(c.name)}'s plan</button><span id="gWait" hidden><span class="spinner"></span> <span id="gWaitTxt">Writing ${esc(c.name)}'s week. This takes 2 to 4 minutes. Keep this page open.</span></span></div>
       <p id="gMsg" role="alert" style="color:var(--bad)"></p>
     </form>
-    <div class="stack"><h2>Plans</h2>
-      ${plans.length ? `<div class="plans">${plans.map(p => `<a class="planrow" href="#/plan/${p.id}"><span><b>${p.kind === "session" ? `${(p.group_ids || []).length ? "Group session" : "Session"} · ${nice(p.week_start)}` : `Week of ${nice(p.week_start)}`}</b><br><span class="muted small">${esc(p.title || "")}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div>` : `<p class="muted">No plans yet. Create the first one above.</p>`}
+    <div id="nudge"></div>
+    <div class="stack"><div class="row" style="justify-content:space-between"><h2>Plans</h2>${plans.length > 6 ? `<a class="small" href="#/child/${id}/plans">All ${plans.length} plans →</a>` : ""}</div>
+      ${plans.length ? `<div class="plans">${plans.slice(0, 6).map(p => `<a class="planrow" href="#/plan/${p.id}"><span><b>${planLabel(p)}</b><br><span class="muted small">${esc(p.title || "")}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div>${plans.length > 6 ? `<p><a class="btn quiet" href="#/child/${id}/plans">See all ${plans.length} plans</a></p>` : ""}` : `<p class="muted">No plans yet. Create the first one above.</p>`}
     </div>
+    <a class="card stack reqcard" href="#/child/${id}/pack"><h2>${pro ? "Review pack" : "Registration pack"}</h2><p class="small muted">${pro ? "The goal plan, progress report and evidence portfolio" : `The ${esc(PACK_NAME[c.state] || "education program")}, progress report and evidence portfolio`} in one document. Print it, download a PDF or share a read-only link${pro ? " for a review or team meeting" : " for a moderator visit, review or renewal"}.</p></a>
+    ${LIVE ? `<div class="card stack" id="shBox" hidden></div>` : ""}
   </div>`;
   if ($("shareBox")) mountSharing($("shareBox"), c);
+  mountNudge($("nudge"), plans).catch(() => {});
+  if ($("shBox")) mountShares($("shBox"), c);
   if (LIVE && !isOwner(c)) db.myMembership(c.id).then(m => { if (m && m.role !== "carer" && $("editLink")) $("editLink").remove(); }).catch(() => {});
   mountGoals($("goalBox"), c, null).catch(() => { $("goalBox").innerHTML = `<p class="small muted">Goal tracking isn't available yet.</p>`; });
   if ($("sesForm")) $("sesForm").onsubmit = async e => { e.preventDefault(); const date = $("sDate").value; if (!date) return;
@@ -2266,6 +2282,176 @@ async function adminView(){
 }
 
 /* ---------- router ---------- */
+/* ---------- PDF download, share links, registration pack, plan archive, recording nudge ---------- */
+const PDF_LIB = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+let pdfLib = null;
+const loadPdf = () => pdfLib ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = PDF_LIB; s.onload = () => ok(window.html2pdf); s.onerror = () => { pdfLib = null; no(new Error("Couldn't load the PDF maker. Check your connection and try again.")); }; document.head.appendChild(s); });
+function cleanCopy(root, { media = true } = {}){
+  const n = root.cloneNode(true);
+  const src = [...root.querySelectorAll("textarea,input,select")], dst = [...n.querySelectorAll("textarea,input,select")];
+  dst.forEach((el, i) => { const o = src[i]; if (!o || o.type === "file" || o.type === "hidden" || o.closest(".noprint")) return;
+    const s = document.createElement(o.tagName === "TEXTAREA" ? "p" : "span"); if (o.tagName === "TEXTAREA") s.style.whiteSpace = "pre-wrap";
+    s.textContent = o.type === "checkbox" || o.type === "radio" ? (o.checked ? "☑ " : "☐ ") : o.tagName === "SELECT" ? (o.selectedOptions[0]?.textContent || "") : o.value; el.replaceWith(s); });
+  n.querySelectorAll(".noprint,.hpi,.daytabs,.btn,.linkbtn,input,select,textarea,script,.toast,.sharebox,[data-pdfbar]").forEach(e => e.remove());
+  n.querySelectorAll("[hidden]").forEach(e => e.removeAttribute("hidden"));
+  n.querySelectorAll("details").forEach(d => d.setAttribute("open", ""));
+  n.querySelectorAll("video").forEach(e => e.remove());
+  if (!media) n.querySelectorAll("img,figure.evi,.evgrid figure").forEach(e => e.remove());
+  n.querySelectorAll("a[href^='#']").forEach(a => { const s = document.createElement("span"); s.innerHTML = a.innerHTML; a.replaceWith(s); });
+  return n;
+}
+const docTitle = () => (view.querySelector("h1")?.textContent || "Spectrum Home Ed").trim();
+async function downloadPDF(btn){
+  const t = docTitle(), old = btn.textContent; btn.disabled = true; btn.textContent = "Making PDF…";
+  try {
+    const h2p = await loadPdf(); const sy = window.scrollY; window.scrollTo(0, 0);
+    const wrap = document.createElement("div"); wrap.className = "pdfmode"; wrap.appendChild(cleanCopy(view.firstElementChild || view));
+    await h2p().set({ margin: [12, 12, 14, 12], filename: (t.replace(/[\\/:*?"<>|]+/g, "").slice(0, 80) || "Spectrum Home Ed") + ".pdf", image: { type: "jpeg", quality: 0.92 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 720, scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"], avoid: [".card", ".lesson", "figure", "tr", "li", ".pcl", ".sypage", ".vcard"] } }).from(wrap).save();
+    window.scrollTo(0, sy); toast("PDF saved to your downloads");
+  } catch(e){ toast(e.message || "Couldn't make the PDF. Try Print, then Save as PDF."); }
+  btn.disabled = false; btn.textContent = old;
+}
+const SHARE_KIND = () => { const h = location.hash.split("?")[0];
+  if (/^#\/plan\/[\w-]+$/.test(h)) return "plan"; if (/^#\/child\/[\w-]+\/report$/.test(h)) return "report"; if (/^#\/child\/[\w-]+\/portfolio$/.test(h)) return "portfolio";
+  if (/^#\/program\/[\w-]+$/.test(h)) return "program"; if (/^#\/child\/[\w-]+\/pack$/.test(h)) return "pack"; return null; };
+const shareUrl = token => new URL("../share/#" + token, location.href).href;
+async function shareDialog(btn){
+  const kind = SHARE_KIND(); if (!kind || !LIVE) return;
+  view.querySelector(".sharebox")?.remove();
+  const h = location.hash.split("?")[0]; let childId = (h.match(/^#\/child\/([\w-]+)/) || [])[1];
+  try { if (!childId && kind === "plan") childId = (await db.plan(h.split("/")[2])).child_id; if (!childId && kind === "program") childId = (await db.program(h.split("/")[2])).child_id; }
+  catch(e){ toast("Couldn't find this page's child"); return; }
+  const box = document.createElement("div"); box.className = "card stack noprint sharebox";
+  box.innerHTML = `<h3>Share a read-only link</h3>
+    <p class="small muted">Anyone with the link can see a copy of this page as it is now, without signing in. They can't change anything or see anything else. Photos and videos aren't included. Only share it with people you trust, such as your moderator, therapist or partner.</p>
+    <label class="f">The link works for <select id="shExp"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="0">Until I switch it off</option></select></label>
+    <div class="row"><button class="btn primary" type="button" id="shGo">Create link</button><button class="btn quiet" type="button" id="shX">Cancel</button></div><div id="shOut" role="status"></div>`;
+  (btn.parentElement || view).after(box);
+  $("shX").onclick = () => box.remove();
+  $("shGo").onclick = async () => { $("shGo").disabled = true; $("shOut").innerHTML = `<span class="spinner"></span> Creating the link…`;
+    try {
+      const node = cleanCopy(view.firstElementChild || view, { media: false });
+      const css = [...document.querySelectorAll("style")].map(s => s.textContent).join("\n").slice(0, 190000);
+      const d = +$("shExp").value, exp = d ? new Date(Date.now() + d * 864e5).toISOString() : null;
+      const row = await db.createShare({ child_id: childId, kind, title: docTitle().slice(0, 200), html: node.outerHTML, css, expires_at: exp });
+      const url = shareUrl(row.token);
+      $("shOut").innerHTML = `<p class="small"><b>Link ready.</b> Send it by email or message. To switch it off, go to the child's page and find Shared links.</p><div class="row"><input readonly id="shUrl" style="flex:1" aria-label="Share link"><button class="btn" type="button" id="shCopy">Copy</button></div>`;
+      $("shUrl").value = url; $("shCopy").onclick = () => copyText(url);
+    } catch(e){ $("shOut").textContent = /too long|octet|check constraint/i.test(e.message) ? "This page is too big to share as a link. Download the PDF and send that instead." : e.message; $("shGo").disabled = false; }
+  };
+}
+const PRINT_IDS = new Set(["pPrint","rPrint","pfPrint","pgPrint","wPrint","syPrint","gPrint","hPrint","yPrint","vPrint","mPrint","spPrint","pkPrint"]);
+new MutationObserver(() => {
+  view.querySelectorAll("button[id$='Print']").forEach(b => { if (!PRINT_IDS.has(b.id) || b.dataset.pdfdone) return; b.dataset.pdfdone = "1";
+    const d = document.createElement("button"); d.type = "button"; d.className = "btn"; d.textContent = "⬇ Download PDF"; d.onclick = () => downloadPDF(d); b.after(d);
+    if (LIVE && ["pPrint","rPrint","pfPrint","pgPrint","pkPrint"].includes(b.id) && SHARE_KIND()) { const s = document.createElement("button"); s.type = "button"; s.className = "btn quiet"; s.textContent = "🔗 Share link"; s.onclick = () => shareDialog(s); d.after(s); }
+  });
+}).observe(view, { childList: true, subtree: true });
+
+async function mountShares(box, c){
+  let rows = []; try { rows = await db.shares(c.id); } catch(e){ box.hidden = true; return; }
+  if (!rows.length) { box.hidden = true; return; }
+  const now = Date.now(); box.hidden = false;
+  box.innerHTML = `<h2>Shared links</h2><p class="small muted">Read-only copies of ${esc(c.name)}'s plans and reports that you've shared. Switch a link off and it stops working straight away.</p>
+    <ul class="shlist">${rows.map(r => { const gone = r.expires_at && new Date(r.expires_at).getTime() < now; return `<li><span><b>${esc(r.title)}</b><br><span class="small muted">Shared ${nice(iso(new Date(r.created_at)))} · ${gone ? "expired" : r.expires_at ? `works until ${nice(iso(new Date(r.expires_at)))}` : "no end date"} · opened ${r.views} time${r.views === 1 ? "" : "s"}</span></span>
+      <span class="row" style="gap:6px">${gone ? "" : `<button class="btn quiet small" type="button" data-cp="${esc(r.token)}">Copy link</button>`}<button class="btn danger small" type="button" data-del="${esc(r.id)}">${gone ? "Remove" : "Switch off"}</button></span></li>`; }).join("")}</ul>`;
+  box.onclick = async e => { const cp = e.target.closest("[data-cp]"), dl = e.target.closest("[data-del]");
+    if (cp) copyText(shareUrl(cp.dataset.cp));
+    if (dl) { dl.disabled = true; try { await db.deleteShare(dl.dataset.del); toast("Link switched off"); } catch(err){ toast(err.message); } mountShares(box, c); } };
+}
+
+async function mountNudge(box, plans){
+  const today = iso(new Date()), cut = iso(new Date(Date.now() - 21 * 864e5));
+  const recent = plans.filter(p => p.week_start >= cut && p.week_start <= today).slice(0, 4);
+  let missing = 0, first = null;
+  for (const p of recent){
+    try {
+      const [full, logs] = await Promise.all([db.plan(p.id), db.logs(p.id)]); const ct = full.content || {};
+      const done = new Set(logs.filter(l => l.rating).map(l => l.lesson_key));
+      (ct.days || []).forEach((d, di) => { const when = ct.kind === "session" ? p.week_start : iso(new Date(new Date(p.week_start + "T00:00:00").getTime() + di * 864e5)); if (when >= today) return;
+        (d.lessons || []).forEach((l, k) => { if (!done.has(`${di}-${k}`)) { missing++; first ||= p.id; } }); });
+    } catch(e){}
+  }
+  if (!missing || !box.isConnected) return;
+  box.innerHTML = `<p class="banner">📝 ${missing} lesson${missing === 1 ? "" : "s"} from recent plans ${missing === 1 ? "isn't" : "aren't"} recorded yet. Tap <b>How did it go?</b> on each one so the progress report and portfolio stay complete. <a href="#/plan/${first}">Record ${missing === 1 ? "it" : "them"} →</a></p>`;
+}
+
+const planLabel = p => p.kind === "session" ? `${(p.group_ids || []).length ? "Group session" : "Session"} · ${nice(p.week_start)}` : `Week of ${nice(p.week_start)}`;
+async function archiveView(id){
+  const [c, plans0] = await Promise.all([db.child(id), db.plans(id)]); const plans = [...plans0].sort((a, b) => b.week_start.localeCompare(a.week_start));
+  let rec = {}; try { rec = await db.logCounts(plans.map(p => p.id)); } catch(e){}
+  const years = [...new Set(plans.map(p => p.week_start.slice(0, 4)))].sort().reverse();
+  const st = { y: "", k: "", q: "" };
+  view.innerHTML = `<div class="stack">${banner()}
+    <p class="small"><a href="#/child/${id}">← ${esc(c.name)}</a></p>
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s plans</h1><p class="muted">${plans.length} plan${plans.length === 1 ? "" : "s"} saved. Open any plan to see it, record lessons, print it or download a PDF.</p></div>
+    <div class="card row" style="align-items:flex-end">
+      <label class="f">Year <select id="arY"><option value="">All years</option>${years.map(y => `<option>${y}</option>`).join("")}</select></label>
+      <label class="f">Type <select id="arK"><option value="">All plans</option><option value="week">Weekly plans</option><option value="session">Sessions</option></select></label>
+      <label class="f" style="flex:1">Search <input type="search" id="arQ" placeholder="e.g. trains" aria-label="Search plan titles"></label>
+    </div>
+    <div id="arOut" class="stack"></div></div>`;
+  const TN = ["Term 1", "Term 2", "Term 3", "Term 4"];
+  const draw = () => {
+    const list = plans.filter(p => (!st.y || p.week_start.startsWith(st.y)) && (!st.k || (st.k === "session") === (p.kind === "session")) && (!st.q || (p.title || "").toLowerCase().includes(st.q)));
+    const groups = {}; list.forEach(p => { const k = `${p.week_start.slice(0, 4)} · ${TN[termIndex(new Date(p.week_start + "T00:00:00"))]}`; (groups[k] ||= []).push(p); });
+    $("arOut").innerHTML = list.length ? Object.entries(groups).map(([k, ps]) => `<section class="stack"><h2>${esc(k)} <span class="small muted" style="font-weight:400">${ps.length} plan${ps.length === 1 ? "" : "s"}</span></h2><div class="plans">${ps.map(p => `<a class="planrow" href="#/plan/${p.id}"><span><b>${planLabel(p)}</b><br><span class="muted small">${esc(p.title || "")}${rec[p.id] ? ` · ${rec[p.id]} lesson${rec[p.id] === 1 ? "" : "s"} recorded` : ""}</span></span><span aria-hidden="true">→</span></a>`).join("")}</div></section>`).join("")
+      : `<p class="muted">${plans.length ? "No plans match. Try another year or search." : "No plans yet."}</p>`;
+  };
+  $("arY").onchange = e => { st.y = e.target.value; draw(); };
+  $("arK").onchange = e => { st.k = e.target.value; draw(); };
+  $("arQ").oninput = e => { st.q = e.target.value.trim().toLowerCase(); draw(); };
+  draw();
+}
+
+async function packView(childId){
+  const c = await db.child(childId); const g = window.SHE_GUIDES?.[c.state] || {}; const pro = IS_PRO();
+  const today = iso(new Date()), yearAgo = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); d.setDate(d.getDate() + 1); return iso(d); })();
+  const from0 = c.reg_date && c.reg_date > yearAgo ? c.reg_date : yearAgo;
+  const progs = LIVE ? await db.programs(childId).catch(() => []) : [];
+  const docName = pro ? "Goal plan" : (PACK_NAME[c.state] || "education program").replace(/^./, s => s.toUpperCase());
+  const packName = pro ? "review pack" : "registration pack";
+  view.innerHTML = `<div class="stack">${banner()}
+    <p class="small noprint"><a href="#/child/${childId}">← ${esc(c.name)}</a></p>
+    <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s ${packName}</h1><p class="muted">${pro ? "Everything for a review or team meeting in one document." : "Everything for a moderator visit, review or renewal in one document."} Choose what to include, then build it. You can print it, download it as a PDF or share a read-only link.</p></div>
+    <form class="card stack" id="pkF">
+      <div class="row" style="align-items:flex-end"><label class="f">From <input type="date" id="pkFrom" value="${from0}"></label><label class="f">To <input type="date" id="pkTo" value="${today}"></label></div>
+      <label class="row" style="gap:8px"><input type="checkbox" id="pkProg" ${progs.length ? "checked" : "disabled"}> <span>${esc(docName)} ${progs.length ? `<span class="small muted">(latest: ${esc(progs[0].title)})</span>` : `<span class="small muted">(write one first from ${esc(c.name)}'s page)</span>`}</span></label>
+      <label class="row" style="gap:8px"><input type="checkbox" id="pkRep" checked> <span>Progress report</span></label>
+      <label class="row" style="gap:8px"><input type="checkbox" id="pkPf" checked> <span>Evidence portfolio</span></label>
+      <label class="row" style="gap:8px;margin-left:28px"><input type="checkbox" id="pkPh" checked> <span class="small">Include photos in the portfolio</span></label>
+      <label class="f">A note for the reader <small>Optional, printed on the cover</small><textarea id="pkNote" rows="3" maxlength="1500" placeholder="e.g. ${esc(c.name)} is nonverbal and uses an AAC device. Most evidence is photos of work and notes on how much help was needed."></textarea></label>
+      <p class="small muted">The progress report includes the written report if you've already written one for these exact dates on the progress report page.</p>
+      <div class="row"><button class="btn primary" type="submit">Build the ${packName}</button></div><p id="pkMsg" role="status" class="small"></p>
+    </form></div>`;
+  $("pkF").onsubmit = async e => { e.preventDefault();
+    const f = $("pkFrom").value, t = $("pkTo").value; if (!f || !t || f > t) { $("pkMsg").textContent = "Choose a start date before the end date."; return; }
+    const o = { note: $("pkNote").value.trim(), prog: $("pkProg").checked, rep: $("pkRep").checked, pf: $("pkPf").checked, ph: $("pkPh").checked };
+    if (!o.prog && !o.rep && !o.pf) { $("pkMsg").textContent = "Tick at least one thing to include."; return; }
+    const cover = document.createElement("div"); cover.className = "pkwait"; cover.innerHTML = `<div class="card stack" style="max-width:360px;text-align:center"><span class="spinner"></span><p id="pkStep">Gathering ${esc(c.name)}'s records…</p></div>`; document.body.appendChild(cover);
+    const hash = location.hash, parts = [];
+    const grab = async (name, fn, media = true) => { $("pkStep") && ($("pkStep").textContent = `Adding the ${name.toLowerCase()}…`); await fn(); await new Promise(r => setTimeout(r, 400)); if (location.hash !== hash) throw new Error("stopped");
+      const n = cleanCopy(view.firstElementChild || view, { media }); n.querySelectorAll(".banner").forEach(b => { if (/draft|demo|trial|subscribe/i.test(b.textContent)) b.remove(); }); parts.push({ name, html: n.innerHTML }); };
+    try {
+      if (o.prog && progs.length) await grab(docName, () => programView(progs[0].id));
+      if (o.rep) await grab("Progress report", () => reportView(childId, f, t));
+      if (o.pf) await grab("Evidence portfolio", () => portfolioView(childId, f, t), o.ph);
+    } catch(err){ cover.remove(); if (err.message !== "stopped") { toast(err.message); packView(childId); } return; }
+    cover.remove();
+    view.innerHTML = `<div class="stack pack">${banner()}
+      <p class="small noprint"><a href="#/child/${childId}/pack" id="pkBack">← Change what's included</a> · <a href="#/child/${childId}">${esc(c.name)}</a></p>
+      <section class="stack pkcover"><h1>${esc(c.name)}'s ${packName}</h1><p class="muted">${esc(g.name || c.state)} · ${nice(f)} to ${nice(t)}</p>
+        ${o.note ? `<p style="white-space:pre-wrap">${esc(o.note)}</p>` : ""}
+        <h2>Contents</h2><ol>${parts.map(p => `<li>${esc(p.name)}</li>`).join("")}</ol><p class="small muted">Prepared with Spectrum Home Ed on ${nice(today)}.</p></section>
+      ${parts.map(p => `<section class="stack pkpart pdfbreak">${p.html}</section>`).join("")}
+      <div class="row noprint"><button class="btn primary" type="button" id="pkPrint">Print or save as PDF</button></div></div>`;
+    $("pkBack").onclick = e2 => { e2.preventDefault(); packView(childId); };
+    $("pkPrint").onclick = () => window.print();
+  };
+}
+
 async function route(){
   const h = location.hash.replace(/^#/, "") || "/"; let m0;
   if (LIVE && /access_token|type=recovery|error_description/.test(location.hash)) return; // supabase handles the redirect
@@ -2284,6 +2470,8 @@ async function route(){
   if (h === "/admin" && LIVE) return guard(adminView);
   if (h.split("?")[0] === "/billing" && LIVE) return guard(billingView);
   if (h === "/child/new") return guard(() => childFormView());
+  if ((m = h.match(/^\/child\/([\w-]+)\/plans$/))) return guard(() => archiveView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/pack$/))) return guard(() => packView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/edit$/))) return guard(() => childFormView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/guide$/))) return guard(() => guideView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/checklist$/))) return guard(() => checklistView(m[1]));
