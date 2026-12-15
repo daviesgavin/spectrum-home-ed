@@ -68,7 +68,7 @@ for (const k of ORDER) {
   <a class="small" href="../../app/">Sign in</a>
 </div></header>
 <main class="wrap">
-  <p class="states">Other states: ${nav(k)}</p>
+  <p class="states"><a href="../">All states</a> · Other states: ${nav(k)}</p>
   <h1>${esc(m.term[0].toUpperCase() + m.term.slice(1))} in ${esc(name)} for autistic and disabled children</h1>
   <p class="muted">Checked against official pages on ${esc(g.verified)}. Rules change, so always confirm with ${esc(g.authority.split(",")[0])}.</p>
   <div class="summary">
@@ -117,7 +117,7 @@ ${steps}
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), html);
 }
-const urls = [["", "1.0"], ...ORDER.map(k => [`home-education/${META[k].slug}/`, "0.8"]), ["board/", "0.7"], ["privacy.html", "0.3"], ["terms.html", "0.3"]];
+const urls = [["", "1.0"], ["home-education/", "0.9"], ...ORDER.map(k => [`home-education/${META[k].slug}/`, "0.8"]), ["board/", "0.7"], ["privacy.html", "0.3"], ["terms.html", "0.3"]];
 fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([u, p]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${today}</lastmod><priority>${p}</priority></url>`).join("\n")}
