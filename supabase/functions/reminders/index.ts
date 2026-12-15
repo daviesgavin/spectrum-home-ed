@@ -64,6 +64,8 @@ Deno.serve(async (req) => {
   if (!tok?.value || req.headers.get("x-cron-key") !== String(tok.value)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 401 });
   let body: any = {}; try { body = await req.json(); } catch { /* empty */ }
   const dry = !!body?.dry;
+  const only = typeof body?.only === "string" ? body.only.trim().toLowerCase() : "";   // test run: one address, nothing logged
+  const test = !!only;
   const resendKey = Deno.env.get("RESEND_API_KEY");
   if (!resendKey && !dry) return new Response(JSON.stringify({ skipped: "RESEND_API_KEY is not set" }), { status: 200 });
 
@@ -83,20 +85,20 @@ Deno.serve(async (req) => {
   const { data: members } = await admin.from("child_members").select("child_id,user_id");
   const weekStart = (() => { const d = new Date(today); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return iso(d); })(); // next Monday
 
-  const sent: any[] = [];
+  const sent: any[] = [], errors: string[] = [];
   async function send(u: any, kind: Kind, key: string, subject: string, heading: string, inner: string, label: string) {
-    const { error: dup } = await admin.from("email_log").insert({ user_id: u.id, kind, key });
-    if (dup) return; // already sent
+    if (!test) { const { error: dup } = await admin.from("email_log").insert({ user_id: u.id, kind, key }); if (dup) return; } // already sent
     const unsubUrl = `${fnUrl}?unsub=${u.id}.${kind}.${await sign(service, `${u.id}.${kind}`)}`;
-    if (dry) { sent.push({ to: u.email, kind, subject }); await admin.from("email_log").delete().eq("user_id", u.id).eq("kind", kind).eq("key", key); return; }
+    if (dry) { sent.push({ to: u.email, kind, subject }); if (!test) await admin.from("email_log").delete().eq("user_id", u.id).eq("kind", kind).eq("key", key); return; }
     const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: FROM, to: [u.email], subject, html: emailHtml(heading, inner, unsubUrl, label), headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }) });
-    if (!r.ok) { console.error("Resend error", r.status, (await r.text()).slice(0, 300)); await admin.from("email_log").delete().eq("user_id", u.id).eq("kind", kind).eq("key", key); return; }
+      body: JSON.stringify({ from: FROM, to: [u.email], subject: test ? `[Test] ${subject}` : subject, html: emailHtml(heading, inner, unsubUrl, label), headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }) });
+    if (!r.ok) { const et = (await r.text()).slice(0, 300); console.error("Resend error", r.status, et); errors.push(`${r.status}: ${et}`); if (test) return; await admin.from("email_log").delete().eq("user_id", u.id).eq("kind", kind).eq("key", key); return; }
     sent.push({ to: u.email, kind, subject });
   }
 
   for (const u of users) {
     if (!u.email || !u.email_confirmed_at) continue;
+    if (only && u.email.toLowerCase() !== only) continue;
     const prefs = { weekly: u.user_metadata?.account_type !== "pro", monthly: true, renewal: true, ...(u.user_metadata?.email_prefs ?? {}) };
     const own = (kids ?? []).filter((k: any) => k.parent_id === u.id);
     const sharedIds = new Set((members ?? []).filter((m: any) => m.user_id === u.id).map((m: any) => m.child_id));
@@ -149,5 +151,5 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return new Response(JSON.stringify({ ok: true, dry, sent: sent.length, emails: dry ? sent : undefined }), { headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify({ ok: true, dry, test, sent: sent.length, emails: dry || test ? sent : undefined, errors: errors.length ? errors : undefined }), { headers: { "content-type": "application/json" } });
 });
