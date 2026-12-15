@@ -5,7 +5,7 @@ const root = path.join(__dirname, "..");
 global.window = {};
 require(path.join(root, "app/state-guides.js"));
 require(path.join(root, "app/support.js"));
-const G = window.SHE_GUIDES, S = window.SHE_SUPPORT;
+const G = window.SHE_GUIDES, S = window.SHE_BENEFITS;
 const SITE = "https://spectrumhomeed.com";
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ORDER = ["WA", "NSW", "VIC", "QLD", "SA", "TAS", "ACT", "NT"];

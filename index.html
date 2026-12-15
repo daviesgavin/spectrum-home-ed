@@ -494,8 +494,8 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
     var v={name:g.name||k,short:d.short,curr:d.curr,doc:d.doc,checker:d.checker,firstyear:d.firstyear,ages:d.ages,authority:g.authority||"",overview:g.overview||"",verified:g.verified||""};
     document.querySelectorAll("[data-s]").forEach(function(el){var key=el.getAttribute("data-s");
       if(key==="guidelink"){el.setAttribute("href","home-education/"+k.toLowerCase()+"/");return}
-      if(key==="cards"){var CS=(window.SHE_SUPPORT&&window.SHE_SUPPORT.cards[k])||[];el.innerHTML=CS.map(function(x){return'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a>'+(x.phone?' ('+esc(x.phone)+')':'')}).join(" · ")+'. The person with your child gets in free at participating venues. For children, the support needed has to come from their disability and be lifelong.';return}
-      if(key==="money"){var SS=window.SHE_SUPPORT,items=(SS&&SS.states[k])||[];el.innerHTML=items.map(function(x){return'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a> ('+esc(x.amount)+')'}).join(" · ")+(items.length?". ":"")+'Plus Australia-wide payments such as Carer Allowance. <a href="#money">See them all</a>.';return}
+      if(key==="cards"){var CS=(window.SHE_BENEFITS&&window.SHE_BENEFITS.cards[k])||[];el.innerHTML=CS.map(function(x){return'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a>'+(x.phone?' ('+esc(x.phone)+')':'')}).join(" · ")+'. The person with your child gets in free at participating venues. For children, the support needed has to come from their disability and be lifelong.';return}
+      if(key==="money"){var SS=window.SHE_BENEFITS,items=(SS&&SS.states[k])||[];el.innerHTML=items.map(function(x){return'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a> ('+esc(x.amount)+')'}).join(" · ")+(items.length?". ":"")+'Plus Australia-wide payments such as Carer Allowance. <a href="#money">See them all</a>.';return}
       if(key==="links"){el.innerHTML=(g.sources||[]).slice(0,3).map(function(x){return'<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'}).join(" · ");return}
       if(v[key]!==undefined)el.textContent=v[key]});
     document.querySelectorAll("[data-st]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-st")===k))});
@@ -506,7 +506,7 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
   if(!S[k]){var tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
     k={"Australia/Perth":"WA","Australia/Sydney":"NSW","Australia/Melbourne":"VIC","Australia/Brisbane":"QLD","Australia/Lindeman":"QLD","Australia/Adelaide":"SA","Australia/Broken_Hill":"NSW","Australia/Hobart":"TAS","Australia/Canberra":"ACT","Australia/ACT":"ACT","Australia/Darwin":"NT"}[tz]||"NSW"}
   pick(k);
-  var SS=window.SHE_SUPPORT,fl=document.getElementById("fedlist");
+  var SS=window.SHE_BENEFITS,fl=document.getElementById("fedlist");
   if(SS&&fl){fl.innerHTML=SS.federal.map(function(x){return'<a class="stcard" style="text-decoration:none" href="'+esc(x.link)+'" target="_blank" rel="noopener"><b style="font-size:18px">'+esc(x.title)+'</b><span style="font-weight:700;color:var(--ink)">'+esc(x.amount)+'</span><span>'+esc(x.who)+'</span></a>'}).join("");document.getElementById("fedchecked").textContent=SS.checked}
 })();
 </script>

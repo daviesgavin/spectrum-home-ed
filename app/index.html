@@ -1683,7 +1683,7 @@ async function portfolioView(childId, from, to){
 
 /* ---------- NDIS help ---------- */
 async function ndisView(childId){
-  const c = await db.child(childId); const fed = (window.SHE_SUPPORT?.federal || []).filter(f => /^(NDIS|Thriving Kids|Medicare autism|Carer Gateway)/.test(f.title));
+  const c = await db.child(childId); const fed = (window.SHE_BENEFITS?.federal || []).filter(f => /^(NDIS|Thriving Kids|Medicare autism|Carer Gateway)/.test(f.title));
   const pro = IS_PRO();
   view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
     <div class="stack" style="gap:6px"><h1>NDIS help</h1><p class="muted">Getting ready for an NDIS check-in or plan reassessment${pro ? ` for ${esc(c.name)}` : ""}, using what's already in the app.</p></div>
@@ -1929,7 +1929,7 @@ const APP_HELP = {
   report: "Open Progress report on your child's page. It gathers your records, learning time and photos by learning area and drafts a written summary."
 };
 const supportItem = x => `<li class="sup"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.title)}</b><span class="chip">${esc(x.amount)}</span></div><p class="small">${esc(x.who)}${x.extra ? " " + esc(x.extra) : ""}</p><a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Official page: eligibility and how to apply</a></li>`;
-function supportHTML(state){ const S = window.SHE_SUPPORT; if (!S) return ""; const st = S.states[state] || [], g = window.SHE_GUIDES?.[state];
+function supportHTML(state){ const S = window.SHE_BENEFITS; if (!S) return ""; const st = S.states[state] || [], g = window.SHE_GUIDES?.[state];
   return `<div class="card stack" id="support"><h2>Money and support</h2>
     <p class="small muted">Government help many families of children with disability can get. Most of it doesn't depend on going to school. Check each one, because rules and amounts change.</p>
     ${(S.cards?.[state] || []).length ? `<h3>Free entry for the person with your child</h3><p class="small">${esc(S.cardNote)}</p><ul class="suplist">${S.cards[state].map(x => `<li class="sup"><b>${esc(x.title)}</b><p class="small">${esc(x.how)}</p><p class="small">${x.phone ? `<a href="tel:${esc(x.phone.replace(/\s/g, ""))}">${esc(x.phone)}</a> · ` : ""}<a href="${esc(x.link)}" target="_blank" rel="noopener">Official page: eligibility and how to apply</a></p></li>`).join("")}</ul>` : ""}
@@ -1939,7 +1939,7 @@ function supportHTML(state){ const S = window.SHE_SUPPORT; if (!S) return ""; co
 // Extra checklist groups beyond registration: getting set up, and money and support
 const slugId = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 function extraChecklist(c){
-  const S = window.SHE_SUPPORT || { federal: [], states: {}, cards: {} }, n = esc(c.name);
+  const S = window.SHE_BENEFITS || { federal: [], states: {}, cards: {} }, n = esc(c.name);
   const setup = [
     { id: "set-profile", title: `Fill in ${c.name}'s profile and interests`, body: "Interests, communication, sensory needs and goals shape every plan, so the more you add, the better the plans fit.", href: `#/child/${c.id}/edit`, cta: "Edit profile" },
     { id: "set-docs", title: "Gather your documents in one place", body: "Birth certificate, Medicare card, diagnosis and therapist reports, NDIS plan, and any court orders. Registration, funding and card applications all ask for them." },

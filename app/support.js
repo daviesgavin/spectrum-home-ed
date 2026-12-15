@@ -40,5 +40,5 @@
     ACT: [{ title: "ACT Companion Card", how: "Download the form, have a health professional confirm the need and sign two passport photos, and post it to Access Canberra, GPO Box 158, Canberra ACT 2601. About 20 working days. No income or asset test.", link: "https://www.act.gov.au/community/people-with-disability/companion-card" }],
     NT: [{ title: "NT Companion Card", how: "Apply through the NT Companion Card program. Every application is assessed individually.", link: "https://nt.gov.au/wellbeing/disability-services/nt-companion-card" }]
   };
-  window.SHE_SUPPORT = { checked: CHECKED, federal: FEDERAL, states: STATES, cards: CARDS, cardNote: CARD_NOTE };
+  window.SHE_BENEFITS = { checked: CHECKED, federal: FEDERAL, states: STATES, cards: CARDS, cardNote: CARD_NOTE };
 })();
