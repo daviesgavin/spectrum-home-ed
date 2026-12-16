@@ -274,10 +274,10 @@ textarea{min-height:72px;resize:vertical}
 <body>
 <header class="top"><div class="wrap nav">
   <a class="brand" href="../"><span class="bars" aria-hidden="true"><i style="height:9px;background:var(--a1)"></i><i style="height:13px;background:var(--a2)"></i><i style="height:17px;background:var(--a3)"></i><i style="height:20px;background:var(--a4)"></i><i style="height:17px;background:var(--a5)"></i><i style="height:13px;background:var(--a6)"></i></span>Spectrum Home Ed</a>
-  <div class="navr" id="acct" hidden><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen" aria-label="Install the app">📲<span class="ilt"> Install</span></a><a class="atchip" id="acctType" href="#/account-type" title="Your account type. Tap to change it."></a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
+  <div class="navr" id="acct" hidden><a class="small" href="#/help" id="helpLink" style="white-space:nowrap" title="Help and feedback" aria-label="Help and feedback">💬<span class="ilt"> Help</span></a><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen" aria-label="Install the app">📲<span class="ilt"> Install</span></a><a class="atchip" id="acctType" href="#/account-type" title="Your account type. Tap to change it."></a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
 </div></header>
 <main><div class="wrap" id="view" aria-live="polite"></div></main>
-<footer class="wrap noprint" style="padding-block:28px 40px;font-size:14px;color:var(--muted)"><a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></footer>
+<footer class="wrap noprint" style="padding-block:28px 40px;font-size:14px;color:var(--muted)"><a href="#/help">Help and feedback</a> · <a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></footer>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
@@ -376,6 +376,13 @@ if (LIVE) {
     async myReferral(){ const { data, error } = await sb.rpc("my_referral"); if (error) throw new Error(error.message); return data; },
     async recordReferral(code){ const { data } = await sb.rpc("record_referral", { code }); return data; },
     async addFeedback(f){ must(await sb.from("feedback").insert(f)); },
+    async sendHelp(f, blobs){ const me = (await sb.auth.getUser()).data.user; const paths = [];
+      try { for (const b of blobs) { const path = `${me.id}/${uuid()}.jpg`; const up = await sb.storage.from("feedback").upload(path, b, { contentType: "image/jpeg", upsert: false });
+          if (up.error) throw new Error(/size|exceed/i.test(up.error.message) ? "That picture is too big. Try a smaller one." : up.error.message); paths.push(path); }
+        must(await sb.from("feedback").insert({ ...f, shots: paths })); }
+      catch(e){ if (paths.length) await sb.storage.from("feedback").remove(paths); throw e; } },
+    async feedbackShots(paths){ if (!paths.length) return {}; const { data } = await sb.storage.from("feedback").createSignedUrls(paths, 3600); return Object.fromEntries((data || []).map(u => [u.path, u.signedUrl])); },
+    async setFeedbackStatus(id, status){ must(await sb.from("feedback").update({ status }).eq("id", id)); },
     /* simple per-child lists: words record, regulation logs, visual schedules */
     async list(table, childId, orderCol, asc = false, since){ let q = sb.from(table).select("*").eq("child_id", childId); if (since) q = q.gte(orderCol, since); return must(await q.order(orderCol, { ascending: asc }).limit(2000)); },
     async addRow(table, row){ return must(await sb.from(table).insert(row).select().single()); },
@@ -2167,6 +2174,7 @@ function bars(rows, fmt = v => v, label = r => r.label){
   </svg></div>`;
 }
 function fillDays(list, days = 30){ const m = Object.fromEntries((list || []).map(d => [d.day, d.n])); const out = []; for (let i = days - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = iso(d); out.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, value: m[k] || 0 }); } return out; }
+const FB_KIND = { problem: "Problem", question: "Question", idea: "Idea", thanks: "Thanks", checkin: "How's it going?" };
 const tbl = (head, rows) => rows.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr>${head.map(h => `<th style="text-align:left;padding:8px;border-bottom:1px solid var(--line);color:var(--muted)">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td style="padding:8px;border-bottom:1px solid var(--line)">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="muted small">Nothing yet.</p>`;
 const kpi = (label, value, sub = "") => `<div class="card" style="padding:14px"><p class="small muted">${label}</p><p style="font-family:var(--display);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums">${value}</p>${sub ? `<p class="small muted">${sub}</p>` : ""}</div>`;
 
@@ -2181,6 +2189,7 @@ async function adminView(){
   let st = null; try { const q = await db.sb.rpc("admin_storage"); st = q.error ? null : q.data; } catch(e){}
   let x = null; try { const q = await db.sb.rpc("admin_dashboard_extra"); x = q.error ? null : q.data; } catch(e){}
   let fb = []; try { const q = await db.sb.rpc("admin_feedback"); fb = q.error ? [] : (q.data || []); } catch(e){}
+  let shotUrls = {}; try { shotUrls = await db.feedbackShots(fb.flatMap(f => f.shots || [])); } catch(e){}
   const pd = t => nice(new Date(t).toLocaleDateString("en-CA", { timeZone: "Australia/Perth" }));
   const typeTxt = (t, role) => t === "pro" ? `Professional${role ? ` · ${role}` : ""}` : "Parent";
   const compBy = {}; (x?.comp_status || []).forEach(c => compBy[c.email] = c);
@@ -2228,9 +2237,15 @@ async function adminView(){
       <div class="card stack"><h3>Newest accounts</h3>${x ? tbl(["Email", "Joined", "Type", "Access", "Children or students", "Plans", "Last signed in"], x.recent.map(u => [esc(u.email), pd(u.created_at), esc(typeTxt(u.type, u.role)) + (u.org ? `<br><span class="small muted">${esc(u.org)}</span>` : ""), esc(u.access === "free list" ? "Free list" : u.access === "paying" ? "Paying" : "Free"), u.children, u.plans, u.last_sign_in_at ? pd(u.last_sign_in_at) : "Never"]))
         : tbl(["Email", "Joined", "Children", "Plans"], (g.recent || []).map(u => [esc(u.email), pd(u.created_at), u.children, u.plans]))}</div>
 
-    <div class="stack"><h2>Feedback</h2><p class="small muted">From the "How's it going?" card parents and professionals see after two weeks. Only quote people who ticked "You can quote me".</p>
-      ${fb.length ? `<div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Responses", fb.length)}${kpi("Average rating", fb.filter(f => f.rating).length ? (fb.filter(f => f.rating).reduce((a, f) => a + f.rating, 0) / fb.filter(f => f.rating).length).toFixed(1) + " / 5" : "—")}${kpi("OK to quote", fb.filter(f => f.quote_ok).length)}</div>
-        <div class="card stack">${tbl(["Date", "Who", "Rating", "Comment", "Quote?"], fb.map(f => [pd(f.created_at), esc(f.email) + `<br><span class="small muted">${f.type === "pro" ? "Professional" : "Parent"}</span>`, f.rating ? "★".repeat(f.rating) : "", esc(f.comment || ""), f.quote_ok ? `Yes${f.quote_name ? `: ${esc(f.quote_name)}` : ""}` : "No"]))}</div>` : `<p class="muted">No feedback yet.</p>`}</div>
+    <div class="stack" id="fbSec"><h2>Help and feedback${fb.filter(f => f.status !== "done").length ? ` <span class="chip" style="background:var(--accent);color:var(--bg)">${fb.filter(f => f.status !== "done").length} new</span>` : ""}</h2><p class="small muted">Messages from the Help button (any time, with screenshots) and the "How's it going?" card. Only quote people who ticked "You can quote me".</p>
+      ${fb.length ? `<div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Messages", fb.length)}${kpi("Problems reported", fb.filter(f => f.kind === "problem").length)}${kpi("Average rating", fb.filter(f => f.rating).length ? (fb.filter(f => f.rating).reduce((a, f) => a + f.rating, 0) / fb.filter(f => f.rating).length).toFixed(1) + " / 5" : "—")}${kpi("OK to quote", fb.filter(f => f.quote_ok).length)}</div>
+        <div class="stack">${fb.map(f => `<div class="card stack" style="gap:8px${f.status === "done" ? ";opacity:.65" : ""}">
+          <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span><b>${esc(FB_KIND[f.kind] || (f.rating ? "How's it going?" : "Feedback"))}</b> · ${pd(f.created_at)}</span>
+            <button class="btn small quiet" data-fbs="${esc(f.id)}" data-st="${f.status === "done" ? "new" : "done"}">${f.status === "done" ? "Mark as new" : "✓ Mark done"}</button></div>
+          <p class="small">${f.reply_ok === false ? esc(f.email) + " (doesn't want a reply)" : `<a href="mailto:${esc(f.email)}?subject=${encodeURIComponent("Re: your Spectrum Home Ed message")}">${esc(f.email)}</a>`} · ${f.type === "pro" ? "Professional" : "Parent"}${f.rating ? ` · ${"★".repeat(f.rating)}` : ""}${f.quote_ok ? ` · OK to quote${f.quote_name ? ` as ${esc(f.quote_name)}` : ""}` : ""}</p>
+          ${f.comment ? `<p style="white-space:pre-wrap">${esc(f.comment)}</p>` : ""}
+          ${(f.shots || []).length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${f.shots.map(pth => shotUrls[pth] ? `<a href="${esc(shotUrls[pth])}" target="_blank" rel="noopener"><img src="${esc(shotUrls[pth])}" alt="Screenshot" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"></a>` : "").join("")}</div>` : ""}
+          ${f.page || f.device ? `<p class="small muted">${f.page ? `Page: ${esc(f.page)}` : ""}${f.page && f.device ? " · " : ""}${esc(f.device || "")}</p>` : ""}</div>`).join("")}</div>` : `<p class="muted">No messages yet.</p>`}</div>
 
     ${x ? `<div class="stack"><h2>Tool use, last 30 days</h2><p class="small muted">How much the plans and therapy tools are being used, and by how many accounts.</p>
       <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Weekly plans", x.tools.weekly_plans)}${kpi("Session plans", x.tools.session_plans)}${kpi("Home practice sheets", x.tools.home_sheets)}${kpi("Goal tries tapped", x.tools.goal_tries, `${x.tools.users_goals} accounts · ${x.tools.goals} new goals`)}${kpi("Words recorded", x.tools.words, `${x.tools.users_words} accounts`)}${kpi("Regulation notes", x.tools.regulation, `${x.tools.users_regulation} accounts`)}${kpi("Visual schedules", x.tools.schedules, `${x.tools.users_schedules} accounts`)}</div></div>`
@@ -2271,6 +2286,7 @@ async function adminView(){
     no.onclick = () => adminView();
     yes.onclick = async () => { try { await db.adminRemove(em); toast("Admin removed"); } catch(err){ toast(err.message); } adminView(); }; });
   $("refresh").onclick = adminView;
+  view.querySelectorAll("[data-fbs]").forEach(b => b.onclick = async () => { b.disabled = true; try { await db.setFeedbackStatus(b.dataset.fbs, b.dataset.st); adminView(); } catch(e){ b.disabled = false; toast(e.message); } });
   if ($("aiSet")) $("aiSet").onsubmit = async e => { e.preventDefault();
     try { await db.setSetting("worksheet_model", $("sModel").value); await db.setSetting("ai_budget_aud", Math.max(1, +$("sBudget").value || 9)); await db.setSetting("aud_per_usd", Math.max(0.5, +$("sRate").value || 1.55)); toast("Settings saved"); adminView(); }
     catch(err){ toast(err.message); } };
@@ -2452,12 +2468,72 @@ async function packView(childId){
   };
 }
 
+/* ---------- Help & feedback: any time, with up to 3 screenshots ---------- */
+let lastPage = "/";
+const deviceInfo = () => { const u = navigator.userAgent; const os = /iPhone|iPad|iPod/.test(u) ? "iPhone/iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "Other";
+  const br = /CriOS|Chrome\//.test(u) && !/Edg/.test(u) ? "Chrome" : /Edg/.test(u) ? "Edge" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "Other browser";
+  return `${os} · ${br} · ${innerWidth}×${innerHeight}${isStandalone() ? " · installed app" : ""} · ${IS_PRO() ? "Professional" : "Parent"}`.slice(0, 300); };
+const shotTip = () => { const u = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(u) ? "On iPhone: press the side button and volume up together. The picture goes into your Photos."
+    : /Android/.test(u) ? "On Android: press the power button and volume down together. The picture goes into your Gallery."
+    : /Mac/.test(u) ? "On a Mac: press Shift, Command and 4 together, then drag over the part you want. The picture lands on your desktop."
+    : "On Windows: press the Windows key, Shift and S together, then drag over the part you want. Paste it here with Ctrl and V."; };
+function helpView(){
+  const kinds = [["problem", "Something isn't working"], ["question", "I have a question"], ["idea", "I have an idea"], ["thanks", "Just saying thanks"]];
+  const from = lastPage && lastPage !== "/help" ? lastPage : "/";
+  view.innerHTML = `<div class="stack" style="gap:20px;max-width:680px">
+    <div class="stack" style="gap:6px"><a class="small" href="#${esc(from)}">← Back</a><h1>Help and feedback</h1>
+      <p class="muted">Stuck, spotted something odd, or have an idea? Tell us here. Every message goes straight to Gavin, the dad who built Spectrum Home Ed, and he reads them all.</p></div>
+    <details class="card"><summary><b>Quick answers</b></summary><ul class="stack" style="gap:8px;margin-top:10px">
+      <li><a href="#/install">How to put the app on your phone's home screen</a></li>
+      <li>Save or print anything: open it and tap <b>⬇ Download PDF</b> or <b>Print</b> near the top.</li>
+      <li>Send a plan or report to a therapist or grandparent: open it and tap <b>🔗 Share link</b>.</li>
+      <li>Education officer visit coming up: open your child's page and tap <b>Registration pack</b>.</li>
+      <li>Forgotten password: sign out, then tap <b>Forgot password?</b> on the sign-in page.</li>
+    </ul></details>
+    ${!LIVE || !user ? `<div class="card stack"><p>Please sign in to send a message here, or email us any time at <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a>.</p></div>` : `
+    <form class="card stack" id="hpForm">
+      <fieldset class="stack" style="border:0;padding:0;margin:0;gap:8px"><legend><b>What's it about?</b></legend>
+        <div class="chips pick">${kinds.map(([v, t], i) => `<label class="chip"><input type="radio" name="hpK" value="${v}"${i ? "" : " checked"}> ${t}</label>`).join("")}</div></fieldset>
+      <label class="stack" style="gap:6px"><b>Tell us what happened</b><span class="small muted" id="hpHint">What were you trying to do, and what went wrong? Plain words are perfect.</span>
+        <textarea id="hpMsg" rows="6" maxlength="2000" required></textarea></label>
+      <div class="stack" style="gap:8px"><b>Add a screenshot (optional, up to 3)</b>
+        <p class="small muted">A picture of the screen helps us fix things fast. ${esc(shotTip())}</p>
+        <label class="btn" style="align-self:flex-start;cursor:pointer">📷 Choose a picture<input type="file" id="hpFile" accept="image/*" multiple hidden></label>
+        <div class="row" id="hpShots" style="gap:10px;flex-wrap:wrap"></div></div>
+      <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="hpReply" checked> <span>You can email me back at <b>${esc(user.email)}</b></span></label>
+      <p class="small muted">We'll also see which page you came from (${esc(from)}) and your device type, to help track down problems. Please don't include passwords or bank details.</p>
+      <div><button class="btn primary" type="submit" id="hpSend">Send to Gavin</button></div>
+      <p class="small" id="hpErr" role="alert" style="color:var(--bad)"></p></form>`}
+  </div>`;
+  if (!LIVE || !user) return;
+  const shots = []; const box = $("hpShots");
+  const draw = () => { box.innerHTML = shots.map((s, i) => `<div style="position:relative"><img src="${s.url}" alt="Screenshot ${i + 1}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><button type="button" class="btn small quiet" data-rm="${i}" aria-label="Remove screenshot ${i + 1}" style="position:absolute;top:-8px;right:-8px;padding:2px 8px">✕</button></div>`).join("");
+    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const [s] = shots.splice(+b.dataset.rm, 1); URL.revokeObjectURL(s.url); draw(); }); };
+  const add = async files => { $("hpErr").textContent = "";
+    for (const f of files) { if (shots.length >= 3) { $("hpErr").textContent = "Up to 3 pictures."; break; } if (!/^image\//.test(f.type)) continue;
+      try { const b = await shrinkImage(f); shots.push({ blob: b, url: URL.createObjectURL(b) }); } catch(e){ $("hpErr").textContent = e.message; } }
+    draw(); };
+  $("hpFile").onchange = e => { add([...e.target.files]); e.target.value = ""; };
+  $("hpForm").addEventListener("paste", e => { const fs = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); add(fs); } });
+  const hints = { problem: "What were you trying to do, and what went wrong? Plain words are perfect.", question: "Ask away. No question is too small.", idea: "What would make Spectrum Home Ed more useful for you?", thanks: "We'd love to hear what's working for you." };
+  view.querySelectorAll('[name="hpK"]').forEach(r => r.onchange = () => $("hpHint").textContent = hints[r.value]);
+  $("hpForm").onsubmit = async e => { e.preventDefault(); const msg = $("hpMsg").value.trim(); if (!msg) { $("hpErr").textContent = "Please write a few words first."; return; }
+    const btn = $("hpSend"); btn.disabled = true; btn.textContent = "Sending…"; $("hpErr").textContent = "";
+    try { await db.sendHelp({ kind: view.querySelector('[name="hpK"]:checked').value, comment: msg, page: from.slice(0, 200), device: deviceInfo(), reply_ok: $("hpReply").checked }, shots.map(s => s.blob));
+      shots.forEach(s => URL.revokeObjectURL(s.url));
+      $("hpForm").outerHTML = `<div class="card stack"><h2>Thank you! 💛</h2><p>Your message is with Gavin.${$("hpReply")?.checked !== false ? " If it needs an answer, he'll email you." : ""}</p><div><a class="btn" href="#${esc(from)}">Back to where I was</a></div></div>`; }
+    catch(err){ btn.disabled = false; btn.textContent = "Send to Gavin"; $("hpErr").textContent = err.message || "Couldn't send. Please try again."; } };
+}
+
 async function route(){
   const h = location.hash.replace(/^#/, "") || "/"; let m0;
   if (LIVE && /access_token|type=recovery|error_description/.test(location.hash)) return; // supabase handles the redirect
   if (h === "/new-password" || recoveryPending) { if (location.hash !== "#/new-password") history.replaceState(null, "", location.pathname + "#/new-password"); return newPasswordView(); }
   if (h === "/install") return installView();
   if (!user) user = await db.session();
+  if (h === "/help") { $("acct").hidden = !user; return helpView(); }
+  lastPage = h;
   $("acct").hidden = !user; $("acctEmail").textContent = user?.email || "";
   if (user && LIVE) { $("acctType").hidden = false; $("acctType").textContent = IS_PRO() ? "Professional" : "Parent"; $("acctType").className = "atchip " + (IS_PRO() ? "pro" : "fam"); } else $("acctType").hidden = true;
   $("installLink").hidden = isStandalone();
