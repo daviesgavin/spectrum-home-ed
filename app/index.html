@@ -189,6 +189,11 @@ textarea{min-height:72px;resize:vertical}
 .cwlist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.cwlist button:hover,.cwlist button:focus{background:var(--tint)}
 .cwavail{border-collapse:collapse;font-size:14px}.cwavail th,.cwavail td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}.cwavail th:first-child{text-align:left}
 .cwcard:hover{border-color:var(--accent)}
+.cwcal{max-width:360px}.cwgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.cwh{text-align:center;font-size:12px;color:var(--muted);font-weight:700}
+.cwd{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 14px var(--body);color:var(--ink);padding:0}
+button.cwd{cursor:pointer}.cwd.pat{background:color-mix(in srgb,var(--good) 18%,var(--surface))}.cwd.extra{background:var(--good);color:#fff;border-color:var(--good)}
+.cwd.away{background:var(--line);color:var(--muted);text-decoration:line-through}.cwd.past{opacity:.35}
+.cwkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.cwkey .cwd{width:22px;height:22px;font-size:11px;aspect-ratio:auto}
 .pdfmode{--bg:#fff;--surface:#fff;--ink:#16323a;--muted:#4e6870;--line:#d6e0df;--accent:#1f7a8c;--accent-ink:#fff;--tint:#e7f2f4;--h:#fbe1e6;--p:#fbf4d6;--i:#e3f3e9;--good:#2f7d4f;--warn:#a86b00;--bad:#b3263e;color-scheme:light;background:#fff;color:#16323a;width:690px;max-width:690px;padding:0;margin:0;font-size:14px}.pdfmode *{max-width:100%}
 .pdfmode .card{box-shadow:none;break-inside:avoid}.pdfmode .stack{gap:12px}
 .pdfbreak{break-before:page;page-break-before:always}
@@ -2593,6 +2598,36 @@ CW.photoUrls = async paths => { paths = [...new Set(paths.filter(Boolean))]; if 
 CW.avatar = (url, name, size = 64) => url ? `<img src="${esc(url)}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex:none">`
   : `<span aria-hidden="true" style="width:${size}px;height:${size}px;border-radius:50%;background:var(--tint);display:grid;place-items:center;font:800 ${Math.round(size / 2.4)}px var(--display);flex:none">${esc((name || "?")[0])}</span>`;
 CW.must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
+// ---------- date calendar ----------
+CW.iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+CW.dayKey = iso => ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date(iso + "T00:00:00").getDay()];
+CW.freeOn = (w, iso) => !(w.avail_away || []).includes(iso) && ((w.avail_extra || []).includes(iso) || ((w.availability || {})[CW.dayKey(iso)] || []).length > 0);
+CW.ago = t => { if (!t) return ""; const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} weeks ago` : `${Math.round(d / 30)} months ago`; };
+// One month grid. mode "edit": tap a date to cycle free / away / pattern. mode "view": read only.
+CW.monthHTML = (w, offset, mode) => {
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + offset, 1), today = CW.iso(now);
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const cells = []; for (let i = 0; i < lead; i++) cells.push(`<span></span>`);
+  for (let d = 1; d <= days; d++) { const iso = CW.iso(new Date(first.getFullYear(), first.getMonth(), d)), past = iso < today;
+    const extra = (w.avail_extra || []).includes(iso), away = (w.avail_away || []).includes(iso), pattern = ((w.availability || {})[CW.dayKey(iso)] || []).length > 0;
+    const cls = past ? "past" : away ? "away" : extra ? "extra" : pattern ? "pat" : "";
+    const lab = `${d} ${first.toLocaleDateString("en-AU", { month: "long" })}: ${past ? "past" : away ? "away or booked" : extra ? "extra day free" : pattern ? "usually free" : "not usually free"}`;
+    cells.push(mode === "edit" && !past ? `<button type="button" class="cwd ${cls}" data-date="${iso}" aria-label="${lab}">${d}</button>` : `<span class="cwd ${cls}" title="${lab}">${d}</span>`); }
+  return `<div class="cwcal"><div class="row" style="justify-content:space-between"><button type="button" class="btn small quiet" data-cal="-1"${offset <= 0 ? " disabled" : ""} aria-label="Previous month">‹</button>
+    <b>${first.toLocaleDateString("en-AU", { month: "long", year: "numeric" })}</b><button type="button" class="btn small quiet" data-cal="1"${offset >= 5 ? " disabled" : ""} aria-label="Next month">›</button></div>
+    <div class="cwgrid">${["M", "T", "W", "T", "F", "S", "S"].map(x => `<span class="cwh">${x}</span>`).join("")}${cells.join("")}</div>
+    <p class="small muted cwkey"><span class="cwd pat">1</span> usually free <span class="cwd extra">1</span> extra day free <span class="cwd away">1</span> away or booked</p></div>`; };
+CW.mountCal = (box, w, mode, onChange) => { let off = 0;
+  const draw = () => { box.innerHTML = CW.monthHTML(w, off, mode);
+    box.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => { off = Math.max(0, Math.min(5, off + +b.dataset.cal)); draw(); });
+    box.querySelectorAll("[data-date]").forEach(b => b.onclick = () => { const iso = b.dataset.date, ex = w.avail_extra || [], aw = w.avail_away || [];
+      const pattern = ((w.availability || {})[CW.dayKey(iso)] || []).length > 0;
+      // Cycle: normal -> (extra free | away) -> the other -> normal
+      if (ex.includes(iso)) { w.avail_extra = ex.filter(x => x !== iso); if (!pattern) w.avail_away = [...aw, iso]; }
+      else if (aw.includes(iso)) { w.avail_away = aw.filter(x => x !== iso); if (pattern) w.avail_extra = ex; }
+      else if (pattern) w.avail_away = [...aw, iso]; else w.avail_extra = [...ex, iso];
+      onChange && onChange(); draw(); b.focus?.(); }); };
+  draw(); return { redraw: draw }; };
 CW.rpc = async (n, a) => CW.must(await db.sb.rpc(n, a || {}));
 
 // Plain-English safety and responsibility note. Shown on the search page, each profile, before the first message and in every conversation.
@@ -2659,6 +2694,7 @@ async function carersSearchView(){
         <label class="f">Experience with <select id="cwExp"><option value="">Anything</option>${CW.EXPERIENCE.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
       <div class="grid2"><label class="f">Day <select id="cwDay"><option value="">Any day</option>${CW.DAYS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
         <label class="f">Child's age <select id="cwAge"><option value="">Any age</option>${CW.AGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
+      <label class="f">Free on a particular date <small>Optional</small><input type="date" id="cwDate" min="${CW.iso(new Date())}"></label>
       <div><button class="btn primary" type="submit">Search</button></div><p class="small" id="cwErr" role="alert" style="color:var(--bad)"></p></form>
     <div id="cwResults" class="stack" aria-live="polite"></div>
     <p class="small muted">Suburb locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0). Distances are approximate, suburb to suburb.</p></div>`;
@@ -2668,8 +2704,10 @@ async function carersSearchView(){
     try { localStorage.setItem("she-cw-place", JSON.stringify(place)); } catch(e){}
     const box = $("cwResults"); box.innerHTML = `<p class="muted">Searching…</p>`;
     try { let rows = await CW.rpc("search_workers", { p_lat: place.lat, p_lng: place.lng, p_km: +$("cwKm").value });
-      const svc = $("cwSvc").value, exp = $("cwExp").value, day = $("cwDay").value, age = $("cwAge").value;
-      rows = rows.filter(w => (!svc || (w.services || []).includes(svc)) && (!exp || (w.experience || []).includes(exp)) && (!age || (w.ages || []).includes(age)) && (!day || ((w.availability || {})[day] || []).length));
+      const svc = $("cwSvc").value, exp = $("cwExp").value, day = $("cwDay").value, age = $("cwAge").value, date = $("cwDate").value;
+      rows = rows.filter(w => (!svc || (w.services || []).includes(svc)) && (!exp || (w.experience || []).includes(exp)) && (!age || (w.ages || []).includes(age))
+        && (!day || ((w.availability || {})[day] || []).length || (w.avail_extra || []).some(d => CW.dayKey(d) === day)) && (!date || CW.freeOn(w, date)));
+      if (date) rows.forEach(w => w._on = date);
       const urls = await CW.photoUrls(rows.map(w => w.photo_path));
       box.innerHTML = rows.length ? `<p class="small muted">${rows.length} support worker${rows.length === 1 ? "" : "s"} near ${esc(place.suburb)}, closest first</p><div class="kids">${rows.map(w => CW.card(w, urls[w.photo_path])).join("")}</div>`
         : `<div class="card stack"><h2>No one listed near ${esc(place.suburb)} yet</h2><p>The directory is new and growing. Try a wider distance, or <a href="#/carers/request">post what you need</a> so support workers near you can get in touch.</p>
@@ -2683,6 +2721,8 @@ CW.card = (w, url) => `<a class="card stack cwcard" href="#/carers/worker/${esc(
     <span class="small muted">${esc(w.suburb)} · about ${esc(w.dist_km)} km away</span>${w.rate_min ? `<span class="small">$${esc(w.rate_min)}${w.rate_max && w.rate_max !== w.rate_min ? `–$${esc(w.rate_max)}` : ""} an hour</span>` : ""}</div></div>
   <div class="chips">${CW.chips(CW.SERVICES, (w.services || []).slice(0, 4))}</div>
   ${(w.experience || []).length ? `<p class="small"><b>Experience:</b> ${esc((w.experience || []).slice(0, 4).map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}</p>` : ""}
+  ${w._on ? `<p class="small"><b>✓ Usually free on ${esc(new Date(w._on + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }))}</b> <span class="muted">(confirm with them)</span></p>` : ""}
+  ${w.avail_updated_at ? `<p class="small muted">Availability updated ${esc(CW.ago(w.avail_updated_at))}</p>` : ""}
   <p class="small muted">🪪 ${esc(CW.CHECK_NAME[w.wwc_state] || "Check")} details provided (${esc(w.wwc_state)}), expires ${esc(CW.monthYr(w.wwc_expiry))}. <b>Check it yourself before booking.</b></p></a>`;
 
 // ---------- families: a worker's profile and first message ----------
@@ -2703,7 +2743,8 @@ async function workerProfileView(id){
       ${(w.ages || []).length ? `<div class="stack" style="gap:6px"><b>Ages</b><div class="chips">${CW.chips(CW.AGES, w.ages)}</div></div>` : ""}
       <div class="stack" style="gap:6px"><b>Usually available</b><div style="overflow-x:auto"><table class="cwavail"><tr><th></th>${CW.DAYS.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
         ${CW.SLOTS.map(([s, l]) => `<tr><th>${l}</th>${CW.DAYS.map(([d]) => `<td>${(avail[d] || []).includes(s) ? "✓" : ""}</td>`).join("")}</tr>`).join("")}</table></div>
-        ${avail.notes ? `<p class="small">${esc(avail.notes)}</p>` : ""}</div>
+        ${avail.notes ? `<p class="small">${esc(avail.notes)}</p>` : ""}
+        <div id="cwProfCal"></div><p class="small muted">${w.avail_updated_at ? `Availability updated ${esc(CW.ago(w.avail_updated_at))}. ` : ""}This is a guide only. Confirm days and times with ${esc(w.first_name)}.</p></div>
       <ul class="small stack" style="gap:4px;padding-left:20px;margin:0">
         ${(w.quals || []).map(q => `<li>${esc(CW.label(CW.QUALS, q))} <span class="muted">(as stated by ${esc(w.first_name)})</span></li>`).join("")}
         <li>🪪 ${esc(CW.CHECK_NAME[w.wwc_state] || "Working with Children Check")} details provided (${esc(w.wwc_state)}), expires ${esc(CW.niceD(w.wwc_expiry))}</li>
@@ -2720,6 +2761,7 @@ async function workerProfileView(id){
       <div><button class="btn primary" type="submit" id="cwSend">Send message</button></div><p class="small" id="cwMsgErr" role="alert" style="color:var(--bad)"></p></form>` : ""}
     ${own ? "" : `<p class="small"><button class="linkbtn" type="button" id="cwReport">Report this listing</button></p>`}
   </div>`;
+  if ($("cwProfCal")) CW.mountCal($("cwProfCal"), w, "view");
   if ($("cwMsgForm")) $("cwMsgForm").onsubmit = async e => { e.preventDefault(); const err = $("cwMsgErr"); err.textContent = "";
     if (!$("cwAck").checked) { err.textContent = "Please read and tick the note about checks first."; return; }
     const btn = $("cwSend"); btn.disabled = true;
@@ -2865,9 +2907,13 @@ async function workerHomeView(){
     <div class="card stack" style="${live ? "border-color:var(--good)" : "border-color:var(--accent)"}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Status: ${esc(st[0])}</h2><a class="btn ${w ? "quiet" : "primary"}" href="#/carers/me">${w ? "Edit listing" : "Create your listing"}</a></div>
       <p>${esc(st[1])}</p>${live && daysLeft !== null && daysLeft <= 30 ? `<p class="banner">Your check expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Renew it and update your listing so it stays live.</p>` : ""}
       ${w && live ? `<p class="small"><a href="#/carers/worker/${esc(user.id)}">See your listing as families see it</a></p>` : ""}</div>
+    ${w && live && (!w.avail_updated_at || Date.now() - new Date(w.avail_updated_at) > 14 * 864e5) ? `<div class="card stack" style="border-color:var(--accent)" id="wkNudge"><h2 style="margin:0">Is your availability still right?</h2>
+      <p>Families search by date, so an up-to-date calendar brings you the right messages.${w.avail_updated_at ? ` You last updated it ${esc(CW.ago(w.avail_updated_at))}.` : ""}</p>
+      <div class="row"><button class="btn primary" type="button" id="wkStill">Yes, it's still right</button><a class="btn quiet" href="#/carers/me">Update my dates</a></div></div>` : ""}
     <div class="card stack"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Messages</h2><a class="btn quiet" href="#/carers/messages">Open messages${unread ? ` <span class="chip" style="background:var(--accent);color:var(--accent-ink)">${unread} new</span>` : ""}</a></div></div>
     <div class="card stack" id="wkReq"><h2 style="margin:0">Families looking for help near you</h2><p class="muted">${live ? "Loading…" : "These show once your listing is live."}</p></div>
     <p class="small muted">Spectrum Home Ed is a directory, not an agency or employer. You agree your own arrangements with families. Families are asked to check your Working with Children Check themselves before you work with their child.</p></div>`;
+  if ($("wkStill")) $("wkStill").onclick = async () => { try { await CW.rpc("worker_confirm_availability"); $("wkNudge").remove(); toast("Thanks. Families can see your availability is current."); } catch(e){ toast(e.message); } };
   if (!live) return;
   try { const rq = await CW.rpc("search_requests", { p_km: w.travel_km });
     $("wkReq").innerHTML = `<h2 style="margin:0">Families looking for help near you</h2>` + (rq.length ? rq.map(r => `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
@@ -2913,7 +2959,9 @@ async function workerEditView(){
       <div class="card stack"><h2>What you offer</h2><b>Support</b>${box("wkS", CW.SERVICES, w.services)}<b>Experience with</b>${box("wkE", CW.EXPERIENCE, w.experience)}<b>Ages you work with</b>${box("wkA", CW.AGES, w.ages)}
         <b>Usually available</b><div style="overflow-x:auto"><table class="cwavail"><tr><th></th>${CW.DAYS.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
         ${CW.SLOTS.map(([s, l]) => `<tr><th>${l}</th>${CW.DAYS.map(([d]) => `<td><input type="checkbox" aria-label="${l} ${d}" data-av="${d}" value="${s}"${has(av[d], s) ? " checked" : ""}></td>`).join("")}</tr>`).join("")}</table></div>
-        <label class="f">Availability notes <small>Optional, for example "school holidays only" or "overnights by arrangement"</small><input type="text" id="wkAvN" maxlength="200" value="${esc(av.notes || "")}"></label></div>
+        <label class="f">Availability notes <small>Optional, for example "school holidays only" or "overnights by arrangement"</small><input type="text" id="wkAvN" maxlength="200" value="${esc(av.notes || "")}"></label>
+        <div class="stack" style="gap:6px"><b>Specific dates</b><span class="small muted">Tap a date to mark an <b>extra day you're free</b> (like school holidays) or a day you're <b>away or booked</b>. Tap again to change it back. Families can search for a date, so keeping this up to date brings you the right messages.</span>
+        <div id="wkCal"></div></div></div>
       <div class="card stack"><h2>Qualifications and business</h2>${box("wkQ", CW.QUALS, w.quals)}
         <div class="row"><label class="row"><input type="checkbox" id="wkIns"${w.insured ? " checked" : ""}> I hold public liability insurance</label><label class="row"><input type="checkbox" id="wkNr"${w.ndis_registered ? " checked" : ""}> I'm an NDIS registered provider</label></div>
         <div class="grid2"><label class="f">ABN <small>Optional. 11 digits</small><input type="text" id="wkAbn" inputmode="numeric" maxlength="14" value="${esc(w.abn || "")}"></label>
@@ -2933,6 +2981,10 @@ async function workerEditView(){
         <div class="row"><button class="btn primary" type="submit" id="wkGo">Save and submit for checking</button></div><p class="small" id="wkErr" role="alert" style="color:var(--bad)"></p></div>
     </form></div>`;
   let place = place0, photo = null, doc = null, wsTouched = !!w.wwc_state;
+  const calW = { availability: JSON.parse(JSON.stringify(av)), avail_extra: [...(w.avail_extra || [])], avail_away: [...(w.avail_away || [])] };
+  const syncPattern = () => { const a = {}; view.querySelectorAll("[data-av]:checked").forEach(c => (a[c.dataset.av] = a[c.dataset.av] || []).push(c.value)); calW.availability = a; };
+  const cal = CW.mountCal($("wkCal"), calW, "edit");
+  view.querySelectorAll("[data-av]").forEach(c => c.addEventListener("change", () => { syncPattern(); cal.redraw(); }));
   $("wkWs").onchange = () => wsTouched = true;
   CW.bindPicker("wkPlace", p => { place = p; if (p && !wsTouched) $("wkWs").value = p.state; });
   $("wkPhoto").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrinkImage(f); $("wkAv").innerHTML = CW.avatar(URL.createObjectURL(photo), "", 80); } catch(ex){ toast(ex.message); } };
@@ -2956,7 +3008,8 @@ async function workerEditView(){
         rate_min: $("wkRmin").value ? +$("wkRmin").value : null, rate_max: $("wkRmax").value ? +$("wkRmax").value : null, has_car: $("wkCar").checked, has_licence: $("wkLic").checked,
         insured: $("wkIns").checked, ndis_registered: $("wkNr").checked, languages: $("wkLang").value.trim() || null, abn: abn || null,
         wwc_state: $("wkWs").value, wwc_number: $("wkWn").value.trim(), wwc_given: $("wkWg").value.trim(), wwc_family: $("wkWf").value.trim(), wwc_expiry: $("wkWx").value, wwc_dob: $("wkWd").value || null,
-        ndis_number: $("wkNdis").value.trim() || null, ndis_expiry: $("wkNdisX").value || null, consent_at: w.consent_at || new Date().toISOString() };
+        ndis_number: $("wkNdis").value.trim() || null, ndis_expiry: $("wkNdisX").value || null, consent_at: w.consent_at || new Date().toISOString(),
+        avail_extra: calW.avail_extra, avail_away: calW.avail_away };
       if (photo) rec.photo_path = await up("worker-photos", photo);
       if (doc) rec.wwc_doc = await up("worker-docs", doc);
       if (w.user_id) CW.must(await db.sb.from("workers").update(rec).eq("user_id", user.id)); else CW.must(await db.sb.from("workers").insert({ user_id: user.id, ...rec }));

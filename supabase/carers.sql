@@ -38,6 +38,9 @@ create table if not exists public.workers (
   ndis_number text check (char_length(ndis_number) <= 30),
   ndis_expiry date,
   consent_at timestamptz,
+  avail_extra date[] not null default '{}',
+  avail_away date[] not null default '{}',
+  avail_updated_at timestamptz,
   status text not null default 'draft' check (status in ('draft','checking','live','review','hidden')),
   flags text[] not null default '{}',
   checked_at timestamptz,
@@ -327,11 +330,11 @@ returns double precision language sql immutable as $$
 create or replace function public.search_workers(p_lat double precision, p_lng double precision, p_km int)
 returns table (user_id uuid, first_name text, photo_path text, suburb text, state text, dist_km numeric, travel_km int, about text,
   services text[], experience text[], ages text[], quals text[], availability jsonb, rate_min int, rate_max int, has_car boolean, has_licence boolean,
-  insured boolean, ndis_registered boolean, languages text, wwc_state text, wwc_expiry date, ndis_cleared boolean, abn_given boolean, checked_at timestamptz)
+  insured boolean, ndis_registered boolean, languages text, wwc_state text, wwc_expiry date, ndis_cleared boolean, abn_given boolean, checked_at timestamptz, avail_extra date[], avail_away date[], avail_updated_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select w.user_id, w.first_name, w.photo_path, w.suburb, w.state, round(km_between(p_lat, p_lng, w.lat, w.lng)::numeric, 0), w.travel_km, w.about,
     w.services, w.experience, w.ages, w.quals, w.availability, w.rate_min, w.rate_max, w.has_car, w.has_licence, w.insured, w.ndis_registered, w.languages,
-    w.wwc_state, w.wwc_expiry, coalesce(w.ndis_expiry >= current_date, false), w.abn is not null, w.checked_at
+    w.wwc_state, w.wwc_expiry, coalesce(w.ndis_expiry >= current_date, false), w.abn is not null, w.checked_at, w.avail_extra, w.avail_away, w.avail_updated_at
   from workers w
   where auth.uid() is not null and w.status = 'live' and w.wwc_expiry >= current_date and w.user_id <> auth.uid()
     and km_between(p_lat, p_lng, w.lat, w.lng) <= least(greatest(p_km, 1), 300)
@@ -344,11 +347,11 @@ grant execute on function public.search_workers(double precision, double precisi
 create or replace function public.worker_profile(p_id uuid)
 returns table (user_id uuid, first_name text, photo_path text, suburb text, state text, travel_km int, about text,
   services text[], experience text[], ages text[], quals text[], availability jsonb, rate_min int, rate_max int, has_car boolean, has_licence boolean,
-  insured boolean, ndis_registered boolean, languages text, wwc_state text, wwc_expiry date, ndis_cleared boolean, abn_given boolean, checked_at timestamptz, live boolean)
+  insured boolean, ndis_registered boolean, languages text, wwc_state text, wwc_expiry date, ndis_cleared boolean, abn_given boolean, checked_at timestamptz, live boolean, avail_extra date[], avail_away date[], avail_updated_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select w.user_id, w.first_name, w.photo_path, w.suburb, w.state, w.travel_km, w.about, w.services, w.experience, w.ages, w.quals, w.availability,
     w.rate_min, w.rate_max, w.has_car, w.has_licence, w.insured, w.ndis_registered, w.languages, w.wwc_state, w.wwc_expiry,
-    coalesce(w.ndis_expiry >= current_date, false), w.abn is not null, w.checked_at, (w.status = 'live' and w.wwc_expiry >= current_date)
+    coalesce(w.ndis_expiry >= current_date, false), w.abn is not null, w.checked_at, (w.status = 'live' and w.wwc_expiry >= current_date), w.avail_extra, w.avail_away, w.avail_updated_at
   from workers w
   where auth.uid() is not null and w.user_id = p_id and (
     (w.status = 'live' and w.wwc_expiry >= current_date) or w.user_id = auth.uid() or public.is_admin()
