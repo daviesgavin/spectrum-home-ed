@@ -189,6 +189,11 @@ textarea{min-height:72px;resize:vertical}
 .cwlist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.cwlist button:hover,.cwlist button:focus{background:var(--tint)}
 .cwavail{border-collapse:collapse;font-size:14px}.cwavail th,.cwavail td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}.cwavail th:first-child{text-align:left}
 .cwcard:hover{border-color:var(--accent)}
+#refresh .rfi{display:inline-block;font-size:18px;line-height:1;transition:transform .2s}#refresh:hover .rfi{transform:rotate(90deg)}
+#refresh.spinning .rfi{animation:admspin .8s linear infinite}@keyframes admspin{to{transform:rotate(360deg)}}
+.admflash{animation:admflash 1.6s ease-out}@keyframes admflash{0%{background:color-mix(in srgb,var(--good) 35%,transparent)}100%{background:transparent}}
+#admStamp{border-radius:8px;padding:2px 6px;margin-left:-6px}.admok{color:var(--good)}
+@media (prefers-reduced-motion:reduce){#refresh.spinning .rfi,.admflash{animation:none}}
 .cwcal{max-width:360px}.cwgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.cwh{text-align:center;font-size:12px;color:var(--muted);font-weight:700}
 .cwd{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 14px var(--body);color:var(--ink);padding:0}
 button.cwd{cursor:pointer}.cwd.pat{background:color-mix(in srgb,var(--good) 18%,var(--surface))}.cwd.extra{background:var(--good);color:#fff;border-color:var(--good)}
@@ -2219,7 +2224,9 @@ async function adminView(){
   let noTrack = false; try { noTrack = localStorage.getItem("she-no-track") === "1"; } catch(e){}
   view.innerHTML = `<div class="stack" style="gap:24px">
     <p class="small"><a href="#/">← Home</a></p>
-    <div class="row" style="justify-content:space-between"><h1>Admin dashboard</h1><button class="btn quiet small" type="button" id="refresh">Refresh</button></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start"><div class="stack" style="gap:4px"><h1>Admin dashboard</h1>
+      <p class="small muted" id="admStamp" aria-live="polite">Data as at ${esc(new Date().toLocaleString("en-AU", { timeZone: "Australia/Perth", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", second: "2-digit" }))} Perth time</p></div>
+      <button class="btn quiet small" type="button" id="refresh" aria-label="Refresh the dashboard"><span class="rfi" aria-hidden="true">↻</span> <span class="rft">Refresh</span></button></div>
 
     <div class="stack"><h2>Money</h2><p class="small muted">Paid invoices and top-ups from Stripe (live).</p>
       <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Last 7 days", money(rev.week))}${kpi("Last 30 days", money(rev.month))}${kpi("Last 12 months", money(rev.year))}${kpi("Paying customers", d.paying, x ? `${x.paying_split.family} family · ${x.paying_split.pro} professional` : "")}</div>
@@ -2308,7 +2315,10 @@ async function adminView(){
     const [yes, no] = box.querySelectorAll("button");
     no.onclick = () => adminView();
     yes.onclick = async () => { try { await db.adminRemove(em); toast("Admin removed"); } catch(err){ toast(err.message); } adminView(); }; });
-  $("refresh").onclick = adminView;
+  if (window.__admFlash) { window.__admFlash = false; const st = $("admStamp"); st.classList.add("admflash"); st.insertAdjacentHTML("beforeend", ` <b class="admok">✓ Up to date</b>`); setTimeout(() => st.classList.remove("admflash"), 1600); }
+  $("refresh").onclick = async () => { const b = $("refresh"); b.disabled = true; b.classList.add("spinning"); b.querySelector(".rft").textContent = "Refreshing…";
+    const wait = new Promise(r => setTimeout(r, 600)); window.__admFlash = true;
+    try { await wait; await adminView(); } catch(e){ window.__admFlash = false; b.disabled = false; b.classList.remove("spinning"); b.querySelector(".rft").textContent = "Refresh"; toast("Couldn't refresh. Check your connection."); } };
   CW.adminBind();
   view.querySelectorAll("[data-fbs]").forEach(b => b.onclick = async () => { b.disabled = true; try { await db.setFeedbackStatus(b.dataset.fbs, b.dataset.st); adminView(); } catch(e){ b.disabled = false; toast(e.message); } });
   if ($("aiSet")) $("aiSet").onsubmit = async e => { e.preventDefault();
