@@ -185,6 +185,10 @@ textarea{min-height:72px;resize:vertical}
 .pcl{display:flex;gap:10px;align-items:flex-start;break-inside:avoid}
 .pcl .box{flex:0 0 22px;height:22px;border:2px solid var(--ink);border-radius:5px;display:grid;place-items:center;font-weight:700;line-height:1}
 .pcl.na{opacity:.55}
+.cwlist{position:absolute;top:46px;left:0;right:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:300px;overflow-y:auto}
+.cwlist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.cwlist button:hover,.cwlist button:focus{background:var(--tint)}
+.cwavail{border-collapse:collapse;font-size:14px}.cwavail th,.cwavail td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}.cwavail th:first-child{text-align:left}
+.cwcard:hover{border-color:var(--accent)}
 .pdfmode{--bg:#fff;--surface:#fff;--ink:#16323a;--muted:#4e6870;--line:#d6e0df;--accent:#1f7a8c;--accent-ink:#fff;--tint:#e7f2f4;--h:#fbe1e6;--p:#fbf4d6;--i:#e3f3e9;--good:#2f7d4f;--warn:#a86b00;--bad:#b3263e;color-scheme:light;background:#fff;color:#16323a;width:690px;max-width:690px;padding:0;margin:0;font-size:14px}.pdfmode *{max-width:100%}
 .pdfmode .card{box-shadow:none;break-inside:avoid}.pdfmode .stack{gap:12px}
 .pdfbreak{break-before:page;page-break-before:always}
@@ -573,7 +577,8 @@ function authView(mode = "in", preType = ""){
     <form class="card stack" id="authForm" novalidate>
       ${mode === "up" ? `<fieldset class="atype stack"><legend><b>1. Who is this account for?</b> <span class="small muted">Choose one</span></legend><div class="levels atiles">
         <label class="level"><input type="radio" name="atype" value="family"${preType === "family" ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🏡</span><b>Parent or carer</b><span>Home educating, or helping my own child learn</span><span class="aget">Weekly lesson plans · your state's registration steps · registration pack · progress reports</span></span></label>
-        <label class="level"><input type="radio" name="atype" value="pro"${preType === "pro" ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🧑‍🏫</span><b>Teacher, therapist or professional</b><span>Speech pathologist, OT, teacher, EA, tutor or psychologist</span><span class="aget">Session and group plans · goal plans · goal tracking · home practice sheets · up to 15 students</span></span></label></div>
+        <label class="level"><input type="radio" name="atype" value="pro"${preType === "pro" ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🧑‍🏫</span><b>Teacher, therapist or professional</b><span>Speech pathologist, OT, teacher, EA, tutor or psychologist</span><span class="aget">Session and group plans · goal plans · goal tracking · home practice sheets · up to 15 students</span></span></label>
+        <label class="level"><input type="radio" name="atype" value="worker"${preType === "worker" ? " checked" : ""}><span><span class="aemo" aria-hidden="true">🤝</span><b>Support worker</b><span>Disability support worker, carer or respite worker</span><span class="aget">A free listing so families near you can find you</span></span></label></div>
         <p class="small muted">You can change this later under Account.</p></fieldset>
         <div class="grid2" id="proBox" ${preType === "pro" ? "" : "hidden"}><label class="f">Your role <select id="aRole">${PRO_ROLES.map(r => `<option>${r}</option>`).join("")}</select></label><label class="f">School, practice or organisation <small>Optional</small><input type="text" id="aOrg" maxlength="80"></label></div>` : ""}
       <label class="f">Email <input type="email" id="aEmail" autocomplete="email" required value="${esc(sessionStorage.getItem("she-email") || "")}"></label>
@@ -583,24 +588,24 @@ function authView(mode = "in", preType = ""){
       ${mode === "up" ? `<p class="small muted">By creating an account you agree to our <a href="../terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and confirm you're 18 or over.</p>` : ""}
       <button class="btn primary" type="submit" id="aGo">${mode === "up" ? (preType === "pro" ? "Create professional account" : preType === "family" ? "Create parent account" : "Create account") : mode === "reset" ? "Send reset link" : "Sign in"}</button>
     </form>
-    <p class="row small">${mode === "in" ? `New here? <a href="#/signup/family">Create a parent account</a> or <a href="#/signup/pro">a professional account</a>` : mode === "reset" ? `<a href="#/signin">Back to sign in</a>` : `<a href="#/signin">I already have an account</a>`}</p>
+    <p class="row small">${mode === "in" ? `New here? <a href="#/signup/family">Create a parent account</a>, <a href="#/signup/pro">a professional account</a> or <a href="#/signup/worker">list yourself as a support worker</a>` : mode === "reset" ? `<a href="#/signin">Back to sign in</a>` : `<a href="#/signin">I already have an account</a>`}</p>
   </div>`;
   const keepEmail = () => { try { sessionStorage.setItem("she-email", $("aEmail").value.trim()); } catch {} };
   $("aEmail").addEventListener("input", keepEmail);
-  document.querySelectorAll("input[name=atype]").forEach(r => r.onchange = () => { const pro = document.querySelector("input[name=atype]:checked").value === "pro";
-    $("proBox").hidden = !pro; $("aGo").textContent = pro ? "Create professional account" : "Create parent account"; $("aMsg").textContent = ""; });
+  document.querySelectorAll("input[name=atype]").forEach(r => r.onchange = () => { const at = document.querySelector("input[name=atype]:checked").value, pro = at === "pro";
+    $("proBox").hidden = !pro; $("aGo").textContent = pro ? "Create professional account" : at === "worker" ? "Create support worker account" : "Create parent account"; $("aMsg").textContent = ""; });
   $("authForm").onsubmit = async e => {
     e.preventDefault();
     const email = $("aEmail").value.trim(), pass = $("aPass")?.value || "";
     const msg = $("aMsg"); msg.textContent = ""; msg.style.color = "var(--bad)";
     if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = "Enter a valid email address."; return; }
     if (mode !== "reset" && pass.length < 8) { msg.textContent = "Passwords need at least 8 characters."; return; }
-    if (mode === "up" && !document.querySelector("input[name=atype]:checked")) { msg.textContent = "Choose who the account is for first: parent or carer, or professional."; document.querySelector(".atype").scrollIntoView({ block: "center" }); return; }
+    if (mode === "up" && !document.querySelector("input[name=atype]:checked")) { msg.textContent = "Choose who the account is for first: parent or carer, professional, or support worker."; document.querySelector(".atype").scrollIntoView({ block: "center" }); return; }
     $("aGo").disabled = true;
     try {
-      if (mode === "up") { const pro = document.querySelector("input[name=atype]:checked")?.value === "pro";
-        const meta = pro ? { account_type: "pro", role: $("aRole").value, organisation: $("aOrg").value.trim() || null } : { account_type: "family" };
-        const r = await db.signUp(email, pass, meta); if (r.session) { user = r.user; location.hash = pro ? "#/" : "#/child/new"; route(); } else { msg.style.color = "var(--good)"; msg.textContent = "Check your email and tap the link to confirm your account, then sign in."; } }
+      if (mode === "up") { const at = document.querySelector("input[name=atype]:checked")?.value, pro = at === "pro";
+        const meta = pro ? { account_type: "pro", role: $("aRole").value, organisation: $("aOrg").value.trim() || null } : at === "worker" ? { account_type: "worker" } : { account_type: "family" };
+        const r = await db.signUp(email, pass, meta); if (r.session) { user = r.user; location.hash = pro ? "#/" : at === "worker" ? "#/carers/me" : "#/child/new"; route(); } else { msg.style.color = "var(--good)"; msg.textContent = "Check your email and tap the link to confirm your account, then sign in."; } }
       else if (mode === "reset") { await db.reset(email); msg.style.color = "var(--good)"; msg.textContent = "If that email has an account, a reset link is on its way. Check your inbox and junk folder, then tap the link to choose a new password."; }
       else { user = await db.signIn(email, pass); if (location.hash !== "#/admin") location.hash = "#/"; route(); }
     } catch(err) {
@@ -683,6 +688,7 @@ const showFeedback = () => { try { if (localStorage.getItem("she-fb-done")) retu
   const made = user?.created_at ? new Date(user.created_at).getTime() : Date.now(); return Date.now() - made > 14 * 864e5; };
 const hideHow = () => { try { return localStorage.getItem("she-hide-how") === "1"; } catch(e){ return false; } };
 async function homeView(){
+  if (LIVE && CW.isWorker()) return workerHomeView();
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
   if (recoveryPending) return;
   if (LIVE) { try { const rf = localStorage.getItem("she-ref"); if (rf) { localStorage.removeItem("she-ref"); db.recordReferral(rf).catch(() => {}); } } catch(e){} }
@@ -742,6 +748,7 @@ async function homeView(){
   }
   if ($("proHowX")) $("proHowX").onclick = () => { try { localStorage.setItem("she-hide-how", "1"); } catch(e){} $("proHow").remove(); };
   wireInstall(view);
+  CW.homeCard();
   if ($("proOkGo")) $("proOkGo").onclick = async () => { if (!$("proOk").checked) { toast("Tick the box to confirm first"); return; } try { user = await db.setAccount({ pro_consent_at: new Date().toISOString() }); homeView(); } catch(e){ toast(e.message); } };
 }
 
@@ -2197,6 +2204,7 @@ async function adminView(){
   let st = null; try { const q = await db.sb.rpc("admin_storage"); st = q.error ? null : q.data; } catch(e){}
   let x = null; try { const q = await db.sb.rpc("admin_dashboard_extra"); x = q.error ? null : q.data; } catch(e){}
   let fb = []; try { const q = await db.sb.rpc("admin_feedback"); fb = q.error ? [] : (q.data || []); } catch(e){}
+  let cwAdminHtml = ""; try { cwAdminHtml = await CW.adminSection(); } catch(e){}
   let shotUrls = {}; try { shotUrls = await db.feedbackShots(fb.flatMap(f => f.shots || [])); } catch(e){}
   const pd = t => nice(new Date(t).toLocaleDateString("en-CA", { timeZone: "Australia/Perth" }));
   const typeTxt = (t, role) => t === "pro" ? `Professional${role ? ` · ${role}` : ""}` : "Parent";
@@ -2244,6 +2252,8 @@ async function adminView(){
       <div class="card stack"><h3>Sign-ups per day, last 30 days</h3>${bars(fillDays(g.by_day))}</div>
       <div class="card stack"><h3>Newest accounts</h3>${x ? tbl(["Email", "Joined", "Type", "Access", "Children or students", "Plans", "Last signed in"], x.recent.map(u => [esc(u.email), pd(u.created_at), esc(typeTxt(u.type, u.role)) + (u.org ? `<br><span class="small muted">${esc(u.org)}</span>` : ""), esc(u.access === "free list" ? "Free list" : u.access === "paying" ? "Paying" : "Free"), u.children, u.plans, u.last_sign_in_at ? pd(u.last_sign_in_at) : "Never"]))
         : tbl(["Email", "Joined", "Children", "Plans"], (g.recent || []).map(u => [esc(u.email), pd(u.created_at), u.children, u.plans]))}</div>
+
+    ${cwAdminHtml}
 
     <div class="stack" id="fbSec"><h2>Help and feedback${fb.filter(f => f.status !== "done").length ? ` <span class="chip" style="background:var(--accent);color:var(--bg)">${fb.filter(f => f.status !== "done").length} new</span>` : ""}</h2><p class="small muted">Messages from the Help button (any time, with screenshots) and the "How's it going?" card. Only quote people who ticked "You can quote me".</p>
       ${fb.length ? `<div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Messages", fb.length)}${kpi("Problems reported", fb.filter(f => f.kind === "problem").length)}${kpi("Average rating", fb.filter(f => f.rating).length ? (fb.filter(f => f.rating).reduce((a, f) => a + f.rating, 0) / fb.filter(f => f.rating).length).toFixed(1) + " / 5" : "—")}${kpi("OK to quote", fb.filter(f => f.quote_ok).length)}</div>
@@ -2294,6 +2304,7 @@ async function adminView(){
     no.onclick = () => adminView();
     yes.onclick = async () => { try { await db.adminRemove(em); toast("Admin removed"); } catch(err){ toast(err.message); } adminView(); }; });
   $("refresh").onclick = adminView;
+  CW.adminBind();
   view.querySelectorAll("[data-fbs]").forEach(b => b.onclick = async () => { b.disabled = true; try { await db.setFeedbackStatus(b.dataset.fbs, b.dataset.st); adminView(); } catch(e){ b.disabled = false; toast(e.message); } });
   if ($("aiSet")) $("aiSet").onsubmit = async e => { e.preventDefault();
     try { await db.setSetting("worksheet_model", $("sModel").value); await db.setSetting("ai_budget_aud", Math.max(1, +$("sBudget").value || 9)); await db.setSetting("aud_per_usd", Math.max(0.5, +$("sRate").value || 1.55)); toast("Settings saved"); adminView(); }
@@ -2534,6 +2545,475 @@ function helpView(){
     catch(err){ btn.disabled = false; btn.textContent = "Send to Gavin"; $("hpErr").textContent = err.message || "Couldn't send. Please try again."; } };
 }
 
+/* Spectrum Home Ed: support worker directory.
+   Loaded before the main app script; uses its globals ($, esc, view, db, user, LIVE, toast, uuid, shrinkImage, route) at call time.
+   Spectrum Home Ed introduces people only. Families make the final checks. */
+const CW = {
+  SERVICES: [["respite", "Respite care"], ["community", "Community access and outings"], ["homeschool", "Help with home schooling"], ["personal", "Personal care"],
+    ["transport", "Transport"], ["overnight", "Overnight care"], ["therapy", "Practising therapy goals at home"], ["holidays", "School holiday care"], ["sibling", "Sibling support"]],
+  EXPERIENCE: [["nonverbal", "Nonverbal children"], ["aac", "AAC and phrase boards"], ["sign", "Key Word Sign or Auslan"], ["behaviour", "Behaviours of concern"],
+    ["sensory", "Sensory needs"], ["regulation", "Meltdowns and regulation"], ["toileting", "Toileting support"], ["pda", "PDA profile"], ["adhd", "ADHD"],
+    ["physical", "Physical disability"], ["epilepsy", "Epilepsy"], ["feeding", "Feeding and mealtimes"]],
+  AGES: [["0-5", "Under 6"], ["6-9", "6 to 9"], ["10-12", "10 to 12"], ["13-17", "13 to 17"], ["18+", "18 and over"]],
+  QUALS: [["cert3", "Cert III in Individual Support or Disability"], ["cert4", "Cert IV in Disability"], ["degree", "Relevant degree (teaching, OT, speech, psychology, nursing)"],
+    ["firstaid", "First aid"], ["cpr", "CPR"], ["ndisorient", "NDIS Worker Orientation Module"], ["medication", "Medication training"], ["mealtime", "Mealtime or feeding training"]],
+  DAYS: [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]],
+  SLOTS: [["am", "Morning"], ["pm", "Afternoon"], ["eve", "Evening"]],
+  STATES: ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"],
+  CHECK_NAME: { NSW: "Working with Children Check", VIC: "Working with Children Check", QLD: "Blue card", WA: "Working with Children Card", SA: "Working with Children Check",
+    TAS: "Registration to Work with Vulnerable People", ACT: "Working with Vulnerable People registration", NT: "Working with Children Clearance (Ochre Card)" },
+  // Where a family checks a worker themselves. SA and the ACT have no public online check.
+  CHECKERS: {
+    NSW: { site: "NSW Office of the Children's Guardian", url: "https://wwccheck.ocg.nsw.gov.au/VerifyIndividual", fields: ["number", "given", "family", "dob"],
+      how: "Choose the Working with Children Check number option, then paste their number, first name, family name and date of birth. You'll also give your own details. You want to see the status <b>Cleared</b>." },
+    VIC: { site: "Service Victoria", url: "https://service.vic.gov.au/workchecks", fields: ["number8", "family"],
+      how: "Choose <b>Check your status</b>, then paste the first 8 characters of their card number and their family name. You want to see a current check with an expiry date in the future." },
+    QLD: { site: "Queensland Government (Blue Card Services)", url: "https://www.qld.gov.au/jobs/blue-card/organisations/valid", fields: ["fullname", "number", "expiry"],
+      how: "Use the card validity check: paste their name, blue card number and expiry date. You want it to show the card is <b>valid</b>." },
+    WA: { site: "WA Working with Children Check", url: "https://workingwithchildren.wa.gov.au/card-validation", fields: ["number", "family"],
+      how: "Paste their card number and family name, then tap Check. You want it to show the card is <b>valid today</b>." },
+    SA: { site: "SA Government", url: "https://www.sa.gov.au/topics/rights-and-law/rights-and-responsibilities/screening-checks/screening-wwcc/for-individuals/already-have-a-wwcc-what-you-need-to-know", fields: ["fullname", "number", "expiry"], noOnline: true,
+      how: "South Australia doesn't have a public online check for parents. Ask them to show you their check in the Screening SA portal (name, check number and expiry) alongside photo ID, and compare it with the details below." },
+    TAS: { site: "Tasmanian Government (CBOS)", url: "https://cbos.tas.gov.au/topics/licensing-and-registration/work-with-vulnerable-people/check-the-status-of-application-or-registration", fields: ["number", "family"],
+      how: "Paste their registration number and surname. You want it to show a status of <b>registered</b>." },
+    ACT: { site: "Access Canberra", url: "https://www.accesscanberra.act.gov.au/business-and-work/working-with-vulnerable-people/working-with-vulnerable-people-scheme", fields: ["fullname", "number", "expiry"], noOnline: true,
+      how: "The ACT doesn't have a public online check for parents. Ask to see their WWVP registration card with photo ID, and compare it with the details below. Access Canberra can help on 13 22 81." },
+    NT: { site: "NT Government", url: "https://service.nt.gov.au/services/work-employment/working-with-children-clearance/check-validity", fields: ["fullname", "number", "dob"],
+      how: "Paste their name and clearance number (or date of birth). You want it to show the clearance is <b>valid</b>." },
+  },
+  places: null, lastPlace: null,
+};
+CW.label = (list, k) => (list.find(x => x[0] === k) || [, k])[1];
+CW.chips = (list, keys) => (keys || []).map(k => `<span class="chip">${esc(CW.label(list, k))}</span>`).join(" ");
+CW.monthYr = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-AU", { month: "short", year: "numeric" }) : "";
+CW.niceD = d => d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
+CW.isWorker = () => user?.user_metadata?.account_type === "worker";
+CW.photoUrls = async paths => { paths = [...new Set(paths.filter(Boolean))]; if (!paths.length) return {};
+  const { data } = await db.sb.storage.from("worker-photos").createSignedUrls(paths, 3600); return Object.fromEntries((data || []).filter(u => u.signedUrl).map(u => [u.path, u.signedUrl])); };
+CW.avatar = (url, name, size = 64) => url ? `<img src="${esc(url)}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex:none">`
+  : `<span aria-hidden="true" style="width:${size}px;height:${size}px;border-radius:50%;background:var(--tint);display:grid;place-items:center;font:800 ${Math.round(size / 2.4)}px var(--display);flex:none">${esc((name || "?")[0])}</span>`;
+CW.must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
+CW.rpc = async (n, a) => CW.must(await db.sb.rpc(n, a || {}));
+
+// Plain-English safety and responsibility note. Shown on the search page, each profile, before the first message and in every conversation.
+CW.RESP_SHORT = `<b>You make the final checks.</b> Spectrum Home Ed is a directory: we don't employ, screen, recommend or vouch for support workers. Before anyone works with your child, check their Working with Children Check yourself, meet them first, and call their references.`;
+CW.RESP_FULL = `<div class="stack" style="gap:8px">
+  <p><b>Spectrum Home Ed is a directory, not an agency.</b> We introduce families and support workers. We don't employ, screen, recommend or vouch for anyone listed, and we're not part of any arrangement you make.</p>
+  <p><b>As the parent or carer, the final checks are yours.</b> Before anyone works with your child:</p>
+  <ul class="stack" style="gap:6px;margin:0;padding-left:20px">
+    <li><b>Check their Working with Children Check yourself</b> on the official state website. Tap <b>Check this worker</b> in your conversation once they've replied; it copies their details and opens the right page.</li>
+    <li><b>Meet them first</b>, somewhere public or at home with you there, and see their photo ID.</li>
+    <li><b>Ask for references</b> and call them.</li>
+    <li>Check their <b>insurance, qualifications and ABN</b> if they work for themselves, and their <b>NDIS worker screening</b> if you're paying with NDIS funds.</li>
+    <li>Agree hours, rates, cancellations and how payment works <b>in writing</b>.</li>
+    <li>Start with short sessions while you're nearby, and <b>trust your instincts</b>. If something doesn't feel right, don't go ahead, and tell us.</li>
+  </ul>
+  <p class="small muted">Our automatic checks only confirm that the details a worker typed in match the document they uploaded. They can't confirm a check is still current, which is why your own check matters.</p></div>`;
+
+// ---------- suburb search (GeoNames, CC BY 4.0) ----------
+CW.loadPlaces = async () => { if (CW.places) return CW.places; const r = await fetch("places.json"); CW.places = await r.json(); return CW.places; };
+CW.placePicker = (id, initial) => `<div class="stack" style="gap:6px;position:relative"><input type="text" id="${id}" autocomplete="off" placeholder="Start typing your suburb or postcode" value="${initial ? esc(`${initial.suburb} ${initial.state} ${initial.postcode}`) : ""}" aria-describedby="${id}Help">
+  <div id="${id}List" class="cwlist" role="listbox" hidden></div><span class="small muted" id="${id}Help">Only your suburb is used, never your address.</span></div>`;
+CW.bindPicker = (id, onPick) => { const inp = $(id), list = $(id + "List"); let items = [];
+  const show = async () => { const q = inp.value.trim().toLowerCase(); if (q.length < 2) { list.hidden = true; return; }
+    const P = await CW.loadPlaces(); const digits = /^\d{3,4}$/.test(q);
+    items = []; for (const p of P) { if (digits ? p[1].startsWith(q) : p[0].toLowerCase().startsWith(q)) { items.push(p); if (items.length >= 80) break; } }
+    if (!digits) items.sort((a, b) => (a[0].toLowerCase() === q ? 0 : 1) - (b[0].toLowerCase() === q ? 0 : 1) || a[0].length - b[0].length || a[0].localeCompare(b[0]));
+    items = items.slice(0, 8);
+    list.innerHTML = items.length ? items.map((p, i) => `<button type="button" role="option" data-i="${i}">${esc(p[0])} <span class="muted">${esc(p[2])} ${esc(p[1])}</span></button>`).join("") : `<p class="small muted" style="padding:8px">No matching suburb. Try the postcode.</p>`;
+    list.hidden = false;
+    list.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const p = items[+b.dataset.i]; inp.value = `${p[0]} ${p[2]} ${p[1]}`; list.hidden = true;
+      onPick({ suburb: p[0], postcode: p[1], state: p[2], lat: p[3], lng: p[4] }); }); };
+  inp.addEventListener("input", () => { onPick(null); show(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter" && !list.hidden && items[0]) { e.preventDefault(); list.querySelector("[data-i]").click(); } });
+  document.addEventListener("click", e => { if (!list.contains(e.target) && e.target !== inp) list.hidden = true; }, { once: false }); };
+
+// ---------- routing ----------
+async function carersRoute(h){
+  if (!LIVE) { view.innerHTML = `<div class="card stack"><h1>Support workers</h1><p>The support worker directory works once you're signed in to the live app.</p></div>`; return; }
+  let m;
+  if (h === "/carers") return CW.isWorker() ? workerHomeView() : carersSearchView();
+  if (h === "/carers/me") return workerEditView();
+  if (h === "/carers/request") return carerRequestView();
+  if (h === "/carers/messages") return carerThreadsView();
+  if ((m = h.match(/^\/carers\/messages\/([\w-]+)$/))) return carerThreadView(m[1]);
+  if ((m = h.match(/^\/carers\/worker\/([\w-]+)$/))) return workerProfileView(m[1]);
+  if ((m = h.match(/^\/carers\/family\/([\w-]+)$/))) return requestReplyView(m[1]);
+  location.hash = "#/carers";
+}
+
+// ---------- families: search ----------
+async function carersSearchView(){
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("she-cw-place") || "null"); } catch(e){}
+  let threads = []; try { threads = await CW.rpc("my_carer_threads"); } catch(e){}
+  const unread = threads.filter(t => t.unread).length;
+  view.innerHTML = `<div class="stack" style="gap:20px">
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="stack" style="gap:6px"><a class="small" href="#/">← Home</a><h1>Find a support worker</h1>
+      <p class="muted">Support workers near you who are experienced with autistic, nonverbal and high-support children. Free for every family.</p></div>
+      <div class="row"><a class="btn quiet" href="#/carers/messages">✉️ Messages${unread ? ` <span class="chip" style="background:var(--accent);color:var(--accent-ink)">${unread} new</span>` : ""}</a><a class="btn quiet" href="#/carers/request">📌 Post what you need</a></div></div>
+    <div class="card stack cwresp" style="border-color:var(--accent);gap:8px"><p>🛡️ ${CW.RESP_SHORT}</p><details><summary class="small"><b>Read the full safety checklist</b></summary>${CW.RESP_FULL}</details></div>
+    <form class="card stack" id="cwForm">
+      <div class="grid2"><label class="f">Your suburb or postcode ${CW.placePicker("cwPlace", saved)}</label>
+        <label class="f">How far? <select id="cwKm"><option value="10">Within 10 km</option><option value="20" selected>Within 20 km</option><option value="40">Within 40 km</option><option value="80">Within 80 km</option></select></label></div>
+      <div class="grid2"><label class="f">Type of support <select id="cwSvc"><option value="">Any</option>${CW.SERVICES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label class="f">Experience with <select id="cwExp"><option value="">Anything</option>${CW.EXPERIENCE.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
+      <div class="grid2"><label class="f">Day <select id="cwDay"><option value="">Any day</option>${CW.DAYS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label class="f">Child's age <select id="cwAge"><option value="">Any age</option>${CW.AGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
+      <div><button class="btn primary" type="submit">Search</button></div><p class="small" id="cwErr" role="alert" style="color:var(--bad)"></p></form>
+    <div id="cwResults" class="stack" aria-live="polite"></div>
+    <p class="small muted">Suburb locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0). Distances are approximate, suburb to suburb.</p></div>`;
+  let place = saved;
+  CW.bindPicker("cwPlace", p => place = p);
+  const run = async () => { $("cwErr").textContent = ""; if (!place) { $("cwErr").textContent = "Choose your suburb from the list first."; return; }
+    try { localStorage.setItem("she-cw-place", JSON.stringify(place)); } catch(e){}
+    const box = $("cwResults"); box.innerHTML = `<p class="muted">Searching…</p>`;
+    try { let rows = await CW.rpc("search_workers", { p_lat: place.lat, p_lng: place.lng, p_km: +$("cwKm").value });
+      const svc = $("cwSvc").value, exp = $("cwExp").value, day = $("cwDay").value, age = $("cwAge").value;
+      rows = rows.filter(w => (!svc || (w.services || []).includes(svc)) && (!exp || (w.experience || []).includes(exp)) && (!age || (w.ages || []).includes(age)) && (!day || ((w.availability || {})[day] || []).length));
+      const urls = await CW.photoUrls(rows.map(w => w.photo_path));
+      box.innerHTML = rows.length ? `<p class="small muted">${rows.length} support worker${rows.length === 1 ? "" : "s"} near ${esc(place.suburb)}, closest first</p><div class="kids">${rows.map(w => CW.card(w, urls[w.photo_path])).join("")}</div>`
+        : `<div class="card stack"><h2>No one listed near ${esc(place.suburb)} yet</h2><p>The directory is new and growing. Try a wider distance, or <a href="#/carers/request">post what you need</a> so support workers near you can get in touch.</p>
+          <p class="small muted">Know a great support worker? Send them to spectrumhomeed.com/app to list themselves for free.</p></div>`; }
+    catch(e){ box.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; } };
+  $("cwForm").onsubmit = e => { e.preventDefault(); run(); };
+  if (saved) run();
+}
+CW.card = (w, url) => `<a class="card stack cwcard" href="#/carers/worker/${esc(w.user_id)}" style="gap:10px;text-decoration:none;color:inherit">
+  <div class="row" style="gap:12px;flex-wrap:nowrap">${CW.avatar(url, w.first_name)}<div class="stack" style="gap:2px"><h3 style="margin:0">${esc(w.first_name)}</h3>
+    <span class="small muted">${esc(w.suburb)} · about ${esc(w.dist_km)} km away</span>${w.rate_min ? `<span class="small">$${esc(w.rate_min)}${w.rate_max && w.rate_max !== w.rate_min ? `–$${esc(w.rate_max)}` : ""} an hour</span>` : ""}</div></div>
+  <div class="chips">${CW.chips(CW.SERVICES, (w.services || []).slice(0, 4))}</div>
+  ${(w.experience || []).length ? `<p class="small"><b>Experience:</b> ${esc((w.experience || []).slice(0, 4).map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}</p>` : ""}
+  <p class="small muted">🪪 ${esc(CW.CHECK_NAME[w.wwc_state] || "Check")} details provided (${esc(w.wwc_state)}), expires ${esc(CW.monthYr(w.wwc_expiry))}. <b>Check it yourself before booking.</b></p></a>`;
+
+// ---------- families: a worker's profile and first message ----------
+async function workerProfileView(id){
+  const rows = await CW.rpc("worker_profile", { p_id: id }); const w = rows[0];
+  if (!w) { view.innerHTML = `<div class="card stack"><h1>Listing not available</h1><p>This support worker isn't listed right now.</p><p><a class="btn" href="#/carers">Back to search</a></p></div>`; return; }
+  const urls = await CW.photoUrls([w.photo_path]); const own = w.user_id === user.id;
+  const avail = w.availability || {};
+  view.innerHTML = `<div class="stack" style="gap:20px;max-width:760px">
+    <a class="small" href="#/carers">← Back to search</a>
+    ${!w.live ? `<p class="banner">This listing isn't showing in search right now.</p>` : ""}
+    <div class="card stack"><div class="row" style="gap:16px;flex-wrap:nowrap">${CW.avatar(urls[w.photo_path], w.first_name, 88)}
+      <div class="stack" style="gap:4px"><h1 style="margin:0">${esc(w.first_name)}</h1><span class="muted">${esc(w.suburb)} ${esc(w.state)} · travels up to ${esc(w.travel_km)} km</span>
+      ${w.rate_min ? `<span>$${esc(w.rate_min)}${w.rate_max && w.rate_max !== w.rate_min ? `–$${esc(w.rate_max)}` : ""} an hour</span>` : ""}</div></div>
+      ${w.about ? `<p style="white-space:pre-wrap">${esc(w.about)}</p>` : ""}
+      <div class="stack" style="gap:6px"><b>Support offered</b><div class="chips">${CW.chips(CW.SERVICES, w.services)}</div></div>
+      ${(w.experience || []).length ? `<div class="stack" style="gap:6px"><b>Experience with</b><div class="chips">${CW.chips(CW.EXPERIENCE, w.experience)}</div></div>` : ""}
+      ${(w.ages || []).length ? `<div class="stack" style="gap:6px"><b>Ages</b><div class="chips">${CW.chips(CW.AGES, w.ages)}</div></div>` : ""}
+      <div class="stack" style="gap:6px"><b>Usually available</b><div style="overflow-x:auto"><table class="cwavail"><tr><th></th>${CW.DAYS.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
+        ${CW.SLOTS.map(([s, l]) => `<tr><th>${l}</th>${CW.DAYS.map(([d]) => `<td>${(avail[d] || []).includes(s) ? "✓" : ""}</td>`).join("")}</tr>`).join("")}</table></div>
+        ${avail.notes ? `<p class="small">${esc(avail.notes)}</p>` : ""}</div>
+      <ul class="small stack" style="gap:4px;padding-left:20px;margin:0">
+        ${(w.quals || []).map(q => `<li>${esc(CW.label(CW.QUALS, q))} <span class="muted">(as stated by ${esc(w.first_name)})</span></li>`).join("")}
+        <li>🪪 ${esc(CW.CHECK_NAME[w.wwc_state] || "Working with Children Check")} details provided (${esc(w.wwc_state)}), expires ${esc(CW.niceD(w.wwc_expiry))}</li>
+        ${w.ndis_cleared ? `<li>NDIS worker screening details provided</li>` : ""}${w.ndis_registered ? `<li>Says they're an NDIS registered provider</li>` : ""}
+        ${w.insured ? `<li>Says they hold public liability insurance</li>` : ""}${w.abn_given ? `<li>ABN provided</li>` : ""}
+        ${w.has_licence ? `<li>Driver's licence${w.has_car ? " and own car" : ""}</li>` : ""}${w.languages ? `<li>Languages: ${esc(w.languages)}</li>` : ""}</ul>
+    </div>
+    <div class="card stack" style="border-color:var(--accent)">${CW.RESP_FULL}</div>
+    ${own ? `<p class="banner">This is how families see your listing. <a href="#/carers/me">Edit it</a></p>` : w.live ? `<form class="card stack" id="cwMsgForm"><h2>Message ${esc(w.first_name)}</h2>
+      <p class="small muted">Introduce yourself and what you're looking for: days, the kind of support, and your child's age. Please don't share your child's full name, your address or phone number until you've checked them and feel comfortable.</p>
+      <label class="f">Your first name <small>Shown to ${esc(w.first_name)}. Optional.</small><input type="text" id="cwName" maxlength="40" autocomplete="given-name"></label>
+      <label class="f">Message <textarea id="cwBody" rows="5" maxlength="2000" required></textarea></label>
+      <label class="row" style="align-items:flex-start;gap:10px"><input type="checkbox" id="cwAck" style="width:22px;height:22px;flex:none"> <span>I understand Spectrum Home Ed doesn't employ, screen or vouch for support workers, and that <b>it's my responsibility</b> to check ${esc(w.first_name)}'s Working with Children Check, meet them, check references and decide whether they're right for my child.</span></label>
+      <div><button class="btn primary" type="submit" id="cwSend">Send message</button></div><p class="small" id="cwMsgErr" role="alert" style="color:var(--bad)"></p></form>` : ""}
+    ${own ? "" : `<p class="small"><button class="linkbtn" type="button" id="cwReport">Report this listing</button></p>`}
+  </div>`;
+  if ($("cwMsgForm")) $("cwMsgForm").onsubmit = async e => { e.preventDefault(); const err = $("cwMsgErr"); err.textContent = "";
+    if (!$("cwAck").checked) { err.textContent = "Please read and tick the note about checks first."; return; }
+    const btn = $("cwSend"); btn.disabled = true;
+    try { const tid = await CW.rpc("start_carer_thread", { p_worker: w.user_id, p_request: null, p_body: $("cwBody").value, p_ack: true, p_name: $("cwName").value.trim() || null });
+      db.sb.functions.invoke("carers", { body: { action: "notify", thread_id: tid } }).catch(() => {});
+      location.hash = `#/carers/messages/${tid}`; }
+    catch(ex){ btn.disabled = false; err.textContent = ex.message; } };
+  if ($("cwReport")) $("cwReport").onclick = () => CW.reportDialog({ worker_id: w.user_id });
+}
+
+CW.reportDialog = (target) => {
+  const d = document.createElement("div"); d.className = "spplay"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+  d.innerHTML = `<form class="card stack" style="max-width:480px;width:100%"><h2>Report</h2><p class="small">Reports go straight to Gavin. Reported listings are hidden until they've been looked at.</p>
+    <label class="f">What's wrong? <select id="rpR"><option value="safety">I'm worried about a child's safety</option><option value="fake">Looks fake or details don't add up</option><option value="inappropriate">Inappropriate messages or behaviour</option><option value="spam">Spam or advertising</option><option value="other">Something else</option></select></label>
+    <label class="f">Details <small>Optional</small><textarea id="rpD" rows="4" maxlength="1000"></textarea></label>
+    <p class="small muted">If a child is in danger, call 000 first.</p>
+    <div class="row"><button class="btn primary" type="submit">Send report</button><button class="btn quiet" type="button" id="rpX">Cancel</button></div><p class="small" id="rpE" style="color:var(--bad)"></p></form>`;
+  document.body.appendChild(d); const close = () => d.remove(); d.querySelector("#rpX").onclick = close;
+  d.querySelector("form").onsubmit = async e => { e.preventDefault();
+    try { CW.must(await db.sb.from("carer_reports").insert({ ...target, reason: d.querySelector("#rpR").value, details: d.querySelector("#rpD").value.trim() || null })); close(); toast("Thanks. Your report has been sent."); }
+    catch(ex){ d.querySelector("#rpE").textContent = ex.message; } };
+};
+
+// ---------- families: post what you need ----------
+async function carerRequestView(){
+  const mine = CW.must(await db.sb.from("carer_requests").select("*").order("created_at", { ascending: false }));
+  const open = mine.filter(r => r.status === "open" && new Date(r.expires_at) > new Date());
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("she-cw-place") || "null"); } catch(e){}
+  view.innerHTML = `<div class="stack" style="gap:20px;max-width:760px"><a class="small" href="#/carers">← Back to search</a>
+    <div class="stack" style="gap:6px"><h1>Post what you need</h1><p class="muted">Support workers near you can see your request and message you. They only see your suburb and what you write below, never your name or email.</p></div>
+    ${open.length ? `<div class="card stack"><h2>Your open requests</h2>${open.map(r => `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px">
+      <span>${esc(r.suburb)} · ${esc((r.services || []).map(k => CW.label(CW.SERVICES, k)).join(", ") || "Support")} <span class="small muted">· closes ${esc(CW.niceD(r.expires_at))}</span></span>
+      <button class="btn small quiet" data-close="${esc(r.id)}">Close</button></div>`).join("")}</div>` : ""}
+    <form class="card stack" id="rqForm">
+      <label class="f">Your suburb ${CW.placePicker("rqPlace", saved)}</label>
+      <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Support you're looking for</b></legend><div class="chips pick">${CW.SERVICES.map(([k, l]) => `<label class="chip"><input type="checkbox" name="rqS" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
+      <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Which days?</b></legend><div class="chips pick">${CW.DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" name="rqD" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
+      <label class="f">Child's age <select id="rqAge"><option value="">Prefer not to say</option>${CW.AGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+      <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Helpful experience</b> <span class="small muted">Optional</span></legend><div class="chips pick">${CW.EXPERIENCE.map(([k, l]) => `<label class="chip"><input type="checkbox" name="rqN" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
+      <label class="f">Anything else <small>Up to 500 characters. Please don't include your child's name, your address or phone number.</small><textarea id="rqNote" rows="4" maxlength="500"></textarea></label>
+      <p class="small muted">🛡️ ${CW.RESP_SHORT}</p>
+      <div><button class="btn primary" type="submit">Post my request</button></div><p class="small" id="rqErr" role="alert" style="color:var(--bad)"></p>
+      <p class="small muted">Requests close by themselves after 60 days.</p></form></div>`;
+  let place = saved; CW.bindPicker("rqPlace", p => place = p);
+  view.querySelectorAll("[data-close]").forEach(b => b.onclick = async () => { await CW.rpc("close_request", { rid: b.dataset.close }); toast("Request closed"); carerRequestView(); });
+  $("rqForm").onsubmit = async e => { e.preventDefault(); const err = $("rqErr"); err.textContent = "";
+    if (!place) { err.textContent = "Choose your suburb from the list."; return; }
+    const pick = n => [...view.querySelectorAll(`[name=${n}]:checked`)].map(x => x.value);
+    if (!pick("rqS").length) { err.textContent = "Choose at least one type of support."; return; }
+    const note = $("rqNote").value.trim();
+    if (/[\w.+-]+@[\w-]+\.\w|(\+?\d[\d\s-]{7,}\d)/.test(note)) { err.textContent = "Please take out email addresses and phone numbers. Workers can message you in the app."; return; }
+    try { CW.must(await db.sb.from("carer_requests").insert({ suburb: place.suburb, postcode: place.postcode, state: place.state, lat: place.lat, lng: place.lng,
+        services: pick("rqS"), days: pick("rqD"), needs: pick("rqN"), age_band: $("rqAge").value || null, note: note || null }));
+      toast("Posted. We'll email you when a support worker messages you."); carerRequestView(); }
+    catch(ex){ err.textContent = ex.message; } };
+}
+
+// ---------- conversations ----------
+async function carerThreadsView(){
+  const threads = await CW.rpc("my_carer_threads"); const urls = await CW.photoUrls(threads.map(t => t.other_photo));
+  view.innerHTML = `<div class="stack" style="gap:16px;max-width:760px"><a class="small" href="#/carers">← ${CW.isWorker() ? "Your listing" : "Back to search"}</a><h1>Messages</h1>
+    ${threads.length ? `<div class="stack" style="gap:10px">${threads.map(t => `<a class="card row" href="#/carers/messages/${esc(t.id)}" style="gap:12px;flex-wrap:nowrap;text-decoration:none;color:inherit${t.unread ? ";border-color:var(--accent)" : ""}">
+      ${CW.avatar(urls[t.other_photo], t.other_name, 48)}<div class="stack" style="gap:2px;min-width:0"><b>${esc(t.other_name)}${t.other_suburb ? ` <span class="small muted">· ${esc(t.other_suburb)}</span>` : ""}${t.unread ? ` <span class="chip" style="background:var(--accent);color:var(--accent-ink)">New</span>` : ""}${t.blocked ? ` <span class="chip">Closed</span>` : ""}</b>
+      <span class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.last_body || "")}</span></div></a>`).join("")}</div>`
+      : `<div class="card"><p>No messages yet.${CW.isWorker() ? " Families near you can message you once your listing is live." : ` <a href="#/carers">Find a support worker</a> to start a conversation.`}</p></div>`}</div>`;
+}
+
+let cwPoll = null;
+async function carerThreadView(id){
+  clearInterval(cwPoll);
+  const t = CW.must(await db.sb.from("carer_threads").select("*").eq("id", id).maybeSingle());
+  if (!t) { view.innerHTML = `<div class="card stack"><h1>Conversation not found</h1><p><a class="btn" href="#/carers/messages">Back to messages</a></p></div>`; return; }
+  const iAmFamily = t.family_id === user.id;
+  const prof = iAmFamily ? (await CW.rpc("worker_profile", { p_id: t.worker_id }))[0] : null;
+  const urls = prof ? await CW.photoUrls([prof.photo_path]) : {};
+  const otherName = iAmFamily ? (prof?.first_name || "Support worker") : (t.family_name || "A family");
+  view.innerHTML = `<div class="stack" style="gap:16px;max-width:760px"><a class="small" href="#/carers/messages">← All messages</a>
+    <div class="row" style="gap:12px;flex-wrap:nowrap">${iAmFamily ? CW.avatar(urls[prof?.photo_path], otherName, 56) : CW.avatar("", otherName, 56)}
+      <div class="stack" style="gap:2px"><h1 style="margin:0;font-size:26px">${esc(otherName)}</h1>${iAmFamily && prof ? `<a class="small" href="#/carers/worker/${esc(t.worker_id)}">See their listing</a>` : `<span class="small muted">A family using Spectrum Home Ed</span>`}</div></div>
+    ${iAmFamily ? `<div class="card stack" style="border-color:var(--accent);gap:10px" id="cwCheck"></div>`
+      : `<p class="banner small">Families are asked to check your Working with Children Check on the official state website before you work with their child. Your check details are shared with a family once you reply to them. Keep early messages in the app, and never ask for or send bank details here.</p>`}
+    <div class="card stack" id="cwMsgs" style="gap:10px;max-height:55vh;overflow-y:auto" aria-live="polite"></div>
+    ${t.blocked_by ? `<p class="banner">This conversation is closed.${t.blocked_by === user.id ? ` <button class="linkbtn" id="cwUnblock" type="button">Reopen it</button>` : ""}</p>`
+      : `<form class="card stack" id="cwReply"><label class="f">Reply <textarea id="cwText" rows="3" maxlength="2000" required></textarea></label>
+        <div class="row" style="justify-content:space-between"><button class="btn primary" type="submit" id="cwGo">Send</button><span class="small muted">Meet somewhere public first. Never send bank or ID details here.</span></div><p class="small" id="cwErr" style="color:var(--bad)"></p></form>`}
+    <p class="small row"><button class="linkbtn" type="button" id="cwBlock">${t.blocked_by ? "" : "Close this conversation"}</button> <button class="linkbtn" type="button" id="cwRep">Report</button></p></div>`;
+  const draw = async () => { const msgs = CW.must(await db.sb.from("carer_messages").select("id,sender_id,body,created_at").eq("thread_id", id).order("created_at"));
+    const box = $("cwMsgs"); if (!box) return; const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    box.innerHTML = msgs.map(m => { const mine = m.sender_id === user.id;
+      return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:85%;background:${mine ? "var(--tint)" : "var(--bg)"};border:1px solid var(--line);border-radius:14px;padding:10px 12px">
+        <p style="white-space:pre-wrap;margin:0">${esc(m.body)}</p><span class="small muted">${esc(mine ? "You" : otherName)} · ${new Date(m.created_at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span></div>`; }).join("") || `<p class="muted">No messages yet.</p>`;
+    if (atEnd) box.scrollTop = box.scrollHeight;
+    db.sb.rpc("read_carer_thread", { tid: id }).then(() => {});
+    if (iAmFamily) CW.drawCheck(id, prof, msgs.some(m => m.sender_id === t.worker_id)); };
+  await draw(); $("cwMsgs").scrollTop = $("cwMsgs").scrollHeight;
+  cwPoll = setInterval(() => { if (location.hash !== `#/carers/messages/${id}`) { clearInterval(cwPoll); return; } if (!document.hidden) draw().catch(() => {}); }, 20000);
+  if ($("cwReply")) $("cwReply").onsubmit = async e => { e.preventDefault(); const body = $("cwText").value.trim(); if (!body) return; $("cwGo").disabled = true; $("cwErr").textContent = "";
+    try { CW.must(await db.sb.from("carer_messages").insert({ thread_id: id, body })); $("cwText").value = "";
+      db.sb.functions.invoke("carers", { body: { action: "notify", thread_id: id } }).catch(() => {}); await draw(); $("cwMsgs").scrollTop = $("cwMsgs").scrollHeight; }
+    catch(ex){ $("cwErr").textContent = ex.message; } $("cwGo").disabled = false; };
+  if ($("cwBlock") && !t.blocked_by) $("cwBlock").onclick = async () => { await CW.rpc("block_carer_thread", { tid: id, on_off: true }); toast("Conversation closed"); carerThreadView(id); };
+  if ($("cwUnblock")) $("cwUnblock").onclick = async () => { await CW.rpc("block_carer_thread", { tid: id, on_off: false }); carerThreadView(id); };
+  $("cwRep").onclick = () => CW.reportDialog({ thread_id: id });
+}
+
+// "Check this worker": copies each detail and opens the official state checker
+CW.drawCheck = async (tid, prof, replied) => {
+  const box = $("cwCheck"); if (!box || box.dataset.done === (replied ? "2" : "1")) return;
+  const d = (await CW.rpc("thread_check_details", { tid }))[0];
+  if (!d) { box.innerHTML = `<p>${CW.RESP_SHORT}</p>`; return; }
+  const c = CW.CHECKERS[d.wwc_state] || CW.CHECKERS.NSW, name = prof?.first_name || "this worker";
+  if (!d.shared) { box.dataset.done = "1"; box.innerHTML = `<p>🛡️ ${CW.RESP_SHORT}</p><p class="small"><b>Check this worker:</b> once ${esc(name)} replies, their ${esc(CW.CHECK_NAME[d.wwc_state] || "check")} details appear here with a button to the official ${esc(d.wwc_state)} checker, so you can check them yourself.</p>`; return; }
+  box.dataset.done = "2";
+  const vals = { number: d.wwc_number, number8: (d.wwc_number || "").replace(/\s/g, "").slice(0, 8), given: d.wwc_given, family: d.wwc_family,
+    fullname: [d.wwc_given, d.wwc_family].filter(Boolean).join(" "), dob: d.wwc_dob ? CW.niceD(d.wwc_dob) : "", expiry: CW.niceD(d.wwc_expiry) };
+  const labels = { number: "Check number", number8: "First 8 characters of the card number", given: "First name", family: "Family name", fullname: "Name", dob: "Date of birth", expiry: "Expiry date" };
+  const rows = [...new Set([...c.fields, "fullname", "number", "expiry"])].filter(k => vals[k]);
+  box.innerHTML = `<h2 style="margin:0">Check this worker yourself</h2>
+    <p class="small">${esc(name)} gave these ${esc(CW.CHECK_NAME[d.wwc_state] || "check")} details. <b>Checking them is your responsibility</b> and takes about a minute.</p>
+    <ol class="stack small" style="gap:6px;padding-left:20px;margin:0"><li>${c.noOnline ? "" : `Tap <b>Open the ${esc(d.wwc_state)} checker</b>. It opens in a new tab.</li><li>`}${c.how}</li>${c.noOnline ? "" : `<li>Copy each detail below and paste it into the matching box.</li>`}</ol>
+    <div class="stack" style="gap:6px">${rows.map(k => `<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 10px"><span><span class="small muted">${labels[k]}</span><br><b>${esc(vals[k])}</b></span>
+      <button class="btn small quiet" type="button" data-copy="${esc(vals[k])}">Copy</button></div>`).join("")}</div>
+    <div class="row">${c.noOnline ? `<a class="btn quiet" href="${esc(c.url)}" target="_blank" rel="noopener">More about checks in ${esc(d.wwc_state)}</a>` : `<a class="btn primary" href="${esc(c.url)}" target="_blank" rel="noopener">Open the ${esc(d.wwc_state)} checker ↗</a>`}</div>
+    <p class="small muted">${esc(c.site)}. If the result doesn't say the check is current, or the name doesn't match their photo ID, don't go ahead, and please report it to us.</p>
+    ${d.ndis_number ? `<p class="small"><b>NDIS worker screening ID:</b> ${esc(d.ndis_number)} <button class="btn small quiet" type="button" data-copy="${esc(d.ndis_number)}">Copy</button><br><span class="muted">If you self-manage or plan-manage NDIS funds, you can <a href="https://ndiscommission.gov.au/request-access-ndis-worker-screening-database" target="_blank" rel="noopener">get access to the NDIS Worker Screening Database</a> to check it.</span></p>` : ""}
+    ${d.abn ? `<p class="small"><b>ABN:</b> ${esc(d.abn)} <a href="https://abr.business.gov.au/ABN/View?abn=${esc(d.abn)}" target="_blank" rel="noopener">Look it up on the ABN register ↗</a></p>` : ""}`;
+  box.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1800); } catch(e){ toast("Couldn't copy. Press and hold to copy instead."); } });
+};
+
+// ---------- support workers ----------
+async function workerHomeView(){
+  const w = CW.must(await db.sb.from("workers").select("*").eq("user_id", user.id).maybeSingle());
+  let threads = []; try { threads = await CW.rpc("my_carer_threads"); } catch(e){}
+  const unread = threads.filter(t => t.unread).length, live = w && w.status === "live" && w.wwc_expiry >= new Date().toISOString().slice(0, 10);
+  const daysLeft = w?.wwc_expiry ? Math.round((new Date(w.wwc_expiry) - new Date()) / 864e5) : null;
+  const st = !w ? ["Not started", "Create your listing so families near you can find you."] : live ? ["Live", "Families near you can find you and message you."]
+    : w.status === "review" ? ["Being looked at", "Something didn't match in the automatic checks, so Gavin is having a quick look. This is usually sorted within a couple of days. Check your details and uploaded photo are clear and match exactly."]
+    : w.status === "checking" ? ["Checking", "We're checking your details. Open your listing and tap Submit for checking if this doesn't change soon."]
+    : w.status === "hidden" ? ["Hidden", "Your listing isn't showing. Email hello@spectrumhomeed.com if you're not sure why."]
+    : daysLeft !== null && daysLeft < 0 ? ["Check expired", "Your check has expired, so your listing is hidden. Renew it, then update your expiry date and photo."] : ["Not submitted", "Finish your listing and submit it for checking."];
+  view.innerHTML = `<div class="stack" style="gap:20px">
+    <div class="stack" style="gap:6px"><h1>Your support worker listing</h1><p class="muted">Free to list. Families with autistic, nonverbal and high-support children find you by suburb and message you here.</p></div>
+    <div class="card stack" style="${live ? "border-color:var(--good)" : "border-color:var(--accent)"}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Status: ${esc(st[0])}</h2><a class="btn ${w ? "quiet" : "primary"}" href="#/carers/me">${w ? "Edit listing" : "Create your listing"}</a></div>
+      <p>${esc(st[1])}</p>${live && daysLeft !== null && daysLeft <= 30 ? `<p class="banner">Your check expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Renew it and update your listing so it stays live.</p>` : ""}
+      ${w && live ? `<p class="small"><a href="#/carers/worker/${esc(user.id)}">See your listing as families see it</a></p>` : ""}</div>
+    <div class="card stack"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Messages</h2><a class="btn quiet" href="#/carers/messages">Open messages${unread ? ` <span class="chip" style="background:var(--accent);color:var(--accent-ink)">${unread} new</span>` : ""}</a></div></div>
+    <div class="card stack" id="wkReq"><h2 style="margin:0">Families looking for help near you</h2><p class="muted">${live ? "Loading…" : "These show once your listing is live."}</p></div>
+    <p class="small muted">Spectrum Home Ed is a directory, not an agency or employer. You agree your own arrangements with families. Families are asked to check your Working with Children Check themselves before you work with their child.</p></div>`;
+  if (!live) return;
+  try { const rq = await CW.rpc("search_requests", { p_km: w.travel_km });
+    $("wkReq").innerHTML = `<h2 style="margin:0">Families looking for help near you</h2>` + (rq.length ? rq.map(r => `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
+      <b>${esc(r.suburb)} <span class="small muted">· about ${esc(r.dist_km)} km · posted ${esc(CW.niceD(r.created_at))}</span></b>
+      <div class="chips">${CW.chips(CW.SERVICES, r.services)}</div>
+      <span class="small">${r.days?.length ? `Days: ${esc(r.days.map(k => CW.label(CW.DAYS, k)).join(", "))}. ` : ""}${r.age_band ? `Child aged ${esc(CW.label(CW.AGES, r.age_band))}. ` : ""}${r.needs?.length ? `Helpful: ${esc(r.needs.map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}.` : ""}</span>
+      ${r.note ? `<p class="small" style="white-space:pre-wrap">${esc(r.note)}</p>` : ""}
+      <div>${r.contacted ? `<span class="chip">You've messaged this family</span>` : `<a class="btn small primary" href="#/carers/family/${esc(r.id)}">Message this family</a>`}</div></div>`).join("") : `<p class="muted">No open requests near you right now. Families can still find you in search.</p>`); }
+  catch(e){ $("wkReq").innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; }
+}
+
+async function requestReplyView(rid){
+  view.innerHTML = `<div class="stack" style="gap:16px;max-width:760px"><a class="small" href="#/carers">← Back</a><h1>Message this family</h1>
+    <form class="card stack" id="rrForm"><p class="small muted">Introduce yourself: your experience, when you're available and roughly what you charge. The family sees your listing and decides whether to reply. Keep it in the app until they're comfortable.</p>
+    <label class="f">Message <textarea id="rrBody" rows="6" maxlength="2000" required></textarea></label>
+    <p class="small muted">When you send this, the family can see your Working with Children Check details so they can check them on the official state website.</p>
+    <div><button class="btn primary" type="submit" id="rrGo">Send</button></div><p class="small" id="rrErr" style="color:var(--bad)"></p></form></div>`;
+  $("rrForm").onsubmit = async e => { e.preventDefault(); $("rrGo").disabled = true;
+    try { const tid = await CW.rpc("start_carer_thread", { p_worker: null, p_request: rid, p_body: $("rrBody").value, p_ack: false, p_name: null });
+      db.sb.functions.invoke("carers", { body: { action: "notify", thread_id: tid } }).catch(() => {}); location.hash = `#/carers/messages/${tid}`; }
+    catch(ex){ $("rrGo").disabled = false; $("rrErr").textContent = ex.message; } };
+}
+
+async function workerEditView(){
+  const w = CW.must(await db.sb.from("workers").select("*").eq("user_id", user.id).maybeSingle()) || {};
+  const av = w.availability || {}; const has = (a, k) => (a || []).includes(k);
+  const urls = await CW.photoUrls([w.photo_path]);
+  const place0 = w.suburb ? { suburb: w.suburb, postcode: w.postcode, state: w.state, lat: w.lat, lng: w.lng } : null;
+  const box = (name, list, sel) => `<div class="chips pick">${list.map(([k, l]) => `<label class="chip"><input type="checkbox" name="${name}" value="${k}"${has(sel, k) ? " checked" : ""}> ${l}</label>`).join("")}</div>`;
+  view.innerHTML = `<div class="stack" style="gap:20px;max-width:820px"><a class="small" href="#/carers">← Your listing</a>
+    <div class="stack" style="gap:6px"><h1>${w.user_id ? "Edit your listing" : "Create your listing"}</h1><p class="muted">Free to list. Families search by suburb and see your first name, photo, suburb and what you write here. Your surname, email, phone and check details are never shown publicly.</p></div>
+    <form class="stack" id="wkForm" style="gap:20px">
+      <div class="card stack"><h2>About you</h2>
+        <div class="row" style="gap:16px;flex-wrap:nowrap"><span id="wkAv">${CW.avatar(urls[w.photo_path], w.first_name || "?", 80)}</span>
+          <label class="btn quiet" style="cursor:pointer">📷 ${w.photo_path ? "Change photo" : "Add a photo"}<input type="file" id="wkPhoto" accept="image/*" hidden></label><span class="small muted">A clear, friendly photo of your face. Families are much more likely to message you.</span></div>
+        <div class="grid2"><label class="f">First name <input type="text" id="wkFirst" maxlength="40" required value="${esc(w.first_name || "")}"></label>
+          <label class="f">Rate per hour <small>Optional, in dollars</small><span class="row" style="flex-wrap:nowrap"><input type="number" id="wkRmin" min="0" max="500" placeholder="From" value="${esc(w.rate_min ?? "")}"><input type="number" id="wkRmax" min="0" max="500" placeholder="To" value="${esc(w.rate_max ?? "")}"></span></label></div>
+        <label class="f">About you <small>Your experience, what you enjoy doing with kids, and how you work. Up to 1200 characters.</small><textarea id="wkAbout" rows="6" maxlength="1200">${esc(w.about || "")}</textarea></label>
+        <label class="f">Languages <small>Optional</small><input type="text" id="wkLang" maxlength="120" value="${esc(w.languages || "")}"></label></div>
+      <div class="card stack"><h2>Where you work</h2><div class="grid2"><label class="f">Your suburb ${CW.placePicker("wkPlace", place0)}</label>
+        <label class="f">How far will you travel? <select id="wkKm">${[5, 10, 20, 30, 50, 80, 120].map(k => `<option value="${k}"${(w.travel_km || 20) === k ? " selected" : ""}>Up to ${k} km</option>`).join("")}</select></label></div>
+        <div class="row"><label class="row"><input type="checkbox" id="wkLic"${w.has_licence ? " checked" : ""}> Driver's licence</label><label class="row"><input type="checkbox" id="wkCar"${w.has_car ? " checked" : ""}> Own car</label></div></div>
+      <div class="card stack"><h2>What you offer</h2><b>Support</b>${box("wkS", CW.SERVICES, w.services)}<b>Experience with</b>${box("wkE", CW.EXPERIENCE, w.experience)}<b>Ages you work with</b>${box("wkA", CW.AGES, w.ages)}
+        <b>Usually available</b><div style="overflow-x:auto"><table class="cwavail"><tr><th></th>${CW.DAYS.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
+        ${CW.SLOTS.map(([s, l]) => `<tr><th>${l}</th>${CW.DAYS.map(([d]) => `<td><input type="checkbox" aria-label="${l} ${d}" data-av="${d}" value="${s}"${has(av[d], s) ? " checked" : ""}></td>`).join("")}</tr>`).join("")}</table></div>
+        <label class="f">Availability notes <small>Optional, for example "school holidays only" or "overnights by arrangement"</small><input type="text" id="wkAvN" maxlength="200" value="${esc(av.notes || "")}"></label></div>
+      <div class="card stack"><h2>Qualifications and business</h2>${box("wkQ", CW.QUALS, w.quals)}
+        <div class="row"><label class="row"><input type="checkbox" id="wkIns"${w.insured ? " checked" : ""}> I hold public liability insurance</label><label class="row"><input type="checkbox" id="wkNr"${w.ndis_registered ? " checked" : ""}> I'm an NDIS registered provider</label></div>
+        <div class="grid2"><label class="f">ABN <small>Optional. 11 digits</small><input type="text" id="wkAbn" inputmode="numeric" maxlength="14" value="${esc(w.abn || "")}"></label>
+          <label class="f">NDIS worker screening ID <small>Optional</small><input type="text" id="wkNdis" maxlength="30" value="${esc(w.ndis_number || "")}"></label></div>
+        <label class="f">NDIS screening expiry <small>Optional</small><input type="date" id="wkNdisX" value="${esc(w.ndis_expiry || "")}"></label></div>
+      <div class="card stack" style="border-color:var(--accent)"><h2>Your Working with Children Check</h2>
+        <p class="small">Required. Enter the details exactly as they appear on your check, and upload a clear photo of your card or clearance email. This is checked automatically, and if anything doesn't match, Gavin takes a quick look. Your number and full name are only shown to a family after you've replied to them, so they can check you themselves.</p>
+        <div class="grid2"><label class="f">State or territory that issued it <select id="wkWs">${CW.STATES.map(s => `<option${(w.wwc_state || w.state) === s ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+          <label class="f">Check or card number <input type="text" id="wkWn" maxlength="30" required value="${esc(w.wwc_number || "")}" autocomplete="off"></label></div>
+        <div class="grid2"><label class="f">First name on the check <input type="text" id="wkWg" maxlength="60" required value="${esc(w.wwc_given || "")}"></label>
+          <label class="f">Family name on the check <input type="text" id="wkWf" maxlength="60" required value="${esc(w.wwc_family || "")}"></label></div>
+        <div class="grid2"><label class="f">Expiry date <input type="date" id="wkWx" required value="${esc(w.wwc_expiry || "")}"></label>
+          <label class="f">Date of birth <small id="wkDobH">Needed for NSW and NT checks. Only shown to families you reply to.</small><input type="date" id="wkWd" value="${esc(w.wwc_dob || "")}"></label></div>
+        <div class="row"><label class="btn quiet" style="cursor:pointer">🪪 ${w.wwc_doc ? "Replace photo of your check" : "Upload a photo of your check"}<input type="file" id="wkDoc" accept="image/*" hidden></label><span class="small" id="wkDocS">${w.wwc_doc ? "✓ Uploaded" : "Not uploaded yet"}</span></div>
+        <p class="small muted">Only you and the Spectrum Home Ed admin can see this photo. Cover anything you don't want to share, as long as your name, number and expiry are readable.</p></div>
+      <div class="card stack"><label class="row" style="align-items:flex-start;gap:10px"><input type="checkbox" id="wkOk" style="width:22px;height:22px;flex:none"${w.consent_at ? " checked" : ""}> <span>The details I've given are true, and I'll keep them up to date. I understand Spectrum Home Ed is a directory, not my employer or agency, that families will check my Working with Children Check themselves, and that my check details are shared with families I reply to. I agree to the <a href="../terms.html#carers" target="_blank" rel="noopener">directory terms</a>.</span></label>
+        <div class="row"><button class="btn primary" type="submit" id="wkGo">Save and submit for checking</button></div><p class="small" id="wkErr" role="alert" style="color:var(--bad)"></p></div>
+    </form></div>`;
+  let place = place0, photo = null, doc = null, wsTouched = !!w.wwc_state;
+  $("wkWs").onchange = () => wsTouched = true;
+  CW.bindPicker("wkPlace", p => { place = p; if (p && !wsTouched) $("wkWs").value = p.state; });
+  $("wkPhoto").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrinkImage(f); $("wkAv").innerHTML = CW.avatar(URL.createObjectURL(photo), "", 80); } catch(ex){ toast(ex.message); } };
+  $("wkDoc").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { doc = await shrinkImage(f); $("wkDocS").textContent = "✓ Ready to upload"; } catch(ex){ toast(ex.message); } };
+  $("wkForm").onsubmit = async e => { e.preventDefault(); const err = $("wkErr"); err.textContent = "";
+    const pick = n => [...view.querySelectorAll(`[name=${n}]:checked`)].map(x => x.value);
+    const abn = $("wkAbn").value.replace(/\s/g, "");
+    if (!place) return err.textContent = "Choose your suburb from the list.";
+    if (!pick("wkS").length) return err.textContent = "Choose at least one type of support you offer.";
+    if (abn && !/^\d{11}$/.test(abn)) return err.textContent = "An ABN has 11 digits.";
+    if (!$("wkWx").value || $("wkWx").value < new Date().toISOString().slice(0, 10)) return err.textContent = "Enter your check's expiry date. It needs to be in the future.";
+    if (["NSW", "NT"].includes($("wkWs").value) && !$("wkWd").value) return err.textContent = `${$("wkWs").value} checks need your date of birth so families can check you.`;
+    if (!doc && !w.wwc_doc) return err.textContent = "Upload a photo of your check.";
+    if (!$("wkOk").checked) return err.textContent = "Please tick the box to confirm.";
+    const go = $("wkGo"); go.disabled = true; go.textContent = "Saving…";
+    try {
+      const up = async (bucket, blob) => { const path = `${user.id}/${uuid()}.jpg`; CW.must(await db.sb.storage.from(bucket).upload(path, blob, { contentType: "image/jpeg", upsert: false })); return path; };
+      const av = {}; view.querySelectorAll("[data-av]:checked").forEach(c => (av[c.dataset.av] = av[c.dataset.av] || []).push(c.value)); if ($("wkAvN").value.trim()) av.notes = $("wkAvN").value.trim();
+      const rec = { first_name: $("wkFirst").value.trim(), suburb: place.suburb, postcode: place.postcode, state: place.state, lat: place.lat, lng: place.lng, travel_km: +$("wkKm").value,
+        about: $("wkAbout").value.trim() || null, services: pick("wkS"), experience: pick("wkE"), ages: pick("wkA"), quals: pick("wkQ"), availability: av,
+        rate_min: $("wkRmin").value ? +$("wkRmin").value : null, rate_max: $("wkRmax").value ? +$("wkRmax").value : null, has_car: $("wkCar").checked, has_licence: $("wkLic").checked,
+        insured: $("wkIns").checked, ndis_registered: $("wkNr").checked, languages: $("wkLang").value.trim() || null, abn: abn || null,
+        wwc_state: $("wkWs").value, wwc_number: $("wkWn").value.trim(), wwc_given: $("wkWg").value.trim(), wwc_family: $("wkWf").value.trim(), wwc_expiry: $("wkWx").value, wwc_dob: $("wkWd").value || null,
+        ndis_number: $("wkNdis").value.trim() || null, ndis_expiry: $("wkNdisX").value || null, consent_at: w.consent_at || new Date().toISOString() };
+      if (photo) rec.photo_path = await up("worker-photos", photo);
+      if (doc) rec.wwc_doc = await up("worker-docs", doc);
+      if (w.user_id) CW.must(await db.sb.from("workers").update(rec).eq("user_id", user.id)); else CW.must(await db.sb.from("workers").insert({ user_id: user.id, ...rec }));
+      if (photo && w.photo_path) db.sb.storage.from("worker-photos").remove([w.photo_path]).catch(() => {});
+      if (doc && w.wwc_doc) db.sb.storage.from("worker-docs").remove([w.wwc_doc]).catch(() => {});
+      const checkKeys = ["first_name", "wwc_state", "wwc_number", "wwc_given", "wwc_family", "wwc_expiry", "wwc_dob", "abn"];
+      const changed = !!doc || checkKeys.some(k => String(rec[k] ?? "") !== String(w[k] ?? ""));
+      if (w.status === "live" && !changed) { toast("Saved. Your listing is still live."); location.hash = "#/carers"; return; }
+      if (w.status === "review" && !changed) { toast("Saved. Gavin will take a quick look before your listing goes live."); location.hash = "#/carers"; return; }
+      go.textContent = "Checking your details…";
+      await CW.rpc("worker_submit");
+      const r = await db.sb.functions.invoke("carers", { body: { action: "verify" } });
+      const res = r.data || {};
+      if (r.error && !res.status) throw new Error(res.error || "We saved your listing but couldn't run the check. Please try again in a minute.");
+      toast(res.status === "live" ? "Your listing is live. Families near you can now find you." : "Saved. Gavin will take a quick look before your listing goes live.");
+      location.hash = "#/carers"; }
+    catch(ex){ err.textContent = ex.message; go.disabled = false; go.textContent = "Save and submit for checking"; } };
+}
+
+// ---------- admin section (called from the admin dashboard) ----------
+CW.FLAG_TXT = { missing_details: "Some required details are missing", check_expired: "Check has expired", number_format: "Check number doesn't look like that state's format",
+  check_from_other_state: "Check is from a different state to where they work", abn_invalid: "ABN doesn't pass the checksum", auto_check_failed: "The automatic photo check couldn't run",
+  doc_not_a_check: "Uploaded photo doesn't look like a check card or clearance", doc_number_mismatch: "Number on the photo doesn't match", doc_name_mismatch: "Name on the photo doesn't match",
+  doc_expiry_mismatch: "Expiry on the photo doesn't match", doc_state_mismatch: "Photo is from a different state", doc_looks_edited: "Photo may have been edited", reported: "A family reported this listing" };
+CW.adminSection = async () => {
+  let a; try { a = await CW.rpc("admin_carers"); } catch(e){ return ""; }
+  const rev = (a.workers || []).filter(w => w.status === "review"), other = (a.workers || []).filter(w => w.status !== "review");
+  const docs = {}; try { const p = rev.map(w => w.wwc_doc).filter(Boolean); if (p.length) { const { data } = await db.sb.storage.from("worker-docs").createSignedUrls(p, 3600); (data || []).forEach(u => docs[u.path] = u.signedUrl); } } catch(e){}
+  const openRep = (a.reports || []).filter(r => r.status === "open");
+  return `<div class="stack" id="cwAdmin"><h2>Support worker directory${rev.length + openRep.length ? ` <span class="chip" style="background:var(--accent);color:var(--bg)">${rev.length + openRep.length} to look at</span>` : ""}</h2>
+    <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Live listings", a.counts.live)}${kpi("Waiting for you", a.counts.review)}${kpi("Open family requests", a.counts.requests)}${kpi("Conversations", a.counts.threads)}</div>
+    ${rev.map(w => `<div class="card stack" style="gap:8px;border-color:var(--accent)"><b>${esc(w.first_name)} · ${esc(w.suburb)} ${esc(w.state)} <span class="small muted">${esc(w.email)}</span></b>
+      <ul class="small" style="margin:0;padding-left:20px">${(w.flags || []).map(f => `<li>${esc(CW.FLAG_TXT[f] || f)}</li>`).join("")}</ul>
+      <p class="small">Typed in: <b>${esc(w.wwc_given || "")} ${esc(w.wwc_family || "")}</b> · ${esc(w.wwc_state || "")} <b>${esc(w.wwc_number || "")}</b> · expires ${esc(CW.niceD(w.wwc_expiry))}${w.abn ? ` · ABN ${esc(w.abn)}` : ""}</p>
+      ${docs[w.wwc_doc] ? `<a href="${esc(docs[w.wwc_doc])}" target="_blank" rel="noopener"><img src="${esc(docs[w.wwc_doc])}" alt="Uploaded check" style="max-width:320px;max-height:220px;border-radius:10px;border:1px solid var(--line)"></a>` : `<p class="small muted">No photo uploaded.</p>`}
+      ${CW.CHECKERS[w.wwc_state] && !CW.CHECKERS[w.wwc_state].noOnline ? `<p class="small"><a href="${esc(CW.CHECKERS[w.wwc_state].url)}" target="_blank" rel="noopener">Open the ${esc(w.wwc_state)} checker ↗</a></p>` : ""}
+      <div class="row"><button class="btn small primary" data-wset="${esc(w.user_id)}" data-st="live">Looks fine, make it live</button><button class="btn small danger" data-wset="${esc(w.user_id)}" data-st="hidden">Hide listing</button></div></div>`).join("")}
+    ${openRep.length ? `<div class="card stack"><h3>Reports</h3>${openRep.map(r => `<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:8px"><b>${esc(r.reason)}</b> <span class="small muted">${esc(CW.niceD(r.created_at))} · from ${esc(r.reporter_email)}${r.worker_name ? ` · about ${esc(r.worker_name)}` : ""}${r.request_id ? " · about a family request" : ""}</span>
+      ${r.details ? `<p class="small" style="white-space:pre-wrap">${esc(r.details)}</p>` : ""}<div><button class="btn small quiet" data-rclose="${esc(r.id)}">Mark as dealt with</button></div></div>`).join("")}</div>` : ""}
+    ${other.length ? `<details class="card"><summary><b>All listings (${other.length})</b></summary>${tbl(["Name", "Suburb", "Status", "Check expires", "Email"], other.map(w => [esc(w.first_name), esc(`${w.suburb} ${w.state}`), esc(w.status), esc(CW.niceD(w.wwc_expiry)), esc(w.email)]))}</details>` : ""}</div>`;
+};
+CW.adminBind = () => {
+  view.querySelectorAll("[data-wset]").forEach(b => b.onclick = async () => { b.disabled = true; try { await CW.rpc("admin_set_worker", { p_id: b.dataset.wset, p_status: b.dataset.st }); toast("Updated"); adminView(); } catch(e){ toast(e.message); b.disabled = false; } });
+  view.querySelectorAll("[data-rclose]").forEach(b => b.onclick = async () => { await CW.rpc("admin_close_report", { p_id: b.dataset.rclose }); adminView(); });
+};
+
+// Home screen card for families and professionals
+CW.homeCard = async () => {
+  if (!LIVE || CW.isWorker() || !view.firstElementChild) return;
+  const card = document.createElement("div"); card.className = "card row"; card.style.cssText = "justify-content:space-between;gap:12px";
+  card.innerHTML = `<div class="stack" style="gap:4px"><h2 style="margin:0">🤝 Find a support worker</h2><span class="small muted">Respite, outings and help at home, from support workers near you who understand autism. Free for every family.</span></div>
+    <div class="row"><a class="btn quiet" href="#/carers/messages" id="cwHomeMsgs" hidden>✉️ Messages</a><a class="btn primary" href="#/carers">Search near you</a></div>`;
+  const anchor = view.querySelector(".howto") || view.firstElementChild.children[1] || null;
+  anchor && anchor.parentElement === view.firstElementChild ? anchor.after(card) : view.firstElementChild.appendChild(card);
+  try { const th = await CW.rpc("my_carer_threads"); if (th.length) { const n = th.filter(t => t.unread).length; const a = $("cwHomeMsgs"); if (a) { a.hidden = false; if (n) a.innerHTML = `✉️ Messages <span class="chip" style="background:var(--accent);color:var(--accent-ink)">${n} new</span>`; } } } catch(e){}
+};
+
 async function route(){
   const h = location.hash.replace(/^#/, "") || "/"; let m0;
   if (LIVE && /access_token|type=recovery|error_description/.test(location.hash)) return; // supabase handles the redirect
@@ -2543,12 +3023,13 @@ async function route(){
   if (h === "/help") { $("acct").hidden = !user; return helpView(); }
   lastPage = h;
   $("acct").hidden = !user; $("acctEmail").textContent = user?.email || "";
-  if (user && LIVE) { $("acctType").hidden = false; $("acctType").textContent = IS_PRO() ? "Professional" : "Parent"; $("acctType").className = "atchip " + (IS_PRO() ? "pro" : "fam"); } else $("acctType").hidden = true;
+  if (user && LIVE) { $("acctType").hidden = false; $("acctType").textContent = CW.isWorker() ? "Support worker" : IS_PRO() ? "Professional" : "Parent"; $("acctType").className = "atchip " + (IS_PRO() || CW.isWorker() ? "pro" : "fam"); } else $("acctType").hidden = true;
   $("installLink").hidden = isStandalone();
   if (!LIVE) $("signOut").hidden = true;
-  if (!user) { if (h === "/signup") return authView("up"); if ((m0 = h.match(/^\/signup\/(pro|family)$/))) return authView("up", m0[1]); if (h === "/reset") return authView("reset"); return authView("in"); }
+  if (!user) { if (h === "/signup") return authView("up"); if ((m0 = h.match(/^\/signup\/(pro|family|worker)$/))) return authView("up", m0[1]); if (h === "/reset") return authView("reset"); return authView("in"); }
   window.scrollTo(0, 0);
   let m;
+  if (h.startsWith("/carers")) return guard(() => carersRoute(h));
   if (h === "/" || h === "/signin" || h.startsWith("/signup")) return guard(homeView);
   if (h === "/account-type" && LIVE) return guard(() => billingView("type"));
   if (h === "/admin" && LIVE) return guard(adminView);
