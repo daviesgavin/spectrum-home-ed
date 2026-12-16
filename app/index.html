@@ -189,6 +189,10 @@ textarea{min-height:72px;resize:vertical}
 .cwlist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.cwlist button:hover,.cwlist button:focus{background:var(--tint)}
 .cwavail{border-collapse:collapse;font-size:14px}.cwavail th,.cwavail td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}.cwavail th:first-child{text-align:left}
 .cwcard:hover{border-color:var(--accent)}
+.hlpbtn{display:inline-flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--ink);padding:2px 6px;border-radius:10px;line-height:1}
+.hlpbtn span{font-size:22px}.hlpbtn small{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.02em}.hlpbtn:hover{background:var(--tint)}
+.hlpbar{display:flex;gap:14px;align-items:center;margin-top:28px;padding:14px 18px;border:2px solid var(--accent);border-radius:16px;background:var(--surface);color:var(--ink);text-decoration:none}
+.hlpbar:hover{background:var(--tint)}.hlpgo{margin-left:auto;font-size:30px;color:var(--accent);line-height:1}
 #refresh .rfi{display:inline-block;font-size:18px;line-height:1;transition:transform .2s}#refresh:hover .rfi{transform:rotate(90deg)}
 #refresh.spinning .rfi{animation:admspin .8s linear infinite}@keyframes admspin{to{transform:rotate(360deg)}}
 .admflash{animation:admflash 1.6s ease-out}@keyframes admflash{0%{background:color-mix(in srgb,var(--good) 35%,transparent)}100%{background:transparent}}
@@ -296,9 +300,10 @@ button.cwd{cursor:pointer}.cwd.pat{background:color-mix(in srgb,var(--good) 18%,
 <body>
 <header class="top"><div class="wrap nav">
   <a class="brand" href="../"><span class="bars" aria-hidden="true"><i style="height:9px;background:var(--a1)"></i><i style="height:13px;background:var(--a2)"></i><i style="height:17px;background:var(--a3)"></i><i style="height:20px;background:var(--a4)"></i><i style="height:17px;background:var(--a5)"></i><i style="height:13px;background:var(--a6)"></i></span>Spectrum Home Ed</a>
-  <div class="navr" id="acct" hidden><a class="small" href="#/help" id="helpLink" style="white-space:nowrap" title="Help and feedback" aria-label="Help and feedback">💬<span class="ilt"> Help</span></a><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen" aria-label="Install the app">📲<span class="ilt"> Install</span></a><a class="atchip" id="acctType" href="#/account-type" title="Your account type. Tap to change it."></a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
+  <div class="navr" id="acct" hidden><a href="#/help" id="helpLink" class="hlpbtn" title="Help and feedback" aria-label="Help and feedback"><span aria-hidden="true">💬</span><small>Help</small></a><a class="small" href="#/install" id="installLink" style="white-space:nowrap" title="Install the app on your home screen" aria-label="Install the app">📲<span class="ilt"> Install</span></a><a class="atchip" id="acctType" href="#/account-type" title="Your account type. Tap to change it."></a><span id="acctEmail"></span><button class="btn quiet small" id="signOut">Sign out</button></div>
 </div></header>
 <main><div class="wrap" id="view" aria-live="polite"></div></main>
+<div class="wrap noprint" id="helpBar"><a href="#/help" class="hlpbar"><span aria-hidden="true" style="font-size:26px">💬</span><span><b>Need help, stuck, or have an idea?</b><br><span class="small">Tap here to message Gavin. You can add a screenshot.</span></span><span aria-hidden="true" class="hlpgo">›</span></a></div>
 <footer class="wrap noprint" style="padding-block:28px 40px;font-size:14px;color:var(--muted)"><a href="#/help">Help and feedback</a> · <a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></footer>
 <div class="toast" id="toast" hidden></div>
 
@@ -3091,6 +3096,7 @@ async function route(){
   if (h === "/new-password" || recoveryPending) { if (location.hash !== "#/new-password") history.replaceState(null, "", location.pathname + "#/new-password"); return newPasswordView(); }
   if (h === "/install") return installView();
   if (!user) user = await db.session();
+  $("helpBar").hidden = h === "/help";
   if (h === "/help") { $("acct").hidden = !user; return helpView(); }
   lastPage = h;
   $("acct").hidden = !user; $("acctEmail").textContent = user?.email || "";
