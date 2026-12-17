@@ -96,7 +96,7 @@ footer{{border-top:1px solid var(--line);padding:28px 0 48px;font-size:14px;colo
   <p class="eyebrow">A real example · no sign-up needed</p>
   <h1>A real week of lessons, made for Huey</h1>
   <p class="lead">Huey is 10, autistic and nonverbal, and he's the reason Spectrum Home Ed exists. He loves McDonald's, Bunnings, Who Wants to Be a Millionaire and his swing. This is the weekly plan the app made for him from his profile. Every lesson uses something he loves, and every goal maps to the WA Curriculum.</p>
-  <p class="note">This is the app's own wording. We've only taken out his toileting lessons and goal, to keep them private. Your child's plan is built from your child's profile, so it will look completely different.</p>
+  <p class="note">This is the app's own wording, with a few personal lessons left out for Huey's privacy. Your child's plan is built from your child's profile, so it will look completely different.</p>
 </div>
 <div class="why">
   <div><b>Built around what they love</b>McDonald's orders, Millionaire answer buttons and Bunnings buckets become reading, maths and music.</div>
