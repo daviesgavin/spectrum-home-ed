@@ -107,8 +107,10 @@ ${steps}
   <h2>Common questions</h2>
   ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("\n  ")}
   <p><a class="cta" href="../../app/#/signup">Start free</a></p>
+  <h2>Need a hand at home?</h2>
+  <p>Families can search our free <a href="../../#carers">support worker directory</a> for respite, outings and help with home schooling, from support workers near you who understand autism. You make the final checks, including their Working with Children Check.</p>
 </main>
-<footer><div class="wrap"><a href="../../">Home</a> · <a href="../../terms.html">Terms of Use</a> · <a href="../../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">Contact us</a></div></footer>
+<footer><div class="wrap"><a href="../../">Home</a> · <a href="../../terms.html">Terms of Use</a> · <a href="../../privacy.html">Privacy Policy</a> · <a href="../../app/#/help">Help</a> · <a href="mailto:hello@spectrumhomeed.com">Contact us</a></div></footer>
 <script src="../../track.js" defer></script>
 </body>
 </html>
