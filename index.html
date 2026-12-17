@@ -61,11 +61,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .brand{white-space:nowrap;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--display);font-weight:800;font-size:22px}
 .brand .bars{display:flex;gap:2px;height:22px;align-items:flex-end}
 .brand .bars i{display:block;width:5px;border-radius:3px}
-.nav ul{display:flex;gap:18px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.nav ul{display:flex;gap:18px;list-style:none;margin:0;padding:0;flex-wrap:wrap;align-items:center}
 .nav ul a{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
 .nav ul a:hover{color:var(--accent)}
-@media (max-width:1200px){.nav ul li.wide{display:none}}
-@media (max-width:900px){.nav ul li.mid{display:none}}
+.nav ul li.wide{display:none}
+@media (max-width:1100px){.nav ul li.mid{display:none}}
+@media (min-width:1101px){.nav ul li.lo{display:none}}
 @media (max-width:640px){.nav ul{gap:14px;flex-wrap:nowrap;flex:none}.nav .brand{white-space:nowrap;font-size:18px}.nav ul li:not(.keep){display:none}}
 /* hero */
 .hero{padding-block:56px 40px;display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center}
@@ -73,6 +74,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hero h1{font-size:clamp(38px,6vw,64px);font-weight:800}
 .hero h1 em{font-style:normal;color:var(--accent)}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.whoelse{margin:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px}.whoelse a{font-weight:800}.whoelse span{color:var(--muted)}
+.nav ul a.hdrgo{background:var(--accent);color:var(--accent-ink);padding:7px 14px;border-radius:12px;white-space:nowrap}.nav ul a.hdrgo:hover{color:var(--accent-ink);filter:brightness(1.08)}
+@media (max-width:640px){.nav ul a.hdrgo{padding:6px 10px;font-size:14px}}
+@media (max-width:420px){.nav .brand{font-size:16px}}
+@media (max-width:360px){.nav{gap:6px}.nav ul{gap:8px}.nav .brand{font-size:14px;gap:6px}.nav ul a{font-size:14px}.nav ul a.hdrgo{padding:5px 8px;font-size:13px}}
 .btn{display:inline-block;padding:12px 20px;border-radius:14px;font-weight:700;text-decoration:none;border:2px solid var(--accent);font-size:16px;cursor:pointer;font-family:var(--body)}
 .btn.primary{background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:transparent;color:var(--accent)}
@@ -195,14 +201,15 @@ section[id],main{scroll-margin-top:72px}
       <li class="wide"><a href="#ages">Ages</a></li>
       <li class="wide"><a href="#curriculum">Curriculum</a></li>
       <li class="mid"><a href="#board">Phrase board</a></li>
-      <li><a href="#states">Your state</a></li>
-      <li><a href="#money">Funding</a></li>
+      <li class="lo"><a href="#states">Your state</a></li>
+      <li class="lo"><a href="#money">Funding</a></li>
       <li><a href="#pricing">Pricing</a></li>
       <li class="mid"><a href="#carers">Support workers</a></li>
       <li class="mid"><a href="#pros">Professionals</a></li>
       <li class="mid"><a href="#faq">FAQ</a></li>
-      <li><a href="mailto:hello@spectrumhomeed.com">Contact</a></li>
-      <li class="keep"><a href="app/">Sign in</a></li>
+      <li class="wide"><a href="mailto:hello@spectrumhomeed.com">Contact</a></li>
+      <li class="keep"><a href="app/" id="signinLink">Sign in</a></li>
+      <li class="keep" id="startLi"><a class="hdrgo" href="app/#/signup">Start free</a></li>
       <li class="keep" id="adminLink" hidden><a href="app/#/admin" style="font-weight:800">Admin</a></li>
     </ul>
   </div>
@@ -216,8 +223,8 @@ section[id],main{scroll-margin-top:72px}
         <h1>Teach your child <em>their way.</em> Meet the curriculum anyway.</h1>
         <p class="lead">A complete home learning curriculum from age 3 to adulthood, built around how kids like ours actually learn: through favourite shows, songs and real life. Every goal maps to your state's curriculum, and the app walks you through your state's registration step by step.</p>
         <div class="states" role="group" aria-label="Choose your state or territory"><span class="lbl">Your state:</span><button type="button" class="st" data-st="WA" aria-pressed="true">WA</button><button type="button" class="st" data-st="NSW" aria-pressed="false">NSW</button><button type="button" class="st" data-st="VIC" aria-pressed="false">VIC</button><button type="button" class="st" data-st="QLD" aria-pressed="false">QLD</button><button type="button" class="st" data-st="SA" aria-pressed="false">SA</button><button type="button" class="st" data-st="TAS" aria-pressed="false">TAS</button><button type="button" class="st" data-st="ACT" aria-pressed="false">ACT</button><button type="button" class="st" data-st="NT" aria-pressed="false">NT</button></div>
-        <div class="ctas"><a class="btn primary" href="app/#/signup">Start free</a><a class="btn ghost" href="#ages">See the age stages</a><a class="btn ghost" href="board/">Open the free phrase board</a></div>
-        <p style="margin:0"><a href="#carers" style="font-weight:800">New: find a support worker near you, free →</a></p>
+        <div class="ctas"><a class="btn primary" href="app/#/signup/family">Start free as a parent</a><a class="btn ghost" href="app/#/signup/pro">I'm a teacher or therapist</a><a class="btn ghost" href="board/">Open the free phrase board</a></div>
+        <p class="whoelse"><a href="#carers"><b>New:</b> find a support worker near you, free →</a><span>Support worker? <a href="app/#/signup/worker">List yourself for free</a></span></p>
       </div>
       <div class="check" aria-label="Registration checklist">
         <div class="spectrum" aria-hidden="true"><i style="background:var(--a1)"></i><i style="background:var(--a2)"></i><i style="background:var(--a3)"></i><i style="background:var(--a4)"></i><i style="background:var(--a5)"></i><i style="background:var(--a6)"></i></div>
@@ -493,7 +500,8 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
 /* Show the Admin button when an admin is signed in on this device */
 (function(){var li=document.getElementById("adminLink");
   try{if(localStorage.getItem("she-admin")==="1")li.hidden=false;
-    var raw=localStorage.getItem("sb-tisidhzgcntvsybzwhog-auth-token");if(!raw)return;var t=JSON.parse(raw);var tok=t&&(t.access_token||(t.currentSession&&t.currentSession.access_token));if(!tok)return;
+    var raw=localStorage.getItem("sb-tisidhzgcntvsybzwhog-auth-token");if(!raw)return;
+    document.getElementById("startLi").hidden=true;document.getElementById("signinLink").textContent="Open app";var t=JSON.parse(raw);var tok=t&&(t.access_token||(t.currentSession&&t.currentSession.access_token));if(!tok)return;
     fetch("https://tisidhzgcntvsybzwhog.supabase.co/rest/v1/rpc/my_access",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_QouTA8MfAX-zLpK1xADbqQ_HIzL4LQK",Authorization:"Bearer "+tok},body:"{}"})
       .then(function(r){return r.ok?r.json():null}).then(function(a){if(!a)return;li.hidden=!a.is_admin;try{a.is_admin?localStorage.setItem("she-admin","1"):localStorage.removeItem("she-admin")}catch(e){}}).catch(function(){});
   }catch(e){}})();
