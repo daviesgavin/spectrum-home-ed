@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en-AU"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Support workers: find regular clients near you, free | Spectrum Home Ed</title>
+<meta name="description" content="Support workers: list yourself free and get found by families of autistic, nonverbal and high-support kids near you. No fees or commission. Set your own hours and rate.">
+<link rel="canonical" href="https://spectrumhomeed.com/support-workers/">
+<link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://spectrumhomeed.com/support-workers/">
+<meta property="og:title" content="Support worker? Find regular clients near you, free">
+<meta property="og:description" content="Families of autistic and nonverbal kids are looking for support workers who get it. List yourself free: no fees, no commission, your hours, your rate.">
+<meta property="og:image" content="https://spectrumhomeed.com/social/support-workers-og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{--bg:#f5f7f6;--surface:#fff;--ink:#16323a;--muted:#4e6870;--line:#d6e0df;--accent:#1f7a8c;--accent-ink:#fff;--a1:#f2a65a;--a2:#e7c95b;--a3:#7cc49a;--a4:#5fb3c9;--a5:#7f8fd6;--a6:#c487c9;--tint:#ddf0f5;--warm:#fdeedd;--good:#2f7d55;
+--display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1c20;--surface:#162a30;--ink:#e6f0f0;--muted:#a3babd;--line:#28414a;--accent:#5cc3d6;--accent-ink:#0f1c20;--tint:#183139;--warm:#3a2a1a;--good:#7cc49a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent)}h1,h2,h3{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800}h2{font-size:clamp(26px,4vw,34px);font-weight:800}h3{font-size:20px;font-weight:800}
+p{margin:0}.stack{display:flex;flex-direction:column;gap:16px}.muted{color:var(--muted)}.small{font-size:15px}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.bars{display:flex;align-items:flex-end;gap:3px;height:22px}.bars i{width:5px;border-radius:3px;display:block}
+.btn{display:inline-block;padding:12px 20px;border-radius:14px;font-weight:700;text-decoration:none;border:2px solid var(--accent);font-size:16px;font-family:var(--body);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}.btn.ghost{color:var(--accent);background:transparent}.btn.sm{padding:7px 14px;font-size:15px;border-radius:12px;white-space:nowrap}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.grid div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}.grid b{display:block;font-size:17px;margin-bottom:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+.demand{background:var(--tint);border-radius:18px;padding:22px}
+.demand input{font:inherit;padding:11px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);width:100%;max-width:340px}
+.sugg{list-style:none;margin:6px 0 0;padding:0;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sugg button{all:unset;display:block;width:100%;box-sizing:border-box;padding:9px 14px;cursor:pointer}.sugg button:hover,.sugg button:focus{background:var(--tint)}
+#dOut{font-size:18px;font-weight:700}
+ol.steps{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:10px}
+.note{background:var(--warm);border-radius:14px;padding:14px 16px;font-size:15px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}summary{font-weight:700;cursor:pointer}details p{margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;font-size:14px;color:var(--muted);margin-top:56px}
+@media (max-width:420px){.brand{font-size:16px;gap:6px}.btn.sm{padding:6px 10px;font-size:14px}}
+</style></head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="../"><span class="bars" aria-hidden="true"><i style="height:10px;background:var(--a1)"></i><i style="height:14px;background:var(--a2)"></i><i style="height:18px;background:var(--a3)"></i><i style="height:22px;background:var(--a4)"></i><i style="height:18px;background:var(--a5)"></i><i style="height:14px;background:var(--a6)"></i></span>Spectrum Home Ed</a>
+<a class="btn primary sm" href="../app/#/signup/worker">List yourself free</a></div></header>
+<main class="wrap stack" style="gap:40px;padding-top:36px">
+<div class="stack">
+  <p class="eyebrow">For support workers · Free</p>
+  <h1>Find regular clients near you, free</h1>
+  <p class="lead">Families of autistic, nonverbal and high-support kids are looking for support workers who get it. List yourself on Spectrum Home Ed and families near you can find you, see when you're free, and message you in the app.</p>
+  <div class="row"><a class="btn primary" href="../app/#/signup/worker">List yourself free</a><a class="btn ghost" href="#how">How it works</a></div>
+</div>
+
+<div class="grid">
+  <div><b>No fees, no commission</b>It's free to list, and your rate is between you and the family.</div>
+  <div><b>Families close by</b>Families search by suburb, so short shifts can fit between your other clients.</div>
+  <div><b>Regular clients</b>Families say if they want ongoing support or one-off shifts. You choose what you're after.</div>
+  <div><b>Your hours</b>List the exact times you're free each day, overnights, and dates you're away.</div>
+  <div><b>See requests near you</b>Families post what they need. Reply to the ones that fit, right in the app.</div>
+  <div><b>Message safely</b>Chat in the app. Nobody gets your phone number until you're ready.</div>
+</div>
+
+<div class="demand stack" style="gap:12px">
+  <h2 style="font-size:26px">Is there demand near you?</h2>
+  <label for="dIn" class="small muted">Type your suburb or postcode</label>
+  <div><input id="dIn" autocomplete="off" placeholder="For example Joondalup or 6027"><ul class="sugg" id="dList" hidden></ul></div>
+  <p id="dOut" aria-live="polite"></p>
+</div>
+
+<div class="stack" id="how">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Sign up as a support worker</b> with your email. It takes a minute.</li>
+    <li><b>Make your listing:</b> your first name, photo, suburb and how far you'll travel, the support you offer, your experience (for example nonverbal kids, AAC, sensory needs), your hours and your rate.</li>
+    <li><b>Add your Working with Children Check</b> and a photo of the card. We check the details automatically against the card, then your listing goes live.</li>
+    <li><b>Families message you</b> in the app, and you can reply to requests near you. You agree the details directly with each family.</li>
+  </ol>
+</div>
+
+<div class="card stack">
+  <h3>What you'll need</h3>
+  <ul style="margin:0;padding-left:22px">
+    <li>A current Working with Children Check (or your state's version, such as a Blue Card in Queensland)</li>
+    <li>A clear photo of the card or your clearance letter</li>
+    <li>Optional: your ABN, NDIS worker screening, insurance details and qualifications. Families like to see them.</li>
+  </ul>
+</div>
+
+<p class="note"><b>A directory, not an agency.</b> Spectrum Home Ed doesn't employ support workers or arrange shifts. Families make their own checks before they hire anyone, including your Working with Children Check, and you're responsible for your own insurance, tax and any NDIS requirements. See the <a href="../terms.html#carers">terms</a>.</p>
+
+<div class="stack" style="gap:10px">
+  <h2>Questions</h2>
+  <details><summary>Does it cost anything?</summary><p>No. Listing is free, messaging is free, and we don't take a cut of what families pay you.</p></details>
+  <details><summary>Do I need an ABN or NDIS registration?</summary><p>Not to list. If you work for yourself you'll usually need an ABN to invoice families, and you can show it on your listing. Tick NDIS registered if you are, so families paying with NDIS funds can find you.</p></details>
+  <details><summary>Can I list if I already work for a provider?</summary><p>Yes, if your work arrangements allow it. Plenty of support workers pick up a few private clients alongside agency or provider work.</p></details>
+  <details><summary>Who can see my details?</summary><p>Signed-in families see your first name, photo, suburb, what you offer, your hours and your rate. Your Working with Children Check number is only shared with a family after you've replied to them, so they can check it on the official state site.</p></details>
+  <details><summary>Can I choose regular clients only?</summary><p>Yes. Tick regular, ongoing work, casual shifts, or both. Families can filter by it, and their requests say which they want.</p></details>
+</div>
+
+<div class="card stack" style="border:2px solid var(--accent)">
+  <h2>Ready to get found?</h2>
+  <p>It takes about five minutes, and you can update your hours any time.</p>
+  <div class="row"><a class="btn primary" href="../app/#/signup/worker">List yourself free</a><a href="../#carers">I'm a parent looking for support</a></div>
+</div>
+</main>
+<footer><div class="wrap stack" style="gap:8px"><p>Spectrum Home Ed is a parent-made resource for families of autistic, nonverbal and high-support kids. It isn't affiliated with any government department or the NDIS.</p>
+<p><a href="../">Home</a> · <a href="../app/#/help">Help</a> · <a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></p></div></footer>
+<script>
+(function(){
+  var SB="https://tisidhzgcntvsybzwhog.supabase.co", KEY="sb_publishable_QouTA8MfAX-zLpK1xADbqQ_HIzL4LQK";
+  var inp=document.getElementById("dIn"), list=document.getElementById("dList"), out=document.getElementById("dOut"), places=null, loading=null;
+  function load(){ if(places) return Promise.resolve(places); if(!loading) loading=fetch("../app/places.json").then(function(r){return r.json()}).then(function(d){places=d;return d}); return loading; }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function counts(lat,lng){ return fetch(SB+"/rest/v1/rpc/public_carer_counts",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(lat==null?{}:{p_lat:lat,p_lng:lng})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}); }
+  function pick(p){ list.hidden=true; inp.value=p[0]+" "+p[2]+" "+p[1]; out.textContent="Checking…";
+    counts(p[3],p[4]).then(function(c){ var name=esc(p[0]);
+      if(c && c.near_requests){ out.innerHTML=c.near_requests+" families are looking for a support worker within 25 km of "+name+". <a href=\"../app/#/signup/worker\">List yourself free</a>"; }
+      else if(c && c.near_workers){ out.innerHTML="There are support workers listed near "+name+", and families are joining. <a href=\"../app/#/signup/worker\">Add your listing</a>"; }
+      else { out.innerHTML="The directory is brand new near "+name+", so you'd be one of the first support workers families find. <a href=\"../app/#/signup/worker\">List yourself free</a>"; } }); }
+  inp.addEventListener("input",function(){ var q=inp.value.trim().toLowerCase(); if(q.length<2){list.hidden=true;return;}
+    load().then(function(d){ var m=d.filter(function(p){return p[0].toLowerCase().indexOf(q)===0||p[1].indexOf(q)===0});
+      m.sort(function(a,b){return (a[0].toLowerCase()===q?0:1)-(b[0].toLowerCase()===q?0:1)||a[0].length-b[0].length}); m=m.slice(0,6);
+      list.innerHTML=m.map(function(p,i){return '<li><button type="button" data-i="'+i+'">'+esc(p[0])+' <span class="muted small">'+esc(p[2])+' '+esc(p[1])+'</span></button></li>'}).join("");
+      list.hidden=!m.length; list.onclick=function(e){var b=e.target.closest("button"); if(b) pick(m[+b.dataset.i]);}; }); });
+  counts().then(function(c){ if(c && c.all_requests){ var p=document.createElement("p"); p.className="small"; p.innerHTML="<b>"+c.all_requests+" families</b> have open requests for support right now."; document.querySelector(".demand").insertBefore(p, document.querySelector(".demand label")); } });
+})();
+</script>
+</body></html>
