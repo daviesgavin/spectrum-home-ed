@@ -187,7 +187,7 @@ textarea{min-height:72px;resize:vertical}
 .pcl.na{opacity:.55}
 .cwlist{position:absolute;top:46px;left:0;right:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:300px;overflow-y:auto}
 .cwlist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.cwlist button:hover,.cwlist button:focus{background:var(--tint)}
-.cwday{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:10px}.cwday>b{padding-top:6px}.cwblk{max-width:360px}.cwblk input[type=time]{flex:1 1 0;min-width:0;width:100%;padding-left:8px;padding-right:4px}
+.cwday{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:10px}.cwday>b{padding-top:6px}.cwblk{max-width:360px}.cwoth{max-width:460px}.cwoth input{flex:1;min-width:0}.cwblk input[type=time]{flex:1 1 0;min-width:0;width:100%;padding-left:8px;padding-right:4px}
 @media (max-width:520px){.cwday{grid-template-columns:1fr;gap:4px}.cwday>b{padding-top:0}}
 .cwavail{border-collapse:collapse;font-size:14px}.cwavail th,.cwavail td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}.cwavail th:first-child{text-align:left}
 .cwcard:hover{border-color:var(--accent)}
@@ -2606,7 +2606,10 @@ const CW = {
   },
   places: null, lastPlace: null,
 };
-CW.label = (list, k) => (list.find(x => x[0] === k) || [, k])[1];
+CW.label = (list, k) => String(k).startsWith("other:") ? String(k).slice(6) : (list.find(x => x[0] === k) || [, k])[1];
+// Qualifications a worker typed in themselves are stored in quals as "other:<text>" (up to 4, alongside the tick boxes)
+CW.OTHER_MAX = 4;
+CW.otherRow = (v = "") => `<span class="row cwoth" style="gap:6px;flex-wrap:nowrap"><input type="text" maxlength="80" value="${esc(v)}" placeholder="For example Key Word Sign, PBS training" aria-label="Other qualification"><button type="button" class="btn small quiet" data-rmo aria-label="Remove">✕</button></span>`;
 CW.chips = (list, keys) => (keys || []).map(k => `<span class="chip">${esc(CW.label(list, k))}</span>`).join(" ");
 CW.monthYr = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-AU", { month: "short", year: "numeric" }) : "";
 CW.niceD = d => d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -3057,6 +3060,9 @@ async function workerEditView(){
         <div class="stack" style="gap:6px"><b>Specific dates</b><span class="small muted">Tap a date to mark an <b>extra day you're free</b> (like school holidays) or a day you're <b>away or booked</b>. Tap again to change it back. Families can search for a date, so keeping this up to date brings you the right messages.</span>
         <div id="wkCal"></div></div></div>
       <div class="card stack"><h2>Qualifications and business</h2>${box("wkQ", CW.QUALS, w.quals)}
+        <div class="stack" style="gap:6px"><b>Other qualifications or training</b><span class="small muted">Add anything not listed above, such as Key Word Sign, positive behaviour support, autism training, or a short course.</span>
+          <div class="stack" id="wkOth" style="gap:6px">${(w.quals || []).filter(q => String(q).startsWith("other:")).map(q => CW.otherRow(q.slice(6))).join("")}</div>
+          <div><button type="button" class="btn small quiet" id="wkOthAdd">+ Add another qualification</button></div></div>
         <div class="row"><label class="row"><input type="checkbox" id="wkIns"${w.insured ? " checked" : ""}> I hold public liability insurance</label><label class="row"><input type="checkbox" id="wkNr"${w.ndis_registered ? " checked" : ""}> I'm an NDIS registered provider</label></div>
         <label class="f" id="wkInsXW"${w.insured ? "" : " hidden"}>Insurance end date <small>Families see this date and may ask for your certificate. We'll remind you before it ends.</small><input type="date" id="wkInsX" value="${esc(w.insurance_expiry || "")}"></label>
         <div class="grid2"><label class="f">ABN <small>Optional. 11 digits</small><input type="text" id="wkAbn" inputmode="numeric" maxlength="14" value="${esc(w.abn || "")}"></label>
@@ -3091,6 +3097,10 @@ async function workerEditView(){
     ["tue", "wed", "thu", "fri"].forEach(d => { const r = view.querySelector(`.cwday[data-day="${d}"]`); r.querySelector(".cwbl").innerHTML = src.map(b => CW.blockRow(b)).join(""); r.querySelector("[data-night]").checked = nt; r._wire(); });
     syncPattern(); toast("Copied Monday's hours to Tuesday to Friday"); };
   $("wkCar").onchange = () => $("wkCiW").hidden = !$("wkCar").checked;
+  const othBox = $("wkOth"), othAdd = $("wkOthAdd");
+  const othWire = () => { othBox.querySelectorAll("[data-rmo]").forEach(b => b.onclick = () => { b.parentElement.remove(); othAdd.hidden = false; }); othAdd.hidden = othBox.children.length >= CW.OTHER_MAX; };
+  othAdd.onclick = () => { if (othBox.children.length >= CW.OTHER_MAX) return; othBox.insertAdjacentHTML("beforeend", CW.otherRow()); othWire(); othBox.lastElementChild.querySelector("input").focus(); };
+  othWire();
   $("wkIns").onchange = () => $("wkInsXW").hidden = !$("wkIns").checked;
   $("wkWs").onchange = () => wsTouched = true;
   CW.bindPicker("wkPlace", p => { place = p; if (p && !wsTouched) $("wkWs").value = p.state; });
@@ -3114,7 +3124,7 @@ async function workerEditView(){
       const up = async (bucket, blob) => { const path = `${user.id}/${uuid()}.jpg`; CW.must(await db.sb.storage.from(bucket).upload(path, blob, { contentType: "image/jpeg", upsert: false })); return path; };
       const av = readWeek(); if ($("wkAvN").value.trim()) av.notes = $("wkAvN").value.trim();
       const rec = { first_name: $("wkFirst").value.trim(), suburb: place.suburb, postcode: place.postcode, state: place.state, lat: place.lat, lng: place.lng, travel_km: +$("wkKm").value,
-        about: $("wkAbout").value.trim() || null, services: pick("wkS"), experience: pick("wkE"), ages: pick("wkA"), quals: pick("wkQ"), availability: av,
+        about: $("wkAbout").value.trim() || null, services: pick("wkS"), experience: pick("wkE"), ages: pick("wkA"), quals: [...pick("wkQ"), ...[...new Set([...othBox.querySelectorAll("input")].map(i => i.value.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, CW.OTHER_MAX).map(t => "other:" + t.slice(0, 80))], availability: av,
         rate_min: $("wkRmin").value ? +$("wkRmin").value : null, rate_max: $("wkRmax").value ? +$("wkRmax").value : null, has_car: $("wkCar").checked, has_licence: $("wkLic").checked,
         insured: $("wkIns").checked, insurance_expiry: $("wkIns").checked ? $("wkInsX").value || null : null, car_insurance: $("wkCar").checked ? $("wkCi").value || null : null, work_kinds: pick("wkK"), ndis_registered: $("wkNr").checked, languages: $("wkLang").value.trim() || null, abn: abn || null,
         wwc_state: $("wkWs").value, wwc_number: $("wkWn").value.trim(), wwc_given: $("wkWg").value.trim(), wwc_family: $("wkWf").value.trim(), wwc_expiry: $("wkWx").value, wwc_dob: $("wkWd").value || null,
