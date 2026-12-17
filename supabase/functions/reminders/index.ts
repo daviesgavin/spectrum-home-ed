@@ -2,13 +2,16 @@
 // - Registration reminders 30 and 7 days before each deadline in the family's state guide
 // - Sunday: "plan the week" nudge for children without a plan for the coming week
 // - 1st of the month: last month's summary per child
-// Also serves one-click unsubscribe links (GET ?unsub=...).
+// - Welcome emails for new parent accounts: the day they join, day 3 and day 7 (accounts made from 17 Dec 2026)
+// Also serves one-click unsubscribe links (GET ?unsub=...), and emails the admins when a help or feedback
+// message arrives (POST {"help_id": "..."} from a database trigger, using the same cron key).
 // Needs the RESEND_API_KEY secret. Deploy with JWT verification off (the cron job and email links have no user token).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SITE = "https://spectrumhomeed.com";
 const FROM = "Spectrum Home Ed <hello@spectrumhomeed.com>";
-const KINDS = ["weekly", "monthly", "renewal"] as const;
+const KINDS = ["weekly", "monthly", "renewal", "welcome"] as const;
+const WELCOME_FROM = Date.UTC(2026, 11, 16, 16); // 17 Dec 2026, midnight Perth: earlier accounts don't get the welcome series
 type Kind = typeof KINDS[number];
 
 const firstKey = (name: string) => { try { const v = JSON.parse(Deno.env.get(name) ?? "{}"); return Array.isArray(v) ? v[0] : Object.values(v)[0]; } catch { return undefined; } };
@@ -56,13 +59,38 @@ Deno.serve(async (req) => {
     const prefs = { weekly: true, monthly: true, renewal: true, ...(u.user.user_metadata?.email_prefs ?? {}) };
     if (kind === "all") KINDS.forEach((k) => (prefs[k] = false)); else prefs[kind as Kind] = false;
     await admin.auth.admin.updateUserById(uid, { user_metadata: { ...u.user.user_metadata, email_prefs: prefs } });
-    return page("You're unsubscribed", `<p>You won't get ${kind === "all" ? "any reminder emails" : kind === "weekly" ? "weekly planning reminders" : kind === "monthly" ? "monthly summaries" : "registration reminders"} from us any more.</p>`);
+    return page("You're unsubscribed", `<p>You won't get ${kind === "all" ? "any reminder emails" : kind === "weekly" ? "weekly planning reminders" : kind === "monthly" ? "monthly summaries" : kind === "welcome" ? "getting-started emails" : "registration reminders"} from us any more.</p>`);
   }
 
   // ---------- Daily run (cron only) ----------
   const { data: tok } = await admin.from("app_settings").select("value").eq("key", "cron_token").maybeSingle();
   if (!tok?.value || req.headers.get("x-cron-key") !== String(tok.value)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 401 });
   let body: any = {}; try { body = await req.json(); } catch { /* empty */ }
+
+  // ---------- Help or feedback message: email the admins ----------
+  if (body && "help_id" in body && typeof body.help_id !== "string") return new Response(JSON.stringify({ error: "help_id missing" }), { status: 400 });
+  if (typeof body?.help_id === "string") {
+    const rk = Deno.env.get("RESEND_API_KEY"); if (!rk) return new Response(JSON.stringify({ skipped: "RESEND_API_KEY is not set" }));
+    const { data: f } = await admin.from("feedback").select("*").eq("id", body.help_id).maybeSingle();
+    if (!f) return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+    const { data: who } = await admin.auth.admin.getUserById(f.user_id);
+    const { data: adms } = await admin.from("admins").select("email");
+    const to = [...new Set((adms ?? []).map((a: any) => String(a.email).toLowerCase()).filter(Boolean))];
+    if (!to.length) return new Response(JSON.stringify({ skipped: "no admins" }));
+    const KIND: Record<string, string> = { problem: "Something isn't working", question: "A question", idea: "An idea", thanks: "A thank-you", checkin: "Check-in" };
+    const what = f.kind ? KIND[f.kind] ?? f.kind : f.rating ? `Rating: ${f.rating} out of 5` : "Feedback";
+    const from = who?.user?.email ?? "a user";
+    const rows = [["From", from], ["Account", who?.user?.user_metadata?.account_type ?? "family"], ["Page", f.page], ["Device", f.device], ["Happy to be contacted", f.reply_ok ? "Yes" : f.reply_ok === false ? "No" : ""],
+      ["Screenshots", (f.shots ?? []).length ? `${f.shots.length} attached (see the admin inbox)` : ""], ["OK to quote", f.quote_ok ? `Yes${f.quote_name ? `, as ${f.quote_name}` : ""}` : ""]].filter((r) => r[1]);
+    const inner = `<p style="white-space:pre-wrap;background:#f4f7f7;border-radius:10px;padding:12px 14px">${esc(f.comment || "(no message)")}</p>
+<table style="font-size:14px;border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#4e6870">${esc(k)}</td><td style="padding:3px 0">${esc(v)}</td></tr>`).join("")}</table>
+<p style="margin:20px 0 0"><a href="${SITE}/app/#/admin" style="background:#1f6f7a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:bold;display:inline-block">Open the admin inbox</a></p>`;
+    const html = `<!doctype html><html><body style="margin:0;background:#f4f7f7;font-family:Arial,Helvetica,sans-serif;color:#16323a"><div style="max-width:560px;margin:0 auto;padding:24px 16px"><div style="background:#183a40;color:#fff;border-radius:16px 16px 0 0;padding:18px 24px;font-weight:bold;font-size:18px">Spectrum Home Ed · Help inbox</div><div style="background:#fff;border-radius:0 0 16px 16px;padding:24px;line-height:1.55;font-size:16px"><h1 style="font-size:21px;margin:0 0 12px">${esc(what)}</h1>${inner}</div><p style="font-size:12px;color:#4e6870;padding:12px 8px">You get these because you're an admin of Spectrum Home Ed.</p></div></body></html>`;
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${rk}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: FROM, to, subject: `Help inbox: ${what}${f.comment ? ` · ${String(f.comment).replace(/\s+/g, " ").slice(0, 60)}` : ""}`, html, ...(f.reply_ok && who?.user?.email ? { reply_to: who.user.email } : {}) }) });
+    if (!r.ok) { const et = (await r.text()).slice(0, 300); console.error("Resend error", r.status, et); return new Response(JSON.stringify({ error: et }), { status: 502 }); }
+    return new Response(JSON.stringify({ ok: true, to: to.length }), { headers: { "content-type": "application/json" } });
+  }
   const dry = !!body?.dry;
   const only = typeof body?.only === "string" ? body.only.trim().toLowerCase() : "";   // test run: one address, nothing logged
   const test = !!only;
@@ -83,6 +111,8 @@ Deno.serve(async (req) => {
   for (let p = 1; p < 20; p++) { const { data } = await admin.auth.admin.listUsers({ page: p, perPage: 1000 }); users.push(...(data?.users ?? [])); if ((data?.users ?? []).length < 1000) break; }
   const { data: kids } = await admin.from("children").select("*");
   const { data: members } = await admin.from("child_members").select("child_id,user_id");
+  const { data: anyPlans } = await admin.from("plans").select("child_id");
+  const planned = new Set((anyPlans ?? []).map((p: any) => p.child_id));
   const weekStart = (() => { const d = new Date(today); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return iso(d); })(); // next Monday
 
   const sent: any[] = [], errors: string[] = [];
@@ -99,10 +129,44 @@ Deno.serve(async (req) => {
   for (const u of users) {
     if (!u.email || !u.email_confirmed_at) continue;
     if (only && u.email.toLowerCase() !== only) continue;
-    const prefs = { weekly: u.user_metadata?.account_type !== "pro", monthly: true, renewal: true, ...(u.user_metadata?.email_prefs ?? {}) };
+    const prefs = { weekly: u.user_metadata?.account_type !== "pro", monthly: true, renewal: true, welcome: true, ...(u.user_metadata?.email_prefs ?? {}) };
     const own = (kids ?? []).filter((k: any) => k.parent_id === u.id);
     const sharedIds = new Set((members ?? []).filter((m: any) => m.user_id === u.id).map((m: any) => m.child_id));
     const mine = [...own, ...(kids ?? []).filter((k: any) => sharedIds.has(k.id))];
+
+    // Welcome series for new parent accounts: day 0 (sent at the next 4pm run), day 3 and day 7
+    const atype = u.user_metadata?.account_type ?? "family";
+    const made = new Date(u.created_at).getTime();
+    if (prefs.welcome && atype === "family" && (made >= WELCOME_FROM || test)) {
+      const madePerth = new Date(made + 8 * 3600 * 1000);
+      const age = test && typeof body?.welcome_day === "number" ? body.welcome_day
+        : Math.round((today.getTime() - Date.UTC(madePerth.getUTCFullYear(), madePerth.getUTCMonth(), madePerth.getUTCDate())) / 864e5);
+      const c0 = own[0] ?? mine[0], name = c0?.name ?? "";
+      const st = c0?.state ? win.SHE_GUIDES?.[c0.state] : null;
+      const btn = (href: string, t: string) => `<p style="margin:18px 0 0"><a href="${href}" style="color:#1f6f7a;font-weight:bold">${esc(t)} →</a></p>`;
+      if (age >= 0 && age <= 2) {
+        const step = !mine.length ? `<p><b>Start by adding your child.</b> It takes about two minutes: their name, age, your state, how they communicate and what they love. Favourite shows, songs, foods and places all count. The more you tell us, the more the lessons sound like them.</p>${btn(`${SITE}/app/#/child/new`, "Add your child")}`
+          : !mine.some((k: any) => planned.has(k.id)) ? `<p><b>Next: make ${esc(name)}'s first week.</b> Open their page and tap <b>Make this week's plan</b>. In about a minute you'll have short lessons built around what ${esc(name)} loves, mapped to your state's curriculum. Your first personalised week is free.</p>${btn(`${SITE}/app/#/child/${c0.id}`, `Open ${name}'s page`)}`
+          : `<p><b>You've made your first plan. Nice work.</b> After each lesson, tap <b>Full help</b>, <b>Prompted</b> or <b>Independent</b>. It takes a second, and it becomes the progress record your state asks for. Add a photo or short video when something goes well.</p>`;
+        await send(u, "welcome", "w0", "Welcome to Spectrum Home Ed", "Welcome! Here's where to start", `<p>Hi, I'm Gavin. I'm a dad in Perth home-educating my nonverbal autistic son, Huey, and I built Spectrum Home Ed for families like ours. Thanks for joining.</p>${step}
+<p>Want to see what a plan looks like first? Here's <a href="${SITE}/example/" style="color:#1f6f7a">a real week the app made for Huey</a>.</p><p>If anything is confusing, tap <b>Help</b> at the top of the app and it comes straight to me.</p>`, "getting-started email");
+      } else if (age >= 3 && age <= 5) {
+        await send(u, "welcome", "w3", "Free tools you might have missed", "Free tools you might have missed", `<p>These are free on every account, even before you subscribe:</p><ul style="padding-left:20px">
+<li><b>Spectrum Talk phrase board</b>: a talking picture board that works on any phone or tablet, even offline. <a href="${SITE}/board/" style="color:#1f6f7a">Open it</a>.</li>
+<li><b>Goal tracking</b>: tap after each try, and see progress you can paste into NDIS reports.</li>
+<li><b>Visual schedules</b>: First/Then boards and routines with ${name ? `${esc(name)}'s` : "your child's"} favourite things. Print, laminate and velcro.</li>
+<li><b>Words and phrases record</b>: every new word, sign or AAC message, dated, so you can see language growing.</li>
+<li><b>Support worker directory</b>: search for support workers near you who understand autism, and message them in the app. <a href="${SITE}/app/#/carers" style="color:#1f6f7a">Search near you</a>.</li></ul>
+<p>You'll find the tools on ${name ? `${esc(name)}'s` : "your child's"} page in the app.</p>`, "getting-started email");
+      } else if (age >= 7 && age <= 9) {
+        await send(u, "welcome", "w7", st ? `Home education in ${st.name}, step by step` : "Your state's registration, step by step", st ? `Registering in ${st.name}` : "Your state's registration, step by step", `<p>Every state registers home educators differently. The app has a step-by-step guide for ${st ? esc(st.name) : "yours"}: who to contact, what to send, and what happens at each yearly review.</p>
+<ul style="padding-left:20px"><li><b>Add your dates</b> in the guide, and we'll email you 30 and 7 days before each deadline.</li>
+<li><b>Registration pack</b>: the written program your state asks for, drafted from ${name ? `${esc(name)}'s` : "your child's"} profile, ready for you to check and send.</li>
+<li><b>Evidence as you go</b>: lesson records, photos and short videos are kept by learning area, so a review becomes a conversation about how your child is going.</li></ul>
+${c0 ? btn(`${SITE}/app/#/child/${c0.id}`, "Open the guide on your child's page") : btn(`${SITE}/home-education/`, "Read the state guides")}
+<p style="font-size:14px;color:#4e6870">The app follows each state's published requirements, but the final decision is always your state's home education authority's.</p>`, "getting-started email");
+      }
+    }
     if (!mine.length) continue;
 
     // Registration reminders: 30 and 7 days before (and the day a window opens), for children the family owns

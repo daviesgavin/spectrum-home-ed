@@ -2120,11 +2120,12 @@ async function billingView(focus){
       <h1>Account and billing</h1>
       ${status === "success" ? `<p class="banner">${acc.subscribed ? "Thank you! Your subscription is active." : "Thanks! Your payment went through. It can take a minute to show here; refresh shortly."}</p>` : ""}
       ${status === "cancelled" ? `<p class="banner">Checkout was cancelled. You haven't been charged.</p>` : ""}
-      ${(() => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) };
+      ${(() => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, welcome: true, ...(user?.user_metadata?.email_prefs || {}) };
         return `<div class="card stack" id="emCard"><h2>Email reminders</h2><p class="small muted">Sent to ${esc(user?.email || "your email")}. Every email has a link to stop it.</p>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="renewal" ${ep.renewal ? "checked" : ""} style="margin-top:4px"> <span><b>Registration reminders</b><br><span class="small muted">30 and 7 days before each deadline in your state's guide. Add your registration date in the guide to get these.</span></span></label>
         <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="weekly" ${ep.weekly ? "checked" : ""} style="margin-top:4px"> <span><b>Sunday planning reminder</b><br><span class="small muted">Only when a ${IS_PRO() ? "student" : "child"} has no plan for the coming week.</span></span></label>
-        <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="monthly" ${ep.monthly ? "checked" : ""} style="margin-top:4px"> <span><b>Monthly summary</b><br><span class="small muted">On the 1st: last month's plans, lessons, goals and new words at a glance.</span></span></label></div>`; })()}
+        <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="monthly" ${ep.monthly ? "checked" : ""} style="margin-top:4px"> <span><b>Monthly summary</b><br><span class="small muted">On the 1st: last month's plans, lessons, goals and new words at a glance.</span></span></label>
+        ${IS_PRO() ? "" : `<label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-ep="welcome" ${ep.welcome ? "checked" : ""} style="margin-top:4px"> <span><b>Getting started tips</b><br><span class="small muted">Three short emails in your first week: where to start, free tools, and your state's registration steps.</span></span></label>`}</div>`; })()}
       <div id="refBox"></div>
       <div class="card stack" id="atCard"><div class="row" style="justify-content:space-between"><h2>Account type</h2><span class="atchip ${IS_PRO() ? "pro" : "fam"}">${IS_PRO() ? "Professional" : "Parent or carer"}</span></div>
         <div class="levels atiles">
@@ -2170,7 +2171,7 @@ async function billingView(focus){
         <div class="row"><input type="text" value="${esc(link)}" readonly aria-label="Your invite link" style="flex:1;min-width:200px"><button class="btn" type="button" id="refShare">${navigator.share ? "Share" : "Copy"}</button></div>
         <p class="small muted">${r.signed_up ? `${r.signed_up} ${r.signed_up === 1 ? "person has" : "people have"} joined with your link${r.rewarded ? `, and you've earned ${r.rewarded} free ${r.rewarded === 1 ? "month" : "months"}` : ""}.` : "Nobody has joined with your link yet."} Up to 12 free months a year.</p></div>`;
       $("refShare").onclick = async () => { const msg = "I use Spectrum Home Ed for home education. Your first month is free with my link:"; try { if (navigator.share) { await navigator.share({ title: "Spectrum Home Ed", text: msg, url: link }); return; } } catch(e){ return; } copyText(msg + " " + link); }; }).catch(() => {});
-    view.querySelectorAll("[data-ep]").forEach(cb => cb.onchange = async () => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, ...(user?.user_metadata?.email_prefs || {}) }; ep[cb.dataset.ep] = cb.checked;
+    view.querySelectorAll("[data-ep]").forEach(cb => cb.onchange = async () => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, welcome: true, ...(user?.user_metadata?.email_prefs || {}) }; ep[cb.dataset.ep] = cb.checked;
       try { user = await db.setAccount({ email_prefs: ep }); toast(cb.checked ? "Turned on" : "Turned off"); } catch(e){ toast(e.message); cb.checked = !cb.checked; } });
     const bindDel = () => { $("delStart").onclick = () => {
       $("delArea").innerHTML = `<div class="stack"><label class="f">To confirm, type your email address <input type="email" id="delEmail" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
