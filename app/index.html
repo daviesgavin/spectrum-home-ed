@@ -187,6 +187,8 @@ textarea{min-height:72px;resize:vertical}
 .pcl.na{opacity:.55}
 .cwlist{position:absolute;top:46px;left:0;right:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:300px;overflow-y:auto}
 .cwlist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.cwlist button:hover,.cwlist button:focus{background:var(--tint)}
+.cwday{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:10px}.cwday>b{padding-top:6px}.cwblk{max-width:360px}.cwblk input[type=time]{flex:1 1 0;min-width:0;width:100%;padding-left:8px;padding-right:4px}
+@media (max-width:520px){.cwday{grid-template-columns:1fr;gap:4px}.cwday>b{padding-top:0}}
 .cwavail{border-collapse:collapse;font-size:14px}.cwavail th,.cwavail td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}.cwavail th:first-child{text-align:left}
 .cwcard:hover{border-color:var(--accent)}
 .hlpbtn{display:inline-flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--ink);padding:2px 6px;border-radius:10px;line-height:1}
@@ -2616,7 +2618,45 @@ CW.must = r => { if (r.error) throw new Error(r.error.message); return r.data; }
 // ---------- date calendar ----------
 CW.iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 CW.dayKey = iso => ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date(iso + "T00:00:00").getDay()];
-CW.freeOn = (w, iso) => !(w.avail_away || []).includes(iso) && ((w.avail_extra || []).includes(iso) || ((w.availability || {})[CW.dayKey(iso)] || []).length > 0);
+// ---------- hours ----------
+// availability jsonb: { mon: ["07:00-08:45", "14:45-18:45"], ..., night: ["fri"], notes }. Older listings used "am" / "pm" / "eve".
+CW.LEGACY = { am: "07:00-12:00", pm: "12:00-17:00", eve: "17:00-21:00" };
+CW.KINDS = [["regular", "Regular, ongoing support"], ["casual", "One-off or casual shifts"]];
+CW.CARINS = [["comprehensive", "Comprehensive"], ["third_party", "Third party property"], ["ctp_only", "Compulsory (CTP) only"]];
+CW.mins = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
+CW.blocks = (w, day) => ((w.availability || {})[day] || []).map(b => CW.LEGACY[b] || b).filter(b => /^\d\d:\d\d-\d\d:\d\d$/.test(b))
+  .map(b => b.split("-").map(CW.mins)).filter(([a, z]) => z > a).sort((x, y) => x[0] - y[0]);
+CW.night = (w, day) => ((w.availability || {}).night || []).includes(day);
+CW.dayHas = (w, day) => CW.blocks(w, day).length > 0 || CW.night(w, day);
+CW.t12 = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
+CW.range = ([a, z]) => { const A = CW.t12(a), Z = CW.t12(z); return A.slice(-2) === Z.slice(-2) ? `${A.slice(0, -2)}–${Z}` : `${A}–${Z}`; };
+CW.dayText = (w, day) => [...CW.blocks(w, day).map(CW.range), ...(CW.night(w, day) ? ["overnight"] : [])].join(", ");
+CW.weekText = w => CW.DAYS.map(([k, l]) => { const t = CW.dayText(w, k); return t ? `<li><b>${l}</b> ${esc(t)}</li>` : ""; }).join("");
+// How well a worker covers a day and time window: "full", "part" or "". Window as [from, to] minutes, or "night".
+CW.cover = (w, day, win) => { if (!win) return CW.dayHas(w, day) ? "full" : "";
+  if (win === "night") return CW.night(w, day) ? "full" : "";
+  const [a, z] = win; let covered = 0, part = false;
+  for (const [s, e] of CW.blocks(w, day)) { const o = Math.min(e, z) - Math.max(s, a); if (o > 0) { covered += o; part = true; } }
+  return covered >= z - a ? "full" : part ? "part" : ""; };
+CW.freeOn = (w, iso, win) => { if ((w.avail_away || []).includes(iso)) return "";
+  if ((w.avail_extra || []).includes(iso)) return "full"; return CW.cover(w, CW.dayKey(iso), win); };
+CW.reqWhen = r => [r.kind === "casual" ? "One-off or casual" : r.kind === "either" ? "Regular or casual" : "Regular",
+  (r.days || []).map(k => CW.label(CW.DAYS, k)).join(", "), (r.times || []).map(b => CW.range(b.split("-").map(CW.mins))).join(", "), r.overnight ? "overnight" : ""].filter(Boolean).join(" · ");
+// Does a worker's usual week cover a family request? "full", "part" or "".
+CW.reqFit = (w, r) => { const days = (r.days || []).length ? r.days : CW.DAYS.map(d => d[0]); const res = [];
+  for (const d of days) { const wins = [...(r.times || []).map(b => b.split("-").map(CW.mins)), ...(r.overnight ? ["night"] : [])];
+    if (!wins.length) res.push(CW.cover(w, d, null)); else wins.forEach(x => res.push(CW.cover(w, d, x))); }
+  const any = (r.days || []).length ? res.every(x => x === "full") : res.some(x => x === "full");
+  return any ? "full" : res.some(Boolean) ? "part" : ""; };
+CW.bindBlocks = (box, add, max) => { const wire = () => box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { b.parentElement.remove(); add.disabled = false; });
+  add.onclick = () => { if (box.querySelectorAll(".cwblk").length >= max) return; box.insertAdjacentHTML("beforeend", CW.blockRow()); wire(); add.disabled = box.querySelectorAll(".cwblk").length >= max; box.querySelector(".cwblk:last-child input")?.focus(); };
+  wire(); };
+CW.insOk = w => w.insured && (!w.insurance_expiry || w.insurance_expiry >= CW.iso(new Date()));
+// A small editor for time blocks. Returns { get() } giving ["HH:MM-HH:MM", ...].
+CW.blockRow = (v = "") => { const [a, z] = v ? v.split("-") : ["", ""];
+  return `<span class="row cwblk" style="gap:6px;flex-wrap:nowrap"><input type="time" step="900" value="${esc(a)}" aria-label="From"> to <input type="time" step="900" value="${esc(z)}" aria-label="To"><button type="button" class="btn small quiet" data-rm aria-label="Remove these hours">✕</button></span>`; };
+CW.readBlocks = box => [...box.querySelectorAll(".cwblk")].map(r => { const [a, z] = [...r.querySelectorAll("input")].map(i => i.value); return a && z ? `${a}-${z}` : ""; }).filter(Boolean);
+CW.blockErr = list => { for (const b of list) { const [a, z] = b.split("-"); if (CW.mins(z) <= CW.mins(a)) return `Some hours end before they start (${CW.t12(CW.mins(a))} to ${CW.t12(CW.mins(z))}). For a shift that runs past midnight, tick Overnight instead.`; } return ""; };
 CW.ago = t => { if (!t) return ""; const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} weeks ago` : `${Math.round(d / 30)} months ago`; };
 // One month grid. mode "edit": tap a date to cycle free / away / pattern. mode "view": read only.
 CW.monthHTML = (w, offset, mode) => {
@@ -2624,7 +2664,7 @@ CW.monthHTML = (w, offset, mode) => {
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
   const cells = []; for (let i = 0; i < lead; i++) cells.push(`<span></span>`);
   for (let d = 1; d <= days; d++) { const iso = CW.iso(new Date(first.getFullYear(), first.getMonth(), d)), past = iso < today;
-    const extra = (w.avail_extra || []).includes(iso), away = (w.avail_away || []).includes(iso), pattern = ((w.availability || {})[CW.dayKey(iso)] || []).length > 0;
+    const extra = (w.avail_extra || []).includes(iso), away = (w.avail_away || []).includes(iso), pattern = CW.dayHas(w, CW.dayKey(iso));
     const cls = past ? "past" : away ? "away" : extra ? "extra" : pattern ? "pat" : "";
     const lab = `${d} ${first.toLocaleDateString("en-AU", { month: "long" })}: ${past ? "past" : away ? "away or booked" : extra ? "extra day free" : pattern ? "usually free" : "not usually free"}`;
     cells.push(mode === "edit" && !past ? `<button type="button" class="cwd ${cls}" data-date="${iso}" aria-label="${lab}">${d}</button>` : `<span class="cwd ${cls}" title="${lab}">${d}</span>`); }
@@ -2636,7 +2676,7 @@ CW.mountCal = (box, w, mode, onChange) => { let off = 0;
   const draw = () => { box.innerHTML = CW.monthHTML(w, off, mode);
     box.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => { off = Math.max(0, Math.min(5, off + +b.dataset.cal)); draw(); });
     box.querySelectorAll("[data-date]").forEach(b => b.onclick = () => { const iso = b.dataset.date, ex = w.avail_extra || [], aw = w.avail_away || [];
-      const pattern = ((w.availability || {})[CW.dayKey(iso)] || []).length > 0;
+      const pattern = CW.dayHas(w, CW.dayKey(iso));
       // Cycle: normal -> (extra free | away) -> the other -> normal
       if (ex.includes(iso)) { w.avail_extra = ex.filter(x => x !== iso); if (!pattern) w.avail_away = [...aw, iso]; }
       else if (aw.includes(iso)) { w.avail_away = aw.filter(x => x !== iso); if (pattern) w.avail_extra = ex; }
@@ -2654,7 +2694,8 @@ CW.RESP_FULL = `<div class="stack" style="gap:8px">
     <li><b>Check their Working with Children Check yourself</b> on the official state website. Tap <b>Check this worker</b> in your conversation once they've replied; it copies their details and opens the right page.</li>
     <li><b>Meet them first</b>, somewhere public or at home with you there, and see their photo ID.</li>
     <li><b>Ask for references</b> and call them.</li>
-    <li>Check their <b>insurance, qualifications and ABN</b> if they work for themselves, and their <b>NDIS worker screening</b> if you're paying with NDIS funds.</li>
+    <li>If they work for themselves, ask to see their <b>public liability insurance certificate</b>, qualifications and ABN. Check their <b>NDIS worker screening</b> if you're paying with NDIS funds.</li>
+    <li>If they'll drive your child anywhere, see their <b>driver's licence and car insurance</b>, and agree on car seats or boosters.</li>
     <li>Agree hours, rates, cancellations and how payment works <b>in writing</b>.</li>
     <li>Start with short sessions while you're nearby, and <b>trust your instincts</b>. If something doesn't feel right, don't go ahead, and tell us.</li>
   </ul>
@@ -2711,6 +2752,9 @@ async function carersSearchView(){
         <div class="chips pick">${CW.EXPERIENCE.map(([k, l]) => `<label class="chip"><input type="checkbox" name="cwExp" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
       <label class="row" style="gap:8px"><input type="checkbox" id="cwAll" checked> <span>Only show workers who cover <b>everything</b> I've ticked</span></label>
       <div class="grid2"><label class="f">Day <select id="cwDay"><option value="">Any day</option>${CW.DAYS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+        <div class="f"><span>Time <small>Optional</small></span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="time" id="cwFrom" step="900" aria-label="From"> to <input type="time" id="cwTo" step="900" aria-label="To"></span>
+          <label class="row small" style="gap:6px"><input type="checkbox" id="cwNight"> Overnight shift instead</label></div></div>
+      <div class="grid2"><label class="f">Kind of work <select id="cwKind"><option value="">Either</option>${CW.KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
         <label class="f">Child's age <select id="cwAge"><option value="">Any age</option>${CW.AGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
       <label class="f">Free on a particular date <small>Optional</small><input type="date" id="cwDate" min="${CW.iso(new Date())}"></label>
       <div><button class="btn primary" type="submit">Search</button></div><p class="small" id="cwErr" role="alert" style="color:var(--bad)"></p></form>
@@ -2724,27 +2768,41 @@ async function carersSearchView(){
     try { let rows = await CW.rpc("search_workers", { p_lat: place.lat, p_lng: place.lng, p_km: +$("cwKm").value });
       const pick = n => [...view.querySelectorAll(`[name=${n}]:checked`)].map(x => x.value);
       const svcs = pick("cwSvc"), exps = pick("cwExp"), all = $("cwAll").checked, want = svcs.length + exps.length;
-      const day = $("cwDay").value, age = $("cwAge").value, date = $("cwDate").value;
-      rows.forEach(w => { w._want = want; w._hit = svcs.filter(k => (w.services || []).includes(k)).length + exps.filter(k => (w.experience || []).includes(k)).length; });
+      const day = $("cwDay").value, age = $("cwAge").value, date = $("cwDate").value, kind = $("cwKind").value;
+      const f = $("cwFrom").value, t = $("cwTo").value, night = $("cwNight").checked;
+      if (!night && (f || t) && !(f && t)) { box.innerHTML = ""; $("cwErr").textContent = "Choose both a start and finish time, or leave both empty."; return; }
+      if (!night && f && t && CW.mins(t) <= CW.mins(f)) { box.innerHTML = ""; $("cwErr").textContent = "The finish time needs to be after the start time. For a shift past midnight, tick Overnight."; return; }
+      const win = night ? "night" : f && t ? [CW.mins(f), CW.mins(t)] : null;
+      rows.forEach(w => { w._want = want; w._hit = svcs.filter(k => (w.services || []).includes(k)).length + exps.filter(k => (w.experience || []).includes(k)).length;
+        w._fit = date ? CW.freeOn(w, date, win) : day ? (CW.cover(w, day, win) || ((w.avail_extra || []).some(d => CW.dayKey(d) === day && !(w.avail_away || []).includes(d)) ? "full" : ""))
+          : win ? (CW.DAYS.some(([d]) => CW.cover(w, d, win) === "full") ? "full" : CW.DAYS.some(([d]) => CW.cover(w, d, win)) ? "part" : "") : "full";
+        w._win = (date || day || win) ? { date, day, win } : null; });
       rows = rows.filter(w => (!want || (all ? w._hit === want : w._hit > 0)) && (!age || (w.ages || []).includes(age))
-        && (!day || ((w.availability || {})[day] || []).length || (w.avail_extra || []).some(d => CW.dayKey(d) === day)) && (!date || CW.freeOn(w, date)));
-      if (date) rows.forEach(w => w._on = date);
-      if (want) rows.sort((a, b) => b._hit - a._hit || a.dist_km - b.dist_km);
+        && (!kind || (w.work_kinds || ["regular"]).includes(kind)) && w._fit);
+      rows.sort((a, b) => (a._fit === "full" ? 0 : 1) - (b._fit === "full" ? 0 : 1) || (want ? b._hit - a._hit : 0) || a.dist_km - b.dist_km);
       const urls = await CW.photoUrls(rows.map(w => w.photo_path));
-      box.innerHTML = rows.length ? `<p class="small muted">${rows.length} support worker${rows.length === 1 ? "" : "s"} near ${esc(place.suburb)}, ${want ? "best match first" : "closest first"}</p><div class="kids">${rows.map(w => CW.card(w, urls[w.photo_path])).join("")}</div>`
+      box.innerHTML = rows.length ? `<p class="small muted">${rows.length} support worker${rows.length === 1 ? "" : "s"} near ${esc(place.suburb)}, ${want || win ? "best match first" : "closest first"}</p><div class="kids">${rows.map(w => CW.card(w, urls[w.photo_path])).join("")}</div>`
         : `<div class="card stack"><h2>${want ? "No exact match" : "No one listed"} near ${esc(place.suburb)} yet</h2><p>The directory is new and growing. Try a wider distance${want && $("cwAll").checked ? `, or untick “everything I've ticked” to see close matches` : ""}, or <a href="#/carers/request">post what you need</a> so support workers near you can get in touch.</p>
           <p class="small muted">Know a great support worker? Send them to spectrumhomeed.com/app to list themselves for free.</p></div>`; }
     catch(e){ box.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; } };
   $("cwForm").onsubmit = e => { e.preventDefault(); run(); };
   if (saved) run();
 }
+CW.fitLine = w => { const { date, day, win } = w._win;
+  const when = date ? new Date(date + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) : day ? CW.label(CW.DAYS, day) : "";
+  const hrs = win === "night" ? "overnight" : win ? CW.range(win) : "";
+  const what = [when, hrs].filter(Boolean).join(" ");
+  const theirs = day || date ? CW.dayText(w, day || CW.dayKey(date)) : "";
+  return w._fit === "full" ? `<p class="small"><b>✓ Usually free ${esc(what)}</b> <span class="muted">(confirm with them)</span></p>`
+    : `<p class="small"><b>Free for part of ${esc(what)}</b>${theirs ? ` <span class="muted">(${esc(theirs)})</span>` : ""}</p>`; };
 CW.card = (w, url) => `<a class="card stack cwcard" href="#/carers/worker/${esc(w.user_id)}" style="gap:10px;text-decoration:none;color:inherit">
   <div class="row" style="gap:12px;flex-wrap:nowrap">${CW.avatar(url, w.first_name)}<div class="stack" style="gap:2px"><h3 style="margin:0">${esc(w.first_name)}</h3>
     <span class="small muted">${esc(w.suburb)} · about ${esc(w.dist_km)} km away</span>${w.rate_min ? `<span class="small">$${esc(w.rate_min)}${w.rate_max && w.rate_max !== w.rate_min ? `–$${esc(w.rate_max)}` : ""} an hour</span>` : ""}</div></div>
   <div class="chips">${CW.chips(CW.SERVICES, (w.services || []).slice(0, 4))}</div>
   ${(w.experience || []).length ? `<p class="small"><b>Experience:</b> ${esc((w.experience || []).slice(0, 4).map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}</p>` : ""}
   ${w._want ? `<p class="small"><b>${w._hit === w._want ? "✓ Covers everything you ticked" : `Covers ${w._hit} of the ${w._want} things you ticked`}</b></p>` : ""}
-  ${w._on ? `<p class="small"><b>✓ Usually free on ${esc(new Date(w._on + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }))}</b> <span class="muted">(confirm with them)</span></p>` : ""}
+  ${w._win ? CW.fitLine(w) : ""}
+  ${(w.work_kinds || ["regular"]).length === 1 ? `<p class="small muted">${w.work_kinds?.[0] === "casual" ? "Looking for one-off or casual shifts" : "Looking for regular, ongoing clients"}</p>` : ""}
   ${w.avail_updated_at ? `<p class="small muted">Availability updated ${esc(CW.ago(w.avail_updated_at))}</p>` : ""}
   <p class="small muted">🪪 ${esc(CW.CHECK_NAME[w.wwc_state] || "Check")} details provided (${esc(w.wwc_state)}), expires ${esc(CW.monthYr(w.wwc_expiry))}. <b>Check it yourself before booking.</b></p></a>`;
 
@@ -2764,16 +2822,16 @@ async function workerProfileView(id){
       <div class="stack" style="gap:6px"><b>Support offered</b><div class="chips">${CW.chips(CW.SERVICES, w.services)}</div></div>
       ${(w.experience || []).length ? `<div class="stack" style="gap:6px"><b>Experience with</b><div class="chips">${CW.chips(CW.EXPERIENCE, w.experience)}</div></div>` : ""}
       ${(w.ages || []).length ? `<div class="stack" style="gap:6px"><b>Ages</b><div class="chips">${CW.chips(CW.AGES, w.ages)}</div></div>` : ""}
-      <div class="stack" style="gap:6px"><b>Usually available</b><div style="overflow-x:auto"><table class="cwavail"><tr><th></th>${CW.DAYS.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
-        ${CW.SLOTS.map(([s, l]) => `<tr><th>${l}</th>${CW.DAYS.map(([d]) => `<td>${(avail[d] || []).includes(s) ? "✓" : ""}</td>`).join("")}</tr>`).join("")}</table></div>
+      <div class="stack" style="gap:6px"><b>Usually available</b>${CW.weekText(w) ? `<ul class="stack" style="gap:2px;margin:0;padding-left:20px">${CW.weekText(w)}</ul>` : `<p class="small muted">No regular hours listed. Ask ${esc(w.first_name)} when they're free.</p>`}
+        <p class="small">${(w.work_kinds || ["regular"]).map(k => esc(CW.label(CW.KINDS, k))).join(" · ")}</p>
         ${avail.notes ? `<p class="small">${esc(avail.notes)}</p>` : ""}
         <div id="cwProfCal"></div><p class="small muted">${w.avail_updated_at ? `Availability updated ${esc(CW.ago(w.avail_updated_at))}. ` : ""}This is a guide only. Confirm days and times with ${esc(w.first_name)}.</p></div>
       <ul class="small stack" style="gap:4px;padding-left:20px;margin:0">
         ${(w.quals || []).map(q => `<li>${esc(CW.label(CW.QUALS, q))} <span class="muted">(as stated by ${esc(w.first_name)})</span></li>`).join("")}
         <li>🪪 ${esc(CW.CHECK_NAME[w.wwc_state] || "Working with Children Check")} details provided (${esc(w.wwc_state)}), expires ${esc(CW.niceD(w.wwc_expiry))}</li>
         ${w.ndis_cleared ? `<li>NDIS worker screening details provided</li>` : ""}${w.ndis_registered ? `<li>Says they're an NDIS registered provider</li>` : ""}
-        ${w.insured ? `<li>Says they hold public liability insurance</li>` : ""}${w.abn_given ? `<li>ABN provided</li>` : ""}
-        ${w.has_licence ? `<li>Driver's licence${w.has_car ? " and own car" : ""}</li>` : ""}${w.languages ? `<li>Languages: ${esc(w.languages)}</li>` : ""}</ul>
+        ${CW.insOk(w) ? `<li>Says they hold public liability insurance${w.insurance_expiry ? ` (until ${esc(CW.niceD(w.insurance_expiry))})` : ""}</li>` : w.insured ? `<li>Public liability insurance listed as expired</li>` : ""}${w.abn_given ? `<li>ABN provided</li>` : ""}
+        ${w.has_licence ? `<li>Driver's licence${w.has_car ? ` and own car${w.car_insurance ? ` (${esc(CW.label(CW.CARINS, w.car_insurance).toLowerCase())} car insurance)` : ""}` : ""}</li>` : ""}${w.languages ? `<li>Languages: ${esc(w.languages)}</li>` : ""}</ul>
     </div>
     <div class="card stack" style="border-color:var(--accent)">${CW.RESP_FULL}</div>
     ${own ? `<p class="banner">This is how families see your listing. <a href="#/carers/me">Edit it</a></p>` : w.live ? `<form class="card stack" id="cwMsgForm"><h2>Message ${esc(w.first_name)}</h2>
@@ -2816,19 +2874,25 @@ async function carerRequestView(){
   view.innerHTML = `<div class="stack" style="gap:20px;max-width:760px"><a class="small" href="#/carers">← Back to search</a>
     <div class="stack" style="gap:6px"><h1>Post what you need</h1><p class="muted">Support workers near you can see your request and message you. They only see your suburb and what you write below, never your name or email.</p></div>
     ${open.length ? `<div class="card stack"><h2>Your open requests</h2>${open.map(r => `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px">
-      <span>${esc(r.suburb)} · ${esc((r.services || []).map(k => CW.label(CW.SERVICES, k)).join(", ") || "Support")} <span class="small muted">· closes ${esc(CW.niceD(r.expires_at))}</span></span>
+      <span>${esc(r.suburb)} · ${esc((r.services || []).map(k => CW.label(CW.SERVICES, k)).join(", ") || "Support")}${CW.reqWhen(r) ? ` <span class="small">· ${esc(CW.reqWhen(r))}</span>` : ""} <span class="small muted">· closes ${esc(CW.niceD(r.expires_at))}</span></span>
       <button class="btn small quiet" data-close="${esc(r.id)}">Close</button></div>`).join("")}</div>` : ""}
     <form class="card stack" id="rqForm">
       <label class="f">Your suburb ${CW.placePicker("rqPlace", saved)}</label>
       <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Support you're looking for</b></legend><div class="chips pick">${CW.SERVICES.map(([k, l]) => `<label class="chip"><input type="checkbox" name="rqS" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
+      <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Regular or one-off?</b></legend><div class="chips pick">
+        <label class="chip"><input type="radio" name="rqK" value="regular" checked> Regular, ongoing (same days each week)</label><label class="chip"><input type="radio" name="rqK" value="casual"> One-off or casual</label><label class="chip"><input type="radio" name="rqK" value="either"> Either</label></div>
+        <span class="small muted">Regular support usually works best: your child gets to know one person, and good workers look for steady clients.</span></fieldset>
       <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Which days?</b></legend><div class="chips pick">${CW.DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" name="rqD" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
+      <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>What times?</b> <span class="small muted">Optional. Short shifts are fine: workers often fit them around other clients.</span></legend>
+        <div id="rqTimes" class="stack" style="gap:6px">${CW.blockRow()}</div><div class="row"><button type="button" class="btn small quiet" id="rqAddT">+ Add another time</button>
+        <label class="row" style="gap:6px"><input type="checkbox" id="rqNight"> Overnight (for example 7pm to 7am)</label></div></fieldset>
       <label class="f">Child's age <select id="rqAge"><option value="">Prefer not to say</option>${CW.AGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
       <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend><b>Helpful experience</b> <span class="small muted">Optional</span></legend><div class="chips pick">${CW.EXPERIENCE.map(([k, l]) => `<label class="chip"><input type="checkbox" name="rqN" value="${k}"> ${l}</label>`).join("")}</div></fieldset>
       <label class="f">Anything else <small>Up to 500 characters. Please don't include your child's name, your address or phone number.</small><textarea id="rqNote" rows="4" maxlength="500"></textarea></label>
       <p class="small muted">🛡️ ${CW.RESP_SHORT}</p>
       <div><button class="btn primary" type="submit">Post my request</button></div><p class="small" id="rqErr" role="alert" style="color:var(--bad)"></p>
       <p class="small muted">Requests close by themselves after 60 days.</p></form></div>`;
-  let place = saved; CW.bindPicker("rqPlace", p => place = p);
+  let place = saved; CW.bindPicker("rqPlace", p => place = p); CW.bindBlocks($("rqTimes"), $("rqAddT"), 4);
   view.querySelectorAll("[data-close]").forEach(b => b.onclick = async () => { await CW.rpc("close_request", { rid: b.dataset.close }); toast("Request closed"); carerRequestView(); });
   $("rqForm").onsubmit = async e => { e.preventDefault(); const err = $("rqErr"); err.textContent = "";
     if (!place) { err.textContent = "Choose your suburb from the list."; return; }
@@ -2836,8 +2900,9 @@ async function carerRequestView(){
     if (!pick("rqS").length) { err.textContent = "Choose at least one type of support."; return; }
     const note = $("rqNote").value.trim();
     if (/[\w.+-]+@[\w-]+\.\w|(\+?\d[\d\s-]{7,}\d)/.test(note)) { err.textContent = "Please take out email addresses and phone numbers. Workers can message you in the app."; return; }
+    const times = CW.readBlocks($("rqTimes")), tErr = CW.blockErr(times); if (tErr) { err.textContent = tErr; return; }
     try { CW.must(await db.sb.from("carer_requests").insert({ suburb: place.suburb, postcode: place.postcode, state: place.state, lat: place.lat, lng: place.lng,
-        services: pick("rqS"), days: pick("rqD"), needs: pick("rqN"), age_band: $("rqAge").value || null, note: note || null }));
+        services: pick("rqS"), days: pick("rqD"), needs: pick("rqN"), times, overnight: $("rqNight").checked, kind: view.querySelector("[name=rqK]:checked")?.value || "regular", age_band: $("rqAge").value || null, note: note || null }));
       toast("Posted. We'll email you when a support worker messages you."); carerRequestView(); }
     catch(ex){ err.textContent = ex.message; } };
 }
@@ -2929,6 +2994,7 @@ async function workerHomeView(){
     <div class="stack" style="gap:6px"><h1>Your support worker listing</h1><p class="muted">Free to list. Families with autistic, nonverbal and high-support children find you by suburb and message you here.</p></div>
     <div class="card stack" style="${live ? "border-color:var(--good)" : "border-color:var(--accent)"}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Status: ${esc(st[0])}</h2><a class="btn ${w ? "quiet" : "primary"}" href="#/carers/me">${w ? "Edit listing" : "Create your listing"}</a></div>
       <p>${esc(st[1])}</p>${live && daysLeft !== null && daysLeft <= 30 ? `<p class="banner">Your check expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Renew it and update your listing so it stays live.</p>` : ""}
+      ${w && w.insured && w.insurance_expiry && (new Date(w.insurance_expiry) - new Date()) / 864e5 <= 30 ? `<p class="banner">${w.insurance_expiry < CW.iso(new Date()) ? "Your public liability insurance has expired, so families now see it as expired." : `Your public liability insurance ends on ${esc(CW.niceD(w.insurance_expiry))}.`} Renew it, then update the date in <a href="#/carers/me">your listing</a>.</p>` : ""}
       ${w && live ? `<p class="small"><a href="#/carers/worker/${esc(user.id)}">See your listing as families see it</a></p>` : ""}</div>
     ${w && live && (!w.avail_updated_at || Date.now() - new Date(w.avail_updated_at) > 14 * 864e5) ? `<div class="card stack" style="border-color:var(--accent)" id="wkNudge"><h2 style="margin:0">Is your availability still right?</h2>
       <p>Families search by date, so an up-to-date calendar brings you the right messages.${w.avail_updated_at ? ` You last updated it ${esc(CW.ago(w.avail_updated_at))}.` : ""}</p>
@@ -2942,7 +3008,8 @@ async function workerHomeView(){
     $("wkReq").innerHTML = `<h2 style="margin:0">Families looking for help near you</h2>` + (rq.length ? rq.map(r => `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
       <b>${esc(r.suburb)} <span class="small muted">· about ${esc(r.dist_km)} km · posted ${esc(CW.niceD(r.created_at))}</span></b>
       <div class="chips">${CW.chips(CW.SERVICES, r.services)}</div>
-      <span class="small">${r.days?.length ? `Days: ${esc(r.days.map(k => CW.label(CW.DAYS, k)).join(", "))}. ` : ""}${r.age_band ? `Child aged ${esc(CW.label(CW.AGES, r.age_band))}. ` : ""}${r.needs?.length ? `Helpful: ${esc(r.needs.map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}.` : ""}</span>
+      <span class="small"><b>${esc(CW.reqWhen(r))}</b>${(r.days?.length || r.times?.length || r.overnight) ? (CW.reqFit(w, r) === "full" ? ` <span class="chip" style="background:var(--good);color:#fff">Fits your usual hours</span>` : CW.reqFit(w, r) ? ` <span class="chip">Partly fits your hours</span>` : "") : ""}</span>
+      <span class="small">${r.age_band ? `Child aged ${esc(CW.label(CW.AGES, r.age_band))}. ` : ""}${r.needs?.length ? `Helpful: ${esc(r.needs.map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}.` : ""}</span>
       ${r.note ? `<p class="small" style="white-space:pre-wrap">${esc(r.note)}</p>` : ""}
       <div>${r.contacted ? `<span class="chip">You've messaged this family</span>` : `<a class="btn small primary" href="#/carers/family/${esc(r.id)}">Message this family</a>`}</div></div>`).join("") : `<p class="muted">No open requests near you right now. Families can still find you in search.</p>`); }
   catch(e){ $("wkReq").innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; }
@@ -2978,15 +3045,19 @@ async function workerEditView(){
         <label class="f">Languages <small>Optional</small><input type="text" id="wkLang" maxlength="120" value="${esc(w.languages || "")}"></label></div>
       <div class="card stack"><h2>Where you work</h2><div class="grid2"><label class="f">Your suburb ${CW.placePicker("wkPlace", place0)}</label>
         <label class="f">How far will you travel? <select id="wkKm">${[5, 10, 20, 30, 50, 80, 120].map(k => `<option value="${k}"${(w.travel_km || 20) === k ? " selected" : ""}>Up to ${k} km</option>`).join("")}</select></label></div>
-        <div class="row"><label class="row"><input type="checkbox" id="wkLic"${w.has_licence ? " checked" : ""}> Driver's licence</label><label class="row"><input type="checkbox" id="wkCar"${w.has_car ? " checked" : ""}> Own car</label></div></div>
+        <div class="row"><label class="row"><input type="checkbox" id="wkLic"${w.has_licence ? " checked" : ""}> Driver's licence</label><label class="row"><input type="checkbox" id="wkCar"${w.has_car ? " checked" : ""}> Own car</label></div>
+        <label class="f" id="wkCiW"${w.has_car ? "" : " hidden"}>Car insurance <small>Families will ask about this if you drive their child</small><select id="wkCi"><option value="">Choose…</option>${CW.CARINS.map(([k, l]) => `<option value="${k}"${w.car_insurance === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
       <div class="card stack"><h2>What you offer</h2><b>Support</b>${box("wkS", CW.SERVICES, w.services)}<b>Experience with</b>${box("wkE", CW.EXPERIENCE, w.experience)}<b>Ages you work with</b>${box("wkA", CW.AGES, w.ages)}
-        <b>Usually available</b><div style="overflow-x:auto"><table class="cwavail"><tr><th></th>${CW.DAYS.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
-        ${CW.SLOTS.map(([s, l]) => `<tr><th>${l}</th>${CW.DAYS.map(([d]) => `<td><input type="checkbox" aria-label="${l} ${d}" data-av="${d}" value="${s}"${has(av[d], s) ? " checked" : ""}></td>`).join("")}</tr>`).join("")}</table></div>
-        <label class="f">Availability notes <small>Optional, for example "school holidays only" or "overnights by arrangement"</small><input type="text" id="wkAvN" maxlength="200" value="${esc(av.notes || "")}"></label>
+        <b>Kind of work you're after</b><div class="chips pick">${CW.KINDS.map(([k, l]) => `<label class="chip"><input type="checkbox" name="wkK" value="${k}"${(w.work_kinds || ["regular"]).includes(k) ? " checked" : ""}> ${l}</label>`).join("")}</div>
+        <div class="stack" style="gap:6px"><b>Hours you're usually free</b><span class="small muted">Add the times each day when you could take on a family, even short gaps between other clients (for example 9 to 11am, or 3 to 6:30pm). Families search by day and time.</span>
+        <div class="stack cwweek" style="gap:10px">${CW.DAYS.map(([d, l]) => `<div class="cwday" data-day="${d}"><b>${l}</b><div class="stack" style="gap:6px"><div class="stack cwbl" style="gap:6px">${CW.blocks(w, d).map(([a, z]) => CW.blockRow(`${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}-${String(Math.floor(z / 60)).padStart(2, "0")}:${String(z % 60).padStart(2, "0")}`)).join("")}</div>
+          <div class="row" style="gap:10px"><button type="button" class="btn small quiet" data-add>+ Add hours</button><label class="row small" style="gap:6px"><input type="checkbox" data-night${CW.night(w, d) ? " checked" : ""}> Overnight (7pm–7am)</label>${d === "mon" ? `<button type="button" class="btn small quiet" id="wkCopy">Copy Monday to Tue–Fri</button>` : ""}</div></div></div>`).join("")}</div></div>
+        <label class="f">Availability notes <small>Optional, for example "school holidays only" or "can't do Fridays in term 4"</small><input type="text" id="wkAvN" maxlength="200" value="${esc(av.notes || "")}"></label>
         <div class="stack" style="gap:6px"><b>Specific dates</b><span class="small muted">Tap a date to mark an <b>extra day you're free</b> (like school holidays) or a day you're <b>away or booked</b>. Tap again to change it back. Families can search for a date, so keeping this up to date brings you the right messages.</span>
         <div id="wkCal"></div></div></div>
       <div class="card stack"><h2>Qualifications and business</h2>${box("wkQ", CW.QUALS, w.quals)}
         <div class="row"><label class="row"><input type="checkbox" id="wkIns"${w.insured ? " checked" : ""}> I hold public liability insurance</label><label class="row"><input type="checkbox" id="wkNr"${w.ndis_registered ? " checked" : ""}> I'm an NDIS registered provider</label></div>
+        <label class="f" id="wkInsXW"${w.insured ? "" : " hidden"}>Insurance end date <small>Families see this date and may ask for your certificate. We'll remind you before it ends.</small><input type="date" id="wkInsX" value="${esc(w.insurance_expiry || "")}"></label>
         <div class="grid2"><label class="f">ABN <small>Optional. 11 digits</small><input type="text" id="wkAbn" inputmode="numeric" maxlength="14" value="${esc(w.abn || "")}"></label>
           <label class="f">NDIS worker screening ID <small>Optional</small><input type="text" id="wkNdis" maxlength="30" value="${esc(w.ndis_number || "")}"></label></div>
         <label class="f">NDIS screening expiry <small>Optional</small><input type="date" id="wkNdisX" value="${esc(w.ndis_expiry || "")}"></label></div>
@@ -3005,9 +3076,21 @@ async function workerEditView(){
     </form></div>`;
   let place = place0, photo = null, doc = null, wsTouched = !!w.wwc_state;
   const calW = { availability: JSON.parse(JSON.stringify(av)), avail_extra: [...(w.avail_extra || [])], avail_away: [...(w.avail_away || [])] };
-  const syncPattern = () => { const a = {}; view.querySelectorAll("[data-av]:checked").forEach(c => (a[c.dataset.av] = a[c.dataset.av] || []).push(c.value)); calW.availability = a; };
+  const readWeek = () => { const a = {}, night = [];
+    view.querySelectorAll(".cwday").forEach(r => { const d = r.dataset.day, b = CW.readBlocks(r.querySelector(".cwbl")); if (b.length) a[d] = b; if (r.querySelector("[data-night]").checked) night.push(d); });
+    if (night.length) a.night = night; return a; };
+  const syncPattern = () => { calW.availability = readWeek(); cal.redraw(); };
   const cal = CW.mountCal($("wkCal"), calW, "edit");
-  view.querySelectorAll("[data-av]").forEach(c => c.addEventListener("change", () => { syncPattern(); cal.redraw(); }));
+  const wireDay = r => { const bl = r.querySelector(".cwbl"), add = r.querySelector("[data-add]");
+    const wire = () => { bl.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { b.parentElement.remove(); add.disabled = false; syncPattern(); }); bl.querySelectorAll("input").forEach(i => i.onchange = syncPattern); };
+    add.onclick = () => { if (bl.querySelectorAll(".cwblk").length >= 4) return; bl.insertAdjacentHTML("beforeend", CW.blockRow()); wire(); add.disabled = bl.querySelectorAll(".cwblk").length >= 4; bl.querySelector(".cwblk:last-child input").focus(); };
+    r.querySelector("[data-night]").onchange = syncPattern; wire(); r._wire = wire; };
+  view.querySelectorAll(".cwday").forEach(wireDay);
+  $("wkCopy").onclick = () => { const mon = view.querySelector('.cwday[data-day="mon"]'), src = CW.readBlocks(mon.querySelector(".cwbl")), nt = mon.querySelector("[data-night]").checked;
+    ["tue", "wed", "thu", "fri"].forEach(d => { const r = view.querySelector(`.cwday[data-day="${d}"]`); r.querySelector(".cwbl").innerHTML = src.map(b => CW.blockRow(b)).join(""); r.querySelector("[data-night]").checked = nt; r._wire(); });
+    syncPattern(); toast("Copied Monday's hours to Tuesday to Friday"); };
+  $("wkCar").onchange = () => $("wkCiW").hidden = !$("wkCar").checked;
+  $("wkIns").onchange = () => $("wkInsXW").hidden = !$("wkIns").checked;
   $("wkWs").onchange = () => wsTouched = true;
   CW.bindPicker("wkPlace", p => { place = p; if (p && !wsTouched) $("wkWs").value = p.state; });
   $("wkPhoto").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = await shrinkImage(f); $("wkAv").innerHTML = CW.avatar(URL.createObjectURL(photo), "", 80); } catch(ex){ toast(ex.message); } };
@@ -3018,6 +3101,9 @@ async function workerEditView(){
     if (!place) return err.textContent = "Choose your suburb from the list.";
     if (!pick("wkS").length) return err.textContent = "Choose at least one type of support you offer.";
     if (abn && !/^\d{11}$/.test(abn)) return err.textContent = "An ABN has 11 digits.";
+    const week = readWeek(); for (const d of CW.DAYS) { const e2 = CW.blockErr(week[d[0]] || []); if (e2) return err.textContent = `${d[1]}: ${e2}`; }
+    if (!pick("wkK").length) return err.textContent = "Choose regular work, casual shifts, or both.";
+    if ($("wkIns").checked && !$("wkInsX").value) return err.textContent = "Add the date your public liability insurance ends.";
     if (!$("wkWx").value || $("wkWx").value < new Date().toISOString().slice(0, 10)) return err.textContent = "Enter your check's expiry date. It needs to be in the future.";
     if (["NSW", "NT"].includes($("wkWs").value) && !$("wkWd").value) return err.textContent = `${$("wkWs").value} checks need your date of birth so families can check you.`;
     if (!doc && !w.wwc_doc) return err.textContent = "Upload a photo of your check.";
@@ -3025,11 +3111,11 @@ async function workerEditView(){
     const go = $("wkGo"); go.disabled = true; go.textContent = "Saving…";
     try {
       const up = async (bucket, blob) => { const path = `${user.id}/${uuid()}.jpg`; CW.must(await db.sb.storage.from(bucket).upload(path, blob, { contentType: "image/jpeg", upsert: false })); return path; };
-      const av = {}; view.querySelectorAll("[data-av]:checked").forEach(c => (av[c.dataset.av] = av[c.dataset.av] || []).push(c.value)); if ($("wkAvN").value.trim()) av.notes = $("wkAvN").value.trim();
+      const av = readWeek(); if ($("wkAvN").value.trim()) av.notes = $("wkAvN").value.trim();
       const rec = { first_name: $("wkFirst").value.trim(), suburb: place.suburb, postcode: place.postcode, state: place.state, lat: place.lat, lng: place.lng, travel_km: +$("wkKm").value,
         about: $("wkAbout").value.trim() || null, services: pick("wkS"), experience: pick("wkE"), ages: pick("wkA"), quals: pick("wkQ"), availability: av,
         rate_min: $("wkRmin").value ? +$("wkRmin").value : null, rate_max: $("wkRmax").value ? +$("wkRmax").value : null, has_car: $("wkCar").checked, has_licence: $("wkLic").checked,
-        insured: $("wkIns").checked, ndis_registered: $("wkNr").checked, languages: $("wkLang").value.trim() || null, abn: abn || null,
+        insured: $("wkIns").checked, insurance_expiry: $("wkIns").checked ? $("wkInsX").value || null : null, car_insurance: $("wkCar").checked ? $("wkCi").value || null : null, work_kinds: pick("wkK"), ndis_registered: $("wkNr").checked, languages: $("wkLang").value.trim() || null, abn: abn || null,
         wwc_state: $("wkWs").value, wwc_number: $("wkWn").value.trim(), wwc_given: $("wkWg").value.trim(), wwc_family: $("wkWf").value.trim(), wwc_expiry: $("wkWx").value, wwc_dob: $("wkWd").value || null,
         ndis_number: $("wkNdis").value.trim() || null, ndis_expiry: $("wkNdisX").value || null, consent_at: w.consent_at || new Date().toISOString(),
         avail_extra: calW.avail_extra, avail_away: calW.avail_away };
