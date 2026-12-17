@@ -119,7 +119,7 @@ ${steps}
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), html);
 }
-const urls = [["", "1.0"], ["home-education/", "0.9"], ["install/", "0.6"], ...ORDER.map(k => [`home-education/${META[k].slug}/`, "0.8"]), ["board/", "0.7"], ["privacy.html", "0.3"], ["terms.html", "0.3"]];
+const urls = [["", "1.0"], ["home-education/", "0.9"], ["install/", "0.6"], ["example/", "0.8"], ...ORDER.map(k => [`home-education/${META[k].slug}/`, "0.8"]), ["board/", "0.7"], ["privacy.html", "0.3"], ["terms.html", "0.3"]];
 fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([u, p]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${today}</lastmod><priority>${p}</priority></url>`).join("\n")}
