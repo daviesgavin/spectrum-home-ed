@@ -3125,7 +3125,7 @@ async function workerEditView(){
       <div class="card stack" style="border-color:var(--accent)"><h2>Your Working with Children Check</h2>
         <p class="small">Required. Enter the details exactly as they appear on your check, and upload a clear photo of your card or clearance email. This is checked automatically, and if anything doesn't match, Gavin takes a quick look. Your number and full name are only shown to a family after you've replied to them, so they can check you themselves.</p>
         <div class="grid2"><label class="f">State or territory that issued it <select id="wkWs">${CW.STATES.map(s => `<option${(w.wwc_state || w.state) === s ? " selected" : ""}>${s}</option>`).join("")}</select></label>
-          <label class="f">Check or card number <input type="text" id="wkWn" maxlength="30" required value="${esc(w.wwc_number || "")}" autocomplete="off"></label></div>
+          <label class="f">Check or card number <small>Exactly as printed on your card</small><input type="text" id="wkWn" maxlength="30" required inputmode="text" placeholder="For example 1234567" value="${esc(w.wwc_number || "")}" autocomplete="off"></label></div>
         <div class="grid2"><label class="f">First name on the check <input type="text" id="wkWg" maxlength="60" required value="${esc(w.wwc_given || "")}"></label>
           <label class="f">Family name on the check <input type="text" id="wkWf" maxlength="60" required value="${esc(w.wwc_family || "")}"></label></div>
         <div class="grid2"><label class="f">Expiry date <input type="date" id="wkWx" required value="${esc(w.wwc_expiry || "")}"></label>
@@ -3166,6 +3166,8 @@ async function workerEditView(){
     if (!place) return err.textContent = "Choose your suburb from the list.";
     if (!pick("wkS").length) return err.textContent = "Choose at least one type of support you offer.";
     if (abn && !/^\d{11}$/.test(abn)) return err.textContent = "An ABN has 11 digits.";
+    const wn = $("wkWn").value.trim(), wnDigits = (wn.match(/\d/g) || []).length;
+    if (wnDigits < 5) return err.textContent = "Enter your Working with Children Check number exactly as it's printed on your card (it includes numbers). If you're still waiting for your card, save your listing later once it arrives.";
     const week = readWeek(); for (const d of CW.DAYS) { const e2 = CW.blockErr(week[d[0]] || []); if (e2) return err.textContent = `${d[1]}: ${e2}`; }
     if (!pick("wkK").length) return err.textContent = "Choose regular work, casual shifts, or both.";
     if ($("wkIns").checked && !$("wkInsX").value) return err.textContent = "Add the date your public liability insurance ends.";
