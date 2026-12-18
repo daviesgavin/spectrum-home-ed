@@ -106,8 +106,8 @@ Deno.serve(async (req) => {
   if (!tok?.value || req.headers.get("x-cron-key") !== String(tok.value)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 401 });
   let body: any = {}; try { body = await req.json(); } catch { /* empty */ }
   if (body?.send) { // the scheduled helper replying to a family: copy every admin in
-    const { data: adms } = await admin.from("admins").select("email");
-    return sendOne(body.send, "helper", [...new Set((adms ?? []).map((a: any) => String(a.email).toLowerCase()).filter(Boolean))]);
+    const { data: adms } = body.send.copy_admins === false ? { data: [] } : await admin.from("admins").select("email");
+    return sendOne(body.send, body.send.copy_admins === false ? "test" : "helper", [...new Set((adms ?? []).map((a: any) => String(a.email).toLowerCase()).filter(Boolean))]);
   }
 
   // ---------- Help or feedback message: email the admins ----------

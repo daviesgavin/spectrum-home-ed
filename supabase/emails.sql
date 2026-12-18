@@ -39,3 +39,7 @@ begin
 end $$;
 revoke all on function public.admin_sent_emails() from public, anon;
 grant execute on function public.admin_sent_emails() to authenticated;
+
+-- The edge function writes the log with the service role.
+grant select, insert, update on public.admin_emails to service_role;
+grant usage, select on all sequences in schema public to service_role;
