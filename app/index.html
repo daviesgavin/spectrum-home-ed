@@ -750,6 +750,21 @@ function installView(){
 const showFeedback = () => { try { if (localStorage.getItem("she-fb-done")) return false; const later = +localStorage.getItem("she-fb-later") || 0; if (Date.now() - later < 21 * 864e5) return false; } catch(e){ return false; }
   const made = user?.created_at ? new Date(user.created_at).getTime() : Date.now(); return Date.now() - made > 14 * 864e5; };
 const hideHow = () => { try { return localStorage.getItem("she-hide-how") === "1"; } catch(e){ return false; } };
+/* Refer a friend: "Give a month, get a month". Shown on Account and billing, and (hideable) on the home screen. */
+const refHidden = () => { try { return Number(localStorage.getItem("she-ref-hide") || 0) > Date.now(); } catch(e){ return false; } };
+function fillReferral(box, compact){
+  if (!LIVE || !box) return;
+  db.myReferral().then(r => { if (!r?.enabled || !box.isConnected) return; const link = `https://spectrumhomeed.com/?ref=${r.code}`;
+    box.innerHTML = `<div class="card stack"${compact ? ' style="border-color:var(--accent)"' : ""}><div class="row" style="justify-content:space-between"><h2>🎁 Give a month, get a month</h2>${compact ? `<button class="linkbtn small" type="button" data-refx>Hide</button>` : ""}</div>
+      <p class="small">Know ${IS_PRO() ? "a colleague or a family" : "another family"} who'd find this useful? Share your link. When they subscribe through it, their first month is free, and you get a month free too, as credit on your next bill.</p>
+      <div class="row"><input type="text" value="${esc(link)}" readonly aria-label="Your invite link" style="flex:1;min-width:200px"><button class="btn${compact ? " primary" : ""}" type="button" data-refshare>${navigator.share ? "Share my link" : "Copy my link"}</button></div>
+      <p class="small muted">${r.signed_up ? `${r.signed_up} ${r.signed_up === 1 ? "person has" : "people have"} joined with your link${r.rewarded ? `, and you've earned ${r.rewarded} free ${r.rewarded === 1 ? "month" : "months"}` : ""}. ` : ""}Up to 12 free months a year.${compact ? ` You'll always find this on <a href="#/billing">Account and billing</a>.` : ""}</p></div>`;
+    box.querySelector("[data-refshare]").onclick = async () => { const msg = IS_PRO() ? "I use Spectrum Home Ed for session plans and goal tracking. Your first month is free with my link:" : "I use Spectrum Home Ed for home education. Your first month is free with my link:";
+      try { if (navigator.share) { await navigator.share({ title: "Spectrum Home Ed", text: msg, url: link }); return; } } catch(e){ return; } copyText(msg + " " + link); };
+    const x = box.querySelector("[data-refx]"); if (x) x.onclick = () => { try { localStorage.setItem("she-ref-hide", String(Date.now() + 60 * 864e5)); } catch(e){} box.remove(); toast("Hidden. It's on Account and billing any time."); };
+  }).catch(() => {});
+}
+
 async function homeView(){
   if (LIVE && CW.isWorker()) return workerHomeView();
   const [kids, acc] = await Promise.all([db.children(), db.access()]);
@@ -788,6 +803,7 @@ async function homeView(){
       : pro ? `<div class="card empty stack"><h2>Add your first student</h2><p>Use initials or a nickname. Tell us what they love, how they communicate and what you're working on, and we'll build session plans, weekly plans, goal plans and worksheets around them.</p><p><a class="btn primary" href="#/child/new">Add a student</a></p></div>`
       : `<div class="card empty stack"><h2>Start with your child</h2><p>Tell us what your child loves and how they communicate, and we'll build their first week of lessons around it.</p><p><a class="btn primary" href="#/child/new">Add your first child</a></p></div>`}
     ${kids.length ? installCard() : ""}
+    ${LIVE && kids.some(isOwner) && !refHidden() ? `<div id="refHome"></div>` : ""}
     ${LIVE && showFeedback() ? `<form class="card stack" id="fbForm" style="border-color:var(--accent)"><div class="row" style="justify-content:space-between"><h2>How's it going?</h2><button class="linkbtn small" type="button" id="fbX">Not now</button></div>
       <p class="small muted">You've been using Spectrum Home Ed for a little while. A minute of feedback helps us make it better for every family.</p>
       <div class="row stars" role="radiogroup" aria-label="Rating out of 5">${[1, 2, 3, 4, 5].map(n => `<label class="star"><input type="radio" name="fbR" value="${n}"><span aria-hidden="true">★</span><span class="sr">${n} out of 5</span></label>`).join("")}</div>
@@ -797,6 +813,7 @@ async function homeView(){
       <div><button class="btn primary" type="submit">Send feedback</button></div><p class="small" id="fbMsg" role="alert" style="color:var(--bad)"></p></form>` : ""}
     ${LIVE ? `<p class="small muted swline">${pro ? `Home educating your own child? <a href="#/account-type">Switch to a parent or carer account</a>` : `Teacher, speech pathologist or therapist? <a href="#/account-type">Switch to a professional account</a> for session plans, goal tracking and home practice sheets.`}</p>` : ""}
   </div>`;
+  fillReferral($("refHome"), true);
   view.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => { b.disabled = true; try { const cid = await db.acceptInvite(b.dataset.acc); toast("Accepted"); location.hash = `#/child/${cid}`; } catch(e){ toast(e.message); b.disabled = false; } });
   view.querySelectorAll("[data-dec]").forEach(b => b.onclick = async () => { try { await db.declineInvite(b.dataset.dec); toast("Invitation declined"); homeView(); } catch(e){ toast(e.message); } });
   if ($("fbForm")) {
@@ -2232,11 +2249,7 @@ async function billingView(focus){
     document.querySelectorAll("input[name=swt]").forEach(r => r.onchange = swDirty); if ($("swRole")) { $("swRole").onchange = swDirty; $("swOrg").oninput = swDirty; }
     if ($("swType")) $("swType").onclick = async () => { const pro = swSel() === "pro"; try { user = await db.setAccount(pro ? { account_type: "pro", role: $("swRole").value, organisation: $("swOrg").value.trim() || null } : { account_type: "family" }); toast(pro ? "You're now on a professional account" : "You're now on a parent or carer account"); location.hash = "#/"; } catch(e){ toast(e.message); } };
     if (focus === "type") $("atCard").scrollIntoView({ block: "start" });
-    if (LIVE) db.myReferral().then(r => { if (!r?.enabled || !$("refBox")) return; const link = `https://spectrumhomeed.com/?ref=${r.code}`;
-      $("refBox").innerHTML = `<div class="card stack"><h2>Give a month, get a month</h2><p class="small">Share your link. When ${IS_PRO() ? "a colleague or family" : "a friend"} subscribes through it, their first month is free, and you get a month free too, as credit on your next bill.</p>
-        <div class="row"><input type="text" value="${esc(link)}" readonly aria-label="Your invite link" style="flex:1;min-width:200px"><button class="btn" type="button" id="refShare">${navigator.share ? "Share" : "Copy"}</button></div>
-        <p class="small muted">${r.signed_up ? `${r.signed_up} ${r.signed_up === 1 ? "person has" : "people have"} joined with your link${r.rewarded ? `, and you've earned ${r.rewarded} free ${r.rewarded === 1 ? "month" : "months"}` : ""}.` : "Nobody has joined with your link yet."} Up to 12 free months a year.</p></div>`;
-      $("refShare").onclick = async () => { const msg = "I use Spectrum Home Ed for home education. Your first month is free with my link:"; try { if (navigator.share) { await navigator.share({ title: "Spectrum Home Ed", text: msg, url: link }); return; } } catch(e){ return; } copyText(msg + " " + link); }; }).catch(() => {});
+    fillReferral($("refBox"), false);
     view.querySelectorAll("[data-ep]").forEach(cb => cb.onchange = async () => { const ep = { weekly: !IS_PRO(), monthly: true, renewal: true, welcome: true, ...(user?.user_metadata?.email_prefs || {}) }; ep[cb.dataset.ep] = cb.checked;
       try { user = await db.setAccount({ email_prefs: ep }); toast(cb.checked ? "Turned on" : "Turned off"); } catch(e){ toast(e.message); cb.checked = !cb.checked; } });
     const bindDel = () => { $("delStart").onclick = () => {

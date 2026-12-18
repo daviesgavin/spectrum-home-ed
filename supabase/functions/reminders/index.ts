@@ -207,7 +207,10 @@ Deno.serve(async (req) => {
 <li><b>Registration pack</b>: the written program your state asks for, drafted from ${name ? `${esc(name)}'s` : "your child's"} profile, ready for you to check and send.</li>
 <li><b>Evidence as you go</b>: lesson records, photos and short videos are kept by learning area, so a review becomes a conversation about how your child is going.</li></ul>
 ${c0 ? btn(`${SITE}/app/#/child/${c0.id}`, "Open the guide on your child's page") : btn(`${SITE}/home-education/`, "Read the state guides")}
-<p style="font-size:14px;color:#4e6870">The app follows each state's published requirements, but the final decision is always your state's home education authority's.</p>`, "getting-started email");
+<p style="font-size:14px;color:#4e6870">The app follows each state's published requirements, but the final decision is always your state's home education authority's.</p>
+<h2 style="font-size:18px;margin:22px 0 8px">Give a month, get a month</h2>
+<p>Know another family who'd find this useful? Share your own invite link (it's on your home screen and under Account and billing). When they subscribe through it, their first month is free, and you get a month free too.</p>
+${btn(`${SITE}/app/#/billing`, "Get my invite link")}`, "getting-started email");
       }
     }
     if (!mine.length) continue;
