@@ -421,7 +421,7 @@ Follow good social story practice:
   // ---------- Read a professional report (diagnostic, therapy or school report) ----------
   // Nothing is stored here: the pages or text come in, a plain-language summary goes back for the person to review.
   if (isRead) {
-    const text = typeof body.text === "string" ? body.text.slice(0, 60000) : "";
+    const text = typeof body.text === "string" ? body.text.slice(0, 130000) : ""; // typed reports: about 40 pages
     const pages = (Array.isArray(body.pages) ? body.pages : []).filter((x: unknown) => typeof x === "string" && x.length < 2_500_000 && /^[A-Za-z0-9+/=]+$/.test(x as string)).slice(0, 20) as string[]; // up to 20 scanned pages or photos
     if (!text.trim() && !pages.length) return json({ error: "We couldn't read anything from that file. Try a clearer photo or a PDF." }, 400);
     const CATS = ["findings", "strengths", "communication", "sensory", "learning", "social", "motor", "goals", "strategies", "avoid"];

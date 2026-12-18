@@ -1640,9 +1640,11 @@ async function docxText(f){
 }
 // Scanned and photographed reports: up to 20 page pictures, 1300px on the longest side, so 20 pages stay around 6 MB
 const REPORT_MAX_PAGES = 20, REPORT_PX = 1300;
+// Typed reports (PDF or Word with text): up to 40 pages a file and 130,000 characters in all (about 40 dense pages)
+const REPORT_TEXT_PAGES = 40, REPORT_TEXT_CHARS = 130000;
 // Turns the chosen files into either redacted text (a PDF or Word document with text) or page pictures (scans and photos), in the browser
 async function prepareReport(files, childName, say){
-  const pages = []; let text = "", skipped = 0;
+  const pages = []; let text = "", skipped = 0, textLong = false;
   for (const f of files) {
     const kind = await sniffFile(f);
     if (kind === "zip") { say("Opening the Word document…"); const t = await docxText(f);
@@ -1653,8 +1655,8 @@ async function prepareReport(files, childName, say){
     if (kind === "pdf") {
       say("Opening the PDF…"); const lib = await loadPdfJs();
       const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
-      let t = ""; for (let i = 1; i <= Math.min(doc.numPages, 30); i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n"; }
-      if (t.replace(/\s/g, "").length > 300) text += t + "\n";
+      let t = ""; for (let i = 1; i <= Math.min(doc.numPages, REPORT_TEXT_PAGES); i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n"; }
+      if (t.replace(/\s/g, "").length > 300) { text += t + "\n"; if (doc.numPages > REPORT_TEXT_PAGES) textLong = true; }
       else { const n = Math.min(doc.numPages, Math.max(0, REPORT_MAX_PAGES - pages.length)); skipped += doc.numPages - n;
         for (let i = 1; i <= n; i++) { say(`Reading page ${i} of ${n}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, REPORT_PX / Math.max(vp0.width, vp0.height)) });
           const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; pages.push(canvasJpeg(cv)); cv.width = cv.height = 0; pg.cleanup(); } }
@@ -1663,7 +1665,7 @@ async function prepareReport(files, childName, say){
     else throw new Error(`${f.name} isn't a PDF, Word document or photo. If the report is in another format, save it as a PDF first.`);
   }
   const clean = text ? redactReport(text, childName) : "";
-  return { text: clean.slice(0, 60000), textCut: clean.length > 60000, pages: pages.slice(0, REPORT_MAX_PAGES), skipped };
+  return { text: clean.slice(0, REPORT_TEXT_CHARS), textCut: textLong || clean.length > REPORT_TEXT_CHARS, pages: pages.slice(0, REPORT_MAX_PAGES), skipped };
 }
 async function reportsView(childId, draft){
   const c = await db.child(childId); let rows;
@@ -1681,7 +1683,7 @@ async function reportsView(childId, draft){
         <div class="row">${draft.items.length ? `<button class="btn primary" type="submit">Save to ${esc(c.name)}'s profile</button>` : ""}<button class="btn" type="button" id="irCancel">Cancel</button></div>
         <p class="small" id="irMsg" role="alert" style="color:var(--bad)"></p></form>` : `
       <form class="card stack" id="rpForm"><h2>Add a report</h2>
-        <p class="small">A PDF, a Word document, or photos of each page. PDFs and Word documents with text are read in full (up to 30 pages); scans and photos up to ${REPORT_MAX_PAGES} pages. Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
+        <p class="small">A PDF, a Word document, or photos of each page. PDFs and Word documents with text are read up to about ${REPORT_TEXT_PAGES} pages; scans and photos up to ${REPORT_MAX_PAGES} pages. For a longer report, add it in parts, as separate reports. Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
         <p class="small muted">If one report is split into several files, choose them all at once (on a phone, press and hold the first file, then tap the others). Add separate reports one at a time, so each gets its own summary.</p>
         <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required></label>
         <div class="consent small stack" style="gap:6px"><b>Before you upload</b>
