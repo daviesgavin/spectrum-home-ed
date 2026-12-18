@@ -62,10 +62,53 @@ Deno.serve(async (req) => {
     return page("You're unsubscribed", `<p>You won't get ${kind === "all" ? "any reminder emails" : kind === "weekly" ? "weekly planning reminders" : kind === "monthly" ? "monthly summaries" : kind === "welcome" ? "getting-started emails" : "registration reminders"} from us any more.</p>`);
   }
 
+  // ---------- Send one email from hello@ (admins in the dashboard, or the scheduled helper with the cron key) ----------
+  const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+  const reply = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "content-type": "application/json" } });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const sendOne = async (m: any, by: string, bcc: string[]) => {
+    const rk = Deno.env.get("RESEND_API_KEY"); if (!rk) return reply({ error: "Email isn't set up on the server (RESEND_API_KEY)." }, 500);
+    const subject = String(m?.subject ?? "").replace(/\s+/g, " ").trim().slice(0, 150), text = String(m?.text ?? "").replace(/\r/g, "").trim();
+    if (!subject || !text) return reply({ error: "Add a subject and a message." }, 400);
+    if (text.length > 8000) return reply({ error: "That message is too long (8,000 characters at most)." }, 400);
+    let to = String(m?.to ?? "").trim().toLowerCase(), fb: any = null;
+    if (m?.feedback_id) { // replying to a help message: the address comes from the account, not from the request
+      const { data } = await admin.from("feedback").select("id,user_id").eq("id", String(m.feedback_id)).maybeSingle(); fb = data;
+      if (!fb) return reply({ error: "That help message wasn't found." }, 404);
+      const { data: who } = await admin.auth.admin.getUserById(fb.user_id); to = (who?.user?.email ?? "").toLowerCase(); }
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(to)) return reply({ error: "That email address doesn't look right." }, 400);
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const { count } = await admin.from("admin_emails").select("id", { count: "exact", head: true }).gte("sent_at", since);
+    if ((count ?? 0) >= 100) return reply({ error: "100 emails have gone out in the last 24 hours, which is the safety limit. Try again tomorrow." }, 429);
+    const paras = text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+    const html = `<!doctype html><html><body style="margin:0;background:#f4f7f7;font-family:Arial,Helvetica,sans-serif;color:#16323a"><div style="max-width:560px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:14px;padding:24px;line-height:1.55;font-size:16px">${paras}</div><p style="font-size:12px;color:#5b7078;text-align:center;margin-top:14px">Spectrum Home Ed · <a href="${SITE}" style="color:#5b7078">spectrumhomeed.com</a> · Reply to this email to get in touch.</p></div></body></html>`;
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${rk}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: FROM, to: [to], subject, html, text, reply_to: "hello@spectrumhomeed.com", ...(bcc.length ? { bcc } : {}) }) });
+    if (!r.ok) { const et = (await r.text()).slice(0, 300); console.error("Resend error", r.status, et); return reply({ error: "The email couldn't be sent. Try again in a minute." }, 502); }
+    const rid = (await r.json().catch(() => ({})))?.id ?? null;
+    await admin.from("admin_emails").insert({ sent_by: by, to_email: to, subject, body: text, feedback_id: fb?.id ?? null, resend_id: rid });
+    if (fb) await admin.from("feedback").update({ status: "done", replied_at: new Date().toISOString(), reply_text: text }).eq("id", fb.id);
+    return reply({ ok: true, to });
+  };
+  const authz = req.headers.get("authorization") ?? "";
+  if (!req.headers.get("x-cron-key") && authz.startsWith("Bearer ")) {
+    const { data: ud } = await admin.auth.getUser(authz.slice(7));
+    const me = (ud?.user?.email ?? "").toLowerCase();
+    const { data: adm } = me ? await admin.from("admins").select("email").ilike("email", me).maybeSingle() : { data: null };
+    if (!adm) return reply({ error: "Only admins can send emails." }, 403);
+    let b: any = {}; try { b = await req.json(); } catch { /* empty */ }
+    if (!b?.send) return reply({ error: "Nothing to send." }, 400);
+    return sendOne(b.send, me, [me]);
+  }
+
   // ---------- Daily run (cron only) ----------
   const { data: tok } = await admin.from("app_settings").select("value").eq("key", "cron_token").maybeSingle();
   if (!tok?.value || req.headers.get("x-cron-key") !== String(tok.value)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 401 });
   let body: any = {}; try { body = await req.json(); } catch { /* empty */ }
+  if (body?.send) { // the scheduled helper replying to a family: copy every admin in
+    const { data: adms } = await admin.from("admins").select("email");
+    return sendOne(body.send, "helper", [...new Set((adms ?? []).map((a: any) => String(a.email).toLowerCase()).filter(Boolean))]);
+  }
 
   // ---------- Help or feedback message: email the admins ----------
   if (body && "help_id" in body && typeof body.help_id !== "string") return new Response(JSON.stringify({ error: "help_id missing" }), { status: 400 });

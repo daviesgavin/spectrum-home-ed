@@ -412,6 +412,9 @@ if (LIVE) {
       catch(e){ if (paths.length) await sb.storage.from("feedback").remove(paths); throw e; } },
     async feedbackShots(paths){ if (!paths.length) return {}; const { data } = await sb.storage.from("feedback").createSignedUrls(paths, 3600); return Object.fromEntries((data || []).map(u => [u.path, u.signedUrl])); },
     async setFeedbackStatus(id, status){ must(await sb.from("feedback").update({ status }).eq("id", id)); },
+    async sendEmail(send){ const r = await sb.functions.invoke("reminders", { body: { send } });
+      if (r.error) { let msg = r.error.message; try { const b = await r.error.context.json(); if (b.error) msg = b.error; } catch(e){} throw new Error(msg); } return r.data; },
+    async sentEmails(){ const { data, error } = await sb.rpc("admin_sent_emails"); if (error) return []; return data || []; },
     /* simple per-child lists: words record, regulation logs, visual schedules */
     async list(table, childId, orderCol, asc = false, since){ let q = sb.from(table).select("*").eq("child_id", childId); if (since) q = q.gte(orderCol, since); return must(await q.order(orderCol, { ascending: asc }).limit(2000)); },
     async addRow(table, row){ return must(await sb.from(table).insert(row).select().single()); },
@@ -2317,7 +2320,21 @@ async function adminView(){
           <p class="small">${f.reply_ok === false ? esc(f.email) + " (doesn't want a reply)" : `<a href="mailto:${esc(f.email)}?subject=${encodeURIComponent("Re: your Spectrum Home Ed message")}">${esc(f.email)}</a>`} · ${f.type === "pro" ? "Professional" : "Parent"}${f.rating ? ` · ${"★".repeat(f.rating)}` : ""}${f.quote_ok ? ` · OK to quote${f.quote_name ? ` as ${esc(f.quote_name)}` : ""}` : ""}</p>
           ${f.comment ? `<p style="white-space:pre-wrap">${esc(f.comment)}</p>` : ""}
           ${(f.shots || []).length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${f.shots.map(pth => shotUrls[pth] ? `<a href="${esc(shotUrls[pth])}" target="_blank" rel="noopener"><img src="${esc(shotUrls[pth])}" alt="Screenshot" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"></a>` : "").join("")}</div>` : ""}
-          ${f.page || f.device ? `<p class="small muted">${f.page ? `Page: ${esc(f.page)}` : ""}${f.page && f.device ? " · " : ""}${esc(f.device || "")}</p>` : ""}</div>`).join("")}</div>` : `<p class="muted">No messages yet.</p>`}</div>
+          ${f.page || f.device ? `<p class="small muted">${f.page ? `Page: ${esc(f.page)}` : ""}${f.page && f.device ? " · " : ""}${esc(f.device || "")}</p>` : ""}
+          ${f.replied_at ? `<details class="small"><summary>✉️ Replied ${pd(f.replied_at)}</summary><p style="white-space:pre-wrap">${esc(f.reply_text || "")}</p></details>` : ""}
+          ${f.reply_ok === false ? "" : `<div data-rparea="${esc(f.id)}"><button class="btn small" type="button" data-rp="${esc(f.id)}">${f.replied_at ? "Send another reply" : "Reply by email"}</button></div>`}</div>`).join("")}</div>` : `<p class="muted">No messages yet.</p>`}
+      <details class="card stack" id="mailCard"><summary><b>✉️ Send an email from hello@spectrumhomeed.com</b></summary>
+        <form class="stack" id="mailForm" style="margin-top:10px"><label class="f">To <input type="email" id="mlTo" required maxlength="200" placeholder="name@example.com"></label>
+          <label class="f">Subject <input type="text" id="mlSub" required maxlength="150"></label>
+          <label class="f">Message <textarea id="mlText" rows="8" required maxlength="8000">Hi there,
+
+
+
+Gavin
+Spectrum Home Ed</textarea></label>
+          <p class="small muted">Sent from hello@spectrumhomeed.com. Replies come to your normal inbox, and you get a copy of what you send.</p>
+          <div><button class="btn primary" type="submit" id="mlGo">Send email</button></div><p class="small" id="mlMsg" role="status"></p></form>
+        <div id="mlSent" class="stack small" style="gap:4px"></div></details></div>
 
     ${x ? `<div class="stack"><h2>Tool use, last 30 days</h2><p class="small muted">How much the plans and therapy tools are being used, and by how many accounts.</p>
       <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Weekly plans", x.tools.weekly_plans)}${kpi("Session plans", x.tools.session_plans)}${kpi("Home practice sheets", x.tools.home_sheets)}${kpi("Goal tries tapped", x.tools.goal_tries, `${x.tools.users_goals} accounts · ${x.tools.goals} new goals`)}${kpi("Words recorded", x.tools.words, `${x.tools.users_words} accounts`)}${kpi("Regulation notes", x.tools.regulation, `${x.tools.users_regulation} accounts`)}${kpi("Visual schedules", x.tools.schedules, `${x.tools.users_schedules} accounts`)}</div></div>`
@@ -2362,6 +2379,22 @@ async function adminView(){
     const wait = new Promise(r => setTimeout(r, 600)); window.__admFlash = true;
     try { await wait; await adminView(); } catch(e){ window.__admFlash = false; b.disabled = false; b.classList.remove("spinning"); b.querySelector(".rft").textContent = "Refresh"; toast("Couldn't refresh. Check your connection."); } };
   CW.adminBind();
+  view.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { const id = b.dataset.rp, area = view.querySelector(`[data-rparea="${id}"]`), f = fb.find(x => x.id === id) || {};
+    area.innerHTML = `<form class="stack" style="gap:8px"><label class="f">Subject <input type="text" data-rs required maxlength="150" value="${esc("Re: your message to Spectrum Home Ed")}"></label>
+      <label class="f">Message <textarea data-rt rows="8" required maxlength="8000">${esc(`Hi there,\n\nThanks for getting in touch${f.kind === "problem" ? " and letting me know about the problem" : ""}.\n\n\n\nGavin\nSpectrum Home Ed`)}</textarea></label>
+      <p class="small muted">Goes to ${esc(f.email || "them")} from hello@spectrumhomeed.com. You get a copy, and the message is marked done.</p>
+      <div class="row"><button class="btn primary small" type="submit">Send reply</button><button class="btn quiet small" type="button" data-rx>Cancel</button></div><p class="small" data-rm role="status"></p></form>`;
+    const form = area.querySelector("form"); area.querySelector("[data-rx]").onclick = () => adminView(); area.querySelector("textarea").focus();
+    form.onsubmit = async e => { e.preventDefault(); const go = form.querySelector("[type=submit]"); go.disabled = true; form.querySelector("[data-rm]").textContent = "Sending…";
+      try { await db.sendEmail({ feedback_id: id, subject: form.querySelector("[data-rs]").value, text: form.querySelector("[data-rt]").value }); toast("Reply sent"); adminView(); }
+      catch(err){ go.disabled = false; form.querySelector("[data-rm]").textContent = err.message; } }; });
+  if ($("mailForm")) {
+    $("mailCard").addEventListener("toggle", async () => { if (!$("mailCard").open) return; const list = await db.sentEmails();
+      $("mlSent").innerHTML = list.length ? `<b>Recently sent</b>` + list.slice(0, 10).map(m => `<div>${pd(m.sent_at)} · ${esc(m.to_email)} · ${esc(m.subject)}${m.sent_by === "helper" ? " <span class=\"chip\">helper</span>" : ""}</div>`).join("") : ""; });
+    $("mailForm").onsubmit = async e => { e.preventDefault(); $("mlGo").disabled = true; $("mlMsg").textContent = "Sending…";
+      try { const r = await db.sendEmail({ to: $("mlTo").value, subject: $("mlSub").value, text: $("mlText").value }); toast(`Sent to ${r.to}`); $("mlMsg").textContent = `✓ Sent to ${r.to}`; $("mlTo").value = ""; $("mlSub").value = ""; }
+      catch(err){ $("mlMsg").textContent = err.message; } $("mlGo").disabled = false; };
+  }
   view.querySelectorAll("[data-fbs]").forEach(b => b.onclick = async () => { b.disabled = true; try { await db.setFeedbackStatus(b.dataset.fbs, b.dataset.st); adminView(); } catch(e){ b.disabled = false; toast(e.message); } });
   if ($("aiSet")) $("aiSet").onsubmit = async e => { e.preventDefault();
     try { await db.setSetting("worksheet_model", $("sModel").value); await db.setSetting("ai_budget_aud", Math.max(1, +$("sBudget").value || 9)); await db.setSetting("aud_per_usd", Math.max(0.5, +$("sRate").value || 1.55)); toast("Settings saved"); adminView(); }
