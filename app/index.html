@@ -2313,6 +2313,23 @@ async function adminView(){
   let st = null; try { const q = await db.sb.rpc("admin_storage"); st = q.error ? null : q.data; } catch(e){}
   let x = null; try { const q = await db.sb.rpc("admin_dashboard_extra"); x = q.error ? null : q.data; } catch(e){}
   let fb = []; try { const q = await db.sb.rpc("admin_feedback"); fb = q.error ? [] : (q.data || []); } catch(e){}
+  // Help inbox: open messages first; finished ones grouped by customer, each with every reply that was sent.
+  const fbOpen = fb.filter(f => f.status !== "done");
+  const fbDoneGroups = Object.values(fb.filter(f => f.status === "done").reduce((m, f) => { const k = (f.email || "unknown").toLowerCase();
+    (m[k] = m[k] || { email: f.email || "unknown", type: f.type, items: [], replies: 0, last: f.created_at }).items.push(f);
+    m[k].replies += (f.replies || []).length || (f.replied_at ? 1 : 0); if (f.created_at > m[k].last) m[k].last = f.created_at; return m; }, {})).sort((a, b) => b.last < a.last ? -1 : 1);
+  const replyThread = f => { const rs = (f.replies || []).length ? f.replies : (f.replied_at ? [{ sent_at: f.replied_at, body: f.reply_text || "" }] : []);
+    return rs.length ? `<div class="stack" style="gap:6px">${rs.map(r => `<details class="small" style="border-left:3px solid var(--accent);padding-left:10px"><summary style="cursor:pointer">✉️ Reply sent ${pd(r.sent_at)}${r.sent_by ? ` by ${r.sent_by === "helper" ? "the support helper" : r.sent_by === "test" ? "a test" : esc(r.sent_by)}` : ""}${r.subject ? ` · <i>${esc(r.subject)}</i>` : ""}</summary><p style="white-space:pre-wrap;margin-top:6px">${esc(r.body || "")}</p></details>`).join("")}</div>` : ""; };
+  const fbCard = f => `<div class="card stack" style="gap:8px">
+          <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span><b>${esc(FB_KIND[f.kind] || (f.rating ? "How's it going?" : "Feedback"))}</b> · ${pd(f.created_at)}</span>
+            <button class="btn small quiet" data-fbs="${esc(f.id)}" data-st="${f.status === "done" ? "new" : "done"}">${f.status === "done" ? "Reopen" : "✓ Mark done"}</button></div>
+          <p class="small">${f.reply_ok === false ? esc(f.email) + " (doesn't want a reply)" : `<a href="mailto:${esc(f.email)}?subject=${encodeURIComponent("Re: your Spectrum Home Ed message")}">${esc(f.email)}</a>`} · ${f.type === "pro" ? "Professional" : "Parent"}${f.rating ? ` · ${"★".repeat(f.rating)}` : ""}${f.quote_ok ? ` · OK to quote${f.quote_name ? ` as ${esc(f.quote_name)}` : ""}` : ""}</p>
+          ${f.comment ? `<p style="white-space:pre-wrap">${esc(f.comment)}</p>` : ""}
+          ${(f.shots || []).length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${f.shots.map(pth => shotUrls[pth] ? `<a href="${esc(shotUrls[pth])}" target="_blank" rel="noopener"><img src="${esc(shotUrls[pth])}" alt="Screenshot" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"></a>` : "").join("")}</div>` : ""}
+          ${f.page || f.device ? `<p class="small muted">${f.page ? `Page: ${esc(f.page)}` : ""}${f.page && f.device ? " · " : ""}${esc(f.device || "")}</p>` : ""}
+          ${f.helper_note && f.helper_note !== "replied" ? `<p class="small" style="background:var(--soft,rgba(0,0,0,.04));padding:8px 10px;border-radius:10px">🛠️ Support helper: ${esc(f.helper_note)}</p>` : ""}
+          ${replyThread(f)}
+          ${f.reply_ok === false ? "" : `<div data-rparea="${esc(f.id)}"><button class="btn small" type="button" data-rp="${esc(f.id)}">${f.replied_at || (f.replies || []).length ? "Send another reply" : "Reply by email"}</button></div>`}</div>`;
   let cwAdminHtml = ""; try { cwAdminHtml = await CW.adminSection(); } catch(e){}
   let shotUrls = {}; try { shotUrls = await db.feedbackShots(fb.flatMap(f => f.shots || [])); } catch(e){}
   const pd = t => nice(new Date(t).toLocaleDateString("en-CA", { timeZone: "Australia/Perth" }));
@@ -2368,15 +2385,10 @@ async function adminView(){
 
     <div class="stack" id="fbSec"><h2>Help and feedback${fb.filter(f => f.status !== "done").length ? ` <span class="chip" style="background:var(--accent);color:var(--bg)">${fb.filter(f => f.status !== "done").length} new</span>` : ""}</h2><p class="small muted">Messages from the Help button (any time, with screenshots) and the "How's it going?" card. Only quote people who ticked "You can quote me".</p>
       ${fb.length ? `<div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Messages", fb.length)}${kpi("Problems reported", fb.filter(f => f.kind === "problem").length)}${kpi("Average rating", fb.filter(f => f.rating).length ? (fb.filter(f => f.rating).reduce((a, f) => a + f.rating, 0) / fb.filter(f => f.rating).length).toFixed(1) + " / 5" : "—")}${kpi("OK to quote", fb.filter(f => f.quote_ok).length)}</div>
-        <div class="stack">${fb.map(f => `<div class="card stack" style="gap:8px${f.status === "done" ? ";opacity:.65" : ""}">
-          <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span><b>${esc(FB_KIND[f.kind] || (f.rating ? "How's it going?" : "Feedback"))}</b> · ${pd(f.created_at)}</span>
-            <button class="btn small quiet" data-fbs="${esc(f.id)}" data-st="${f.status === "done" ? "new" : "done"}">${f.status === "done" ? "Mark as new" : "✓ Mark done"}</button></div>
-          <p class="small">${f.reply_ok === false ? esc(f.email) + " (doesn't want a reply)" : `<a href="mailto:${esc(f.email)}?subject=${encodeURIComponent("Re: your Spectrum Home Ed message")}">${esc(f.email)}</a>`} · ${f.type === "pro" ? "Professional" : "Parent"}${f.rating ? ` · ${"★".repeat(f.rating)}` : ""}${f.quote_ok ? ` · OK to quote${f.quote_name ? ` as ${esc(f.quote_name)}` : ""}` : ""}</p>
-          ${f.comment ? `<p style="white-space:pre-wrap">${esc(f.comment)}</p>` : ""}
-          ${(f.shots || []).length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${f.shots.map(pth => shotUrls[pth] ? `<a href="${esc(shotUrls[pth])}" target="_blank" rel="noopener"><img src="${esc(shotUrls[pth])}" alt="Screenshot" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"></a>` : "").join("")}</div>` : ""}
-          ${f.page || f.device ? `<p class="small muted">${f.page ? `Page: ${esc(f.page)}` : ""}${f.page && f.device ? " · " : ""}${esc(f.device || "")}</p>` : ""}
-          ${f.replied_at ? `<details class="small"><summary>✉️ Replied ${pd(f.replied_at)}</summary><p style="white-space:pre-wrap">${esc(f.reply_text || "")}</p></details>` : ""}
-          ${f.reply_ok === false ? "" : `<div data-rparea="${esc(f.id)}"><button class="btn small" type="button" data-rp="${esc(f.id)}">${f.replied_at ? "Send another reply" : "Reply by email"}</button></div>`}</div>`).join("")}</div>` : `<p class="muted">No messages yet.</p>`}
+        ${fbOpen.length ? `<h3>Open (${fbOpen.length})</h3><div class="stack">${fbOpen.map(f => fbCard(f)).join("")}</div>` : `<p class="small muted">✓ Nothing open. Everything's been dealt with.</p>`}
+        ${fbDoneGroups.length ? `<h3 style="margin-top:8px">Dealt with, by customer (${fbDoneGroups.length})</h3><p class="small muted">Older messages that are done, grouped by who sent them, with every reply sent.</p>
+          <div class="stack" style="gap:8px">${fbDoneGroups.map(g => `<details class="card" data-fbgrp><summary style="cursor:pointer"><b>${esc(g.email)}</b> <span class="small muted">· ${g.type === "pro" ? "Professional" : "Parent"} · ${g.items.length} ${g.items.length === 1 ? "message" : "messages"}${g.replies ? ` · ${g.replies} ${g.replies === 1 ? "reply" : "replies"}` : ""} · last ${pd(g.last)}</span></summary>
+            <div class="stack" style="gap:10px;margin-top:10px">${g.items.map(f => fbCard(f)).join("")}</div></details>`).join("")}</div>` : ""}` : `<p class="muted">No messages yet.</p>`}
       <details class="card stack" id="mailCard"><summary><b>✉️ Send an email from hello@spectrumhomeed.com</b></summary>
         <form class="stack" id="mailForm" style="margin-top:10px"><label class="f">To <input type="email" id="mlTo" required maxlength="200" placeholder="name@example.com"></label>
           <label class="f">Subject <input type="text" id="mlSub" required maxlength="150"></label>
