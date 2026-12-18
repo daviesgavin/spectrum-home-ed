@@ -1640,7 +1640,7 @@ async function docxText(f){
 }
 // Turns the chosen files into either redacted text (a PDF or Word document with text) or page pictures (scans and photos), in the browser
 async function prepareReport(files, childName, say){
-  const pages = []; let text = "";
+  const pages = []; let text = "", skipped = 0;
   for (const f of files) {
     const kind = await sniffFile(f);
     if (kind === "zip") { say("Opening the Word document…"); const t = await docxText(f);
@@ -1653,12 +1653,14 @@ async function prepareReport(files, childName, say){
       const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
       let t = ""; for (let i = 1; i <= Math.min(doc.numPages, 30); i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n"; }
       if (t.replace(/\s/g, "").length > 300) text += t + "\n";
-      else { for (let i = 1; i <= Math.min(doc.numPages, 8 - pages.length); i++) { say(`Reading page ${i}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, 1400 / vp0.width) });
-          const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; pages.push(canvasJpeg(cv)); } }
-    } else if (kind === "image") { if (pages.length < 8) pages.push(await imageToJpeg(f)); }
+      else { const n = Math.min(doc.numPages, Math.max(0, 8 - pages.length)); skipped += doc.numPages - n;
+        for (let i = 1; i <= n; i++) { say(`Reading page ${i} of ${n}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, 1500 / Math.max(vp0.width, vp0.height)) });
+          const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; pages.push(canvasJpeg(cv)); cv.width = cv.height = 0; pg.cleanup(); } }
+      doc.destroy();
+    } else if (kind === "image") { if (pages.length < 8) pages.push(await imageToJpeg(f)); else skipped++; }
     else throw new Error(`${f.name} isn't a PDF, Word document or photo. If the report is in another format, save it as a PDF first.`);
   }
-  return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, 8) };
+  return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, 8), skipped };
 }
 async function reportsView(childId, draft){
   const c = await db.child(childId); let rows;
@@ -1668,13 +1670,14 @@ async function reportsView(childId, draft){
   view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
     <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s reports</h1><p class="muted">Add a diagnostic, therapy or school report and the app pulls out what helps with planning: strengths, communication, sensory needs, goals and the strategies the report recommends. You check every line before anything is saved, and ${pro ? "your session and goal plans" : "lesson plans"} then use what you keep.</p></div>
     ${draft ? `<form class="card stack" id="irForm"><h2>Check what we found</h2><p class="small muted">Untick anything you don't want used, and fix any wording. Nothing is saved until you press Save. The report itself is never stored.</p>
+        ${draft.skipped ? `<p class="small">This was a scanned report, so we read its first 8 pages and left out ${draft.skipped} more. If the recommendations are further in, add another report with photos of those pages.</p>` : ""}
         <label class="f">Name for this report <input type="text" id="irLabel" maxlength="120" value="${esc(draft.label)}" required></label>
         ${draft.items.length ? group(draft.items.map((x, i) => ({ ...x, i }))).map(g => `<fieldset class="irgroup"><legend>${ICAT[g.k]}</legend>${g.list.map(x => `<div class="iritem"><input type="checkbox" data-ii="${x.i}" checked aria-label="Use this line"><textarea data-it="${x.i}" rows="2" maxlength="300">${esc(x.t)}</textarea></div>`).join("")}</fieldset>`).join("")
           : `<p>We couldn't find anything useful for planning in that file. Try a clearer photo, or a different report.</p>`}
         <div class="row">${draft.items.length ? `<button class="btn primary" type="submit">Save to ${esc(c.name)}'s profile</button>` : ""}<button class="btn" type="button" id="irCancel">Cancel</button></div>
         <p class="small" id="irMsg" role="alert" style="color:var(--bad)"></p></form>` : `
       <form class="card stack" id="rpForm"><h2>Add a report</h2>
-        <p class="small">A PDF, a Word document, or photos of each page (up to 8). Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
+        <p class="small">A PDF, a Word document, or photos of each page. PDFs and Word documents with text are read in full (up to 30 pages); scans and photos up to 8 pages. Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
         <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required></label>
         <div class="consent small stack" style="gap:6px"><b>Before you upload</b>
           <span>• The report is read once to write a summary, then thrown away. Only the lines you approve are saved, in Australia, and you can delete them any time.</span>
@@ -1692,13 +1695,14 @@ async function reportsView(childId, draft){
   if ($("rpForm")) $("rpForm").onsubmit = async e => { e.preventDefault(); const msg = $("rpMsg"), files = [...$("rpFile").files];
     if (!files.length) { msg.textContent = "Choose the report file or photos first."; return; }
     if (!$("rpOk").checked) { msg.textContent = "Please tick the box to agree first."; return; }
-    if (files.some(f => f.size > 25e6)) { msg.textContent = "That file is over 25 MB. Try fewer or smaller photos."; return; }
+    const big = files.find(f => f.size > (/\.(pdf|docx)$/i.test(f.name || "") || /pdf|word/i.test(f.type || "") ? 150e6 : 25e6));
+    if (big) { msg.textContent = /\.(pdf|docx)$/i.test(big.name || "") || /pdf|word/i.test(big.type || "") ? "That file is over 150 MB, which is too big to open on a phone. Try a smaller copy of the report, or photos of the key pages." : "That photo is over 25 MB. Try a smaller photo or a screenshot of it."; return; }
     $("rpGo").disabled = true; const say = t => { msg.innerHTML = `<span class="spinner"></span> ${esc(t)}`; };
     try { const prep = await prepareReport(files, c.name, say); say("Reading the report. This takes up to a minute…");
       const r = await db.readReport(c, prep);
       const label = [r.report_type || r.author_role || "Report", r.report_month ? mName(r.report_month) : ""].filter(Boolean).join(", ");
-      reportsView(childId, { label, month: r.report_month || null, items: r.items || [] }); }
-    catch(err){ msg.textContent = err.message || "Something went wrong reading the report."; $("rpGo").disabled = false; } };
+      reportsView(childId, { label, month: r.report_month || null, items: r.items || [], skipped: prep.skipped || 0 }); }
+    catch(err){ msg.textContent = /failed to send|failed to fetch|network|load failed/i.test(err.message || "") ? "We couldn't send the report to be read. Check your internet connection and try again. If it's a long scanned report, try photos of just the key pages (the summary and recommendations)." : (err.message || "Something went wrong reading the report."); $("rpGo").disabled = false; } };
   if ($("irForm")) {
     $("irCancel").onclick = () => { toast("Nothing was saved"); reportsView(childId); };
     $("irForm").onsubmit = async e => { e.preventDefault();
