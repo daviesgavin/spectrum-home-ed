@@ -1561,19 +1561,53 @@ async function imageToJpeg(file){
     cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); return canvasJpeg(cv); }
   finally { URL.revokeObjectURL(url); }
 }
-// Turns the chosen files into either redacted text (a PDF with text) or page pictures (scans and photos), in the browser
+// What a chosen file really is, by its first bytes. Android often hands over files from Google Drive, OneDrive
+// or email with no type and an odd name, so the name and type alone can't be trusted.
+async function sniffFile(f){
+  const b = new Uint8Array(await f.slice(0, 16).arrayBuffer()), at = (i, ...v) => v.every((x, k) => b[i + k] === x);
+  if (at(0, 0x25, 0x50, 0x44, 0x46)) return "pdf";                                  // %PDF
+  if (at(0, 0xFF, 0xD8, 0xFF) || at(0, 0x89, 0x50, 0x4E, 0x47) || at(0, 0x47, 0x49, 0x46) || (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50))) return "image";
+  if (at(4, 0x66, 0x74, 0x79, 0x70)) return "heic";                                 // ....ftyp (HEIC/HEIF photos)
+  if (at(0, 0x50, 0x4B, 0x03, 0x04)) return "zip";                                  // PK: .docx (and other Office files)
+  if (at(0, 0xD0, 0xCF, 0x11, 0xE0)) return "olddoc";                               // old .doc
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) return "pdf";
+  if (/^image\//.test(f.type)) return "image";
+  return "other";
+}
+let jszipLib;
+function loadJsZip(){
+  if (jszipLib) return jszipLib;
+  return jszipLib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+    s.onload = () => ok(window.JSZip); s.onerror = () => { jszipLib = null; no(new Error("Couldn't open the Word document. Check your internet connection and try again.")); }; document.head.appendChild(s); });
+}
+// Plain text from a Word .docx: paragraphs, table cells and line breaks kept
+async function docxText(f){
+  const Z = await loadJsZip(); let zip;
+  try { zip = await Z.loadAsync(await f.arrayBuffer()); } catch(e){ throw new Error(`${f.name} couldn't be opened. Try saving it as a PDF.`); }
+  const doc = zip.file("word/document.xml"); if (!doc) throw new Error(`${f.name} isn't a Word document. Try saving it as a PDF.`);
+  const xml = await doc.async("string");
+  return xml.replace(/<w:tab\/>/g, " ").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<\/w:tc>/g, " | ").replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
+}
+// Turns the chosen files into either redacted text (a PDF or Word document with text) or page pictures (scans and photos), in the browser
 async function prepareReport(files, childName, say){
   const pages = []; let text = "";
   for (const f of files) {
-    if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+    const kind = await sniffFile(f);
+    if (kind === "zip") { say("Opening the Word document…"); const t = await docxText(f);
+      if (t.replace(/\s/g, "").length < 100) throw new Error(`${f.name} doesn't seem to have any text in it. If it's a scan, take photos of the pages instead.`);
+      text += t + "\n"; continue; }
+    if (kind === "olddoc") throw new Error(`${f.name} is an older Word file (.doc). Open it and save it as a PDF or a newer Word document (.docx), then try again.`);
+    if (kind === "heic") { if (pages.length < 8) { try { pages.push(await imageToJpeg(f)); } catch(e){ throw new Error(`${f.name} is an iPhone-style photo (HEIC) that this phone can't open. Change your camera to JPG ("Most compatible"), or take a screenshot of it, and try again.`); } } continue; }
+    if (kind === "pdf") {
       say("Opening the PDF…"); const lib = await loadPdfJs();
       const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
       let t = ""; for (let i = 1; i <= Math.min(doc.numPages, 30); i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n"; }
       if (t.replace(/\s/g, "").length > 300) text += t + "\n";
       else { for (let i = 1; i <= Math.min(doc.numPages, 8 - pages.length); i++) { say(`Reading page ${i}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, 1400 / vp0.width) });
           const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; pages.push(canvasJpeg(cv)); } }
-    } else if (/^image\//.test(f.type)) { if (pages.length < 8) pages.push(await imageToJpeg(f)); }
-    else throw new Error(`${f.name} isn't a PDF or a photo.`);
+    } else if (kind === "image") { if (pages.length < 8) pages.push(await imageToJpeg(f)); }
+    else throw new Error(`${f.name} isn't a PDF, Word document or photo. If the report is in another format, save it as a PDF first.`);
   }
   return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, 8) };
 }
@@ -1591,11 +1625,11 @@ async function reportsView(childId, draft){
         <div class="row">${draft.items.length ? `<button class="btn primary" type="submit">Save to ${esc(c.name)}'s profile</button>` : ""}<button class="btn" type="button" id="irCancel">Cancel</button></div>
         <p class="small" id="irMsg" role="alert" style="color:var(--bad)"></p></form>` : `
       <form class="card stack" id="rpForm"><h2>Add a report</h2>
-        <p class="small">A PDF, or photos of each page (up to 8). Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
-        <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*" multiple required></label>
+        <p class="small">A PDF, a Word document, or photos of each page (up to 8). Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
+        <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required></label>
         <div class="consent small stack" style="gap:6px"><b>Before you upload</b>
           <span>• The report is read once to write a summary, then thrown away. Only the lines you approve are saved, in Australia, and you can delete them any time.</span>
-          <span>• For a PDF with text, we remove common identifying details first, such as dates of birth, addresses, phone numbers, Medicare and NDIS numbers and clinicians' names. Photos and scans can't be cleaned first, so the AI reading them sees the whole page; it's told to leave identifying details out of the summary.</span>
+          <span>• For a PDF or Word document with text, we remove common identifying details first, such as dates of birth, addresses, phone numbers, Medicare and NDIS numbers and clinicians' names. Photos and scans can't be cleaned first, so the AI reading them sees the whole page; it's told to leave identifying details out of the summary.</span>
           <span>• The summary is written by Anthropic's Claude AI, which may process it outside Australia and doesn't use it to train AI models. <a href="../privacy.html#reports" target="_blank" rel="noopener">More in our privacy policy</a>.</span></div>
         <label class="row small" style="align-items:flex-start;gap:8px"><input type="checkbox" id="rpOk" required style="margin-top:3px"> <span>${pro ? `I have the family's consent to use this report to plan for ${esc(c.name)}, and I agree to it being read as described above.` : `I'm ${esc(c.name)}'s parent or carer, and I agree to the report being read as described above.`}</span></label>
         <div><button class="btn primary" type="submit" id="rpGo">Read the report</button></div>
