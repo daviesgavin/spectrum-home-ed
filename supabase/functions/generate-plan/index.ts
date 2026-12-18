@@ -422,7 +422,7 @@ Follow good social story practice:
   // Nothing is stored here: the pages or text come in, a plain-language summary goes back for the person to review.
   if (isRead) {
     const text = typeof body.text === "string" ? body.text.slice(0, 60000) : "";
-    const pages = (Array.isArray(body.pages) ? body.pages : []).filter((x: unknown) => typeof x === "string" && x.length < 2_500_000 && /^[A-Za-z0-9+/=]+$/.test(x as string)).slice(0, 8) as string[];
+    const pages = (Array.isArray(body.pages) ? body.pages : []).filter((x: unknown) => typeof x === "string" && x.length < 2_500_000 && /^[A-Za-z0-9+/=]+$/.test(x as string)).slice(0, 20) as string[]; // up to 20 scanned pages or photos
     if (!text.trim() && !pages.length) return json({ error: "We couldn't read anything from that file. Try a clearer photo or a PDF." }, 400);
     const CATS = ["findings", "strengths", "communication", "sensory", "learning", "social", "motor", "goals", "strategies", "avoid"];
     const readSchema = { type: "object", properties: {
@@ -465,7 +465,7 @@ Rules:
     // Belt and braces: drop anything that still looks like an ID number, email or phone number
     const scrub = (t: string) => t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[removed]").replace(/(\+?\d[\d\s-]{7,}\d)/g, "[removed]");
     const items = arr(r.items).map(obj).filter((x: any) => CATS.includes(x.category) && String(x.text ?? "").trim()).slice(0, 30).map((x: any) => ({ c: x.category, t: scrub(String(x.text).trim()).slice(0, 300) }));
-    return json({ report_type: scrub(String(r.report_type ?? "")).slice(0, 80), author_role: scrub(String(r.author_role ?? "")).slice(0, 60), report_month: /^\d{4}-\d{2}$/.test(String(r.report_month ?? "")) ? r.report_month : "", items });
+    return json({ report_type: scrub(String(r.report_type ?? "")).slice(0, 80), author_role: scrub(String(r.author_role ?? "")).slice(0, 60), report_month: /^\d{4}-\d{2}$/.test(String(r.report_month ?? "")) ? r.report_month : "", items, pages_read: pages.length });
   }
 
   // ---------- Session plan (professionals): one session, optionally a small group ----------

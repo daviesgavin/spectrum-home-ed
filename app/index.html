@@ -1619,7 +1619,7 @@ async function loadPdfJs(){
 }
 const canvasJpeg = (cv) => cv.toDataURL("image/jpeg", 0.75).split(",")[1];
 async function imageToJpeg(file, kind){
-  const img = await openPhoto(file, kind), k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+  const img = await openPhoto(file, kind), k = Math.min(1, REPORT_PX / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
   cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); return canvasJpeg(cv);
 }
 const sniffFile = sniffKind;
@@ -1638,6 +1638,8 @@ async function docxText(f){
   return xml.replace(/<w:tab\/>/g, " ").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<\/w:tc>/g, " | ").replace(/<[^>]+>/g, "")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
 }
+// Scanned and photographed reports: up to 20 page pictures, 1300px on the longest side, so 20 pages stay around 6 MB
+const REPORT_MAX_PAGES = 20, REPORT_PX = 1300;
 // Turns the chosen files into either redacted text (a PDF or Word document with text) or page pictures (scans and photos), in the browser
 async function prepareReport(files, childName, say){
   const pages = []; let text = "", skipped = 0;
@@ -1647,20 +1649,20 @@ async function prepareReport(files, childName, say){
       if (t.replace(/\s/g, "").length < 100) throw new Error(`${f.name} doesn't seem to have any text in it. If it's a scan, take photos of the pages instead.`);
       text += t + "\n"; continue; }
     if (kind === "olddoc") throw new Error(`${f.name} is an older Word file (.doc). Open it and save it as a PDF or a newer Word document (.docx), then try again.`);
-    if (kind === "heic") { if (pages.length < 8) { try { pages.push(await imageToJpeg(f, "heic")); } catch(e){ throw new Error(`${f.name} is an iPhone-style photo (HEIC) that this phone can't open. Change your camera to JPG ("Most compatible"), or take a screenshot of it, and try again.`); } } continue; }
+    if (kind === "heic") { if (pages.length < REPORT_MAX_PAGES) { try { pages.push(await imageToJpeg(f, "heic")); } catch(e){ throw new Error(`${f.name} is an iPhone-style photo (HEIC) that this phone can't open. Change your camera to JPG ("Most compatible"), or take a screenshot of it, and try again.`); } } else skipped++; continue; }
     if (kind === "pdf") {
       say("Opening the PDF…"); const lib = await loadPdfJs();
       const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
       let t = ""; for (let i = 1; i <= Math.min(doc.numPages, 30); i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n"; }
       if (t.replace(/\s/g, "").length > 300) text += t + "\n";
-      else { const n = Math.min(doc.numPages, Math.max(0, 8 - pages.length)); skipped += doc.numPages - n;
-        for (let i = 1; i <= n; i++) { say(`Reading page ${i} of ${n}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, 1500 / Math.max(vp0.width, vp0.height)) });
+      else { const n = Math.min(doc.numPages, Math.max(0, REPORT_MAX_PAGES - pages.length)); skipped += doc.numPages - n;
+        for (let i = 1; i <= n; i++) { say(`Reading page ${i} of ${n}…`); const pg = await doc.getPage(i); const vp0 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: Math.min(2, REPORT_PX / Math.max(vp0.width, vp0.height)) });
           const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; pages.push(canvasJpeg(cv)); cv.width = cv.height = 0; pg.cleanup(); } }
       doc.destroy();
-    } else if (kind === "image") { if (pages.length < 8) pages.push(await imageToJpeg(f)); else skipped++; }
+    } else if (kind === "image") { if (pages.length < REPORT_MAX_PAGES) pages.push(await imageToJpeg(f)); else skipped++; }
     else throw new Error(`${f.name} isn't a PDF, Word document or photo. If the report is in another format, save it as a PDF first.`);
   }
-  return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, 8), skipped };
+  return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, REPORT_MAX_PAGES), skipped };
 }
 async function reportsView(childId, draft){
   const c = await db.child(childId); let rows;
@@ -1670,14 +1672,14 @@ async function reportsView(childId, draft){
   view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
     <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s reports</h1><p class="muted">Add a diagnostic, therapy or school report and the app pulls out what helps with planning: strengths, communication, sensory needs, goals and the strategies the report recommends. You check every line before anything is saved, and ${pro ? "your session and goal plans" : "lesson plans"} then use what you keep.</p></div>
     ${draft ? `<form class="card stack" id="irForm"><h2>Check what we found</h2><p class="small muted">Untick anything you don't want used, and fix any wording. Nothing is saved until you press Save. The report itself is never stored.</p>
-        ${draft.skipped ? `<p class="small">This was a scanned report, so we read its first 8 pages and left out ${draft.skipped} more. If the recommendations are further in, add another report with photos of those pages.</p>` : ""}
+        ${draft.skipped ? `<p class="small">Scanned reports and photos are read up to ${draft.read} pages, so we read the first ${draft.read} and left out ${draft.skipped} more. If the recommendations are further in, add another report with photos of those pages.</p>` : ""}
         <label class="f">Name for this report <input type="text" id="irLabel" maxlength="120" value="${esc(draft.label)}" required></label>
         ${draft.items.length ? group(draft.items.map((x, i) => ({ ...x, i }))).map(g => `<fieldset class="irgroup"><legend>${ICAT[g.k]}</legend>${g.list.map(x => `<div class="iritem"><input type="checkbox" data-ii="${x.i}" checked aria-label="Use this line"><textarea data-it="${x.i}" rows="2" maxlength="300">${esc(x.t)}</textarea></div>`).join("")}</fieldset>`).join("")
           : `<p>We couldn't find anything useful for planning in that file. Try a clearer photo, or a different report.</p>`}
         <div class="row">${draft.items.length ? `<button class="btn primary" type="submit">Save to ${esc(c.name)}'s profile</button>` : ""}<button class="btn" type="button" id="irCancel">Cancel</button></div>
         <p class="small" id="irMsg" role="alert" style="color:var(--bad)"></p></form>` : `
       <form class="card stack" id="rpForm"><h2>Add a report</h2>
-        <p class="small">A PDF, a Word document, or photos of each page. PDFs and Word documents with text are read in full (up to 30 pages); scans and photos up to 8 pages. Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
+        <p class="small">A PDF, a Word document, or photos of each page. PDFs and Word documents with text are read in full (up to 30 pages); scans and photos up to ${REPORT_MAX_PAGES} pages. Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
         <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required></label>
         <div class="consent small stack" style="gap:6px"><b>Before you upload</b>
           <span>• The report is read once to write a summary, then thrown away. Only the lines you approve are saved, in Australia, and you can delete them any time.</span>
@@ -1701,7 +1703,8 @@ async function reportsView(childId, draft){
     try { const prep = await prepareReport(files, c.name, say); say("Reading the report. This takes up to a minute…");
       const r = await db.readReport(c, prep);
       const label = [r.report_type || r.author_role || "Report", r.report_month ? mName(r.report_month) : ""].filter(Boolean).join(", ");
-      reportsView(childId, { label, month: r.report_month || null, items: r.items || [], skipped: prep.skipped || 0 }); }
+      const read = prep.pages.length ? (typeof r.pages_read === "number" ? r.pages_read : Math.min(prep.pages.length, 8)) : 0; // older reader takes 8
+      reportsView(childId, { label, month: r.report_month || null, items: r.items || [], read, skipped: (prep.skipped || 0) + prep.pages.length - read }); }
     catch(err){ msg.textContent = /failed to send|failed to fetch|network|load failed/i.test(err.message || "") ? "We couldn't send the report to be read. Check your internet connection and try again. If it's a long scanned report, try photos of just the key pages (the summary and recommendations)." : (err.message || "Something went wrong reading the report."); $("rpGo").disabled = false; } };
   if ($("irForm")) {
     $("irCancel").onclick = () => { toast("Nothing was saved"); reportsView(childId); };
