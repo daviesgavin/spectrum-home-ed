@@ -1662,7 +1662,8 @@ async function prepareReport(files, childName, say){
     } else if (kind === "image") { if (pages.length < REPORT_MAX_PAGES) pages.push(await imageToJpeg(f)); else skipped++; }
     else throw new Error(`${f.name} isn't a PDF, Word document or photo. If the report is in another format, save it as a PDF first.`);
   }
-  return { text: text ? redactReport(text, childName).slice(0, 60000) : "", pages: pages.slice(0, REPORT_MAX_PAGES), skipped };
+  const clean = text ? redactReport(text, childName) : "";
+  return { text: clean.slice(0, 60000), textCut: clean.length > 60000, pages: pages.slice(0, REPORT_MAX_PAGES), skipped };
 }
 async function reportsView(childId, draft){
   const c = await db.child(childId); let rows;
@@ -1672,7 +1673,8 @@ async function reportsView(childId, draft){
   view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
     <div class="stack" style="gap:6px"><h1>${esc(c.name)}'s reports</h1><p class="muted">Add a diagnostic, therapy or school report and the app pulls out what helps with planning: strengths, communication, sensory needs, goals and the strategies the report recommends. You check every line before anything is saved, and ${pro ? "your session and goal plans" : "lesson plans"} then use what you keep.</p></div>
     ${draft ? `<form class="card stack" id="irForm"><h2>Check what we found</h2><p class="small muted">Untick anything you don't want used, and fix any wording. Nothing is saved until you press Save. The report itself is never stored.</p>
-        ${draft.skipped ? `<p class="small">Scanned reports and photos are read up to ${draft.read} pages, so we read the first ${draft.read} and left out ${draft.skipped} more. If the recommendations are further in, add another report with photos of those pages.</p>` : ""}
+        ${draft.skipped ? `<p class="small">Scanned reports and photos are read up to ${draft.read} pages, so we read the first ${draft.read} and left out ${draft.skipped} more. If the recommendations are in those pages, add them as another report (the rest of the file, or photos of those pages).</p>` : ""}
+        ${draft.textCut ? `<p class="small">The typed text was very long, so we only read the first part of it. If the recommendations come later, add those pages as another report.</p>` : ""}
         <label class="f">Name for this report <input type="text" id="irLabel" maxlength="120" value="${esc(draft.label)}" required></label>
         ${draft.items.length ? group(draft.items.map((x, i) => ({ ...x, i }))).map(g => `<fieldset class="irgroup"><legend>${ICAT[g.k]}</legend>${g.list.map(x => `<div class="iritem"><input type="checkbox" data-ii="${x.i}" checked aria-label="Use this line"><textarea data-it="${x.i}" rows="2" maxlength="300">${esc(x.t)}</textarea></div>`).join("")}</fieldset>`).join("")
           : `<p>We couldn't find anything useful for planning in that file. Try a clearer photo, or a different report.</p>`}
@@ -1680,6 +1682,7 @@ async function reportsView(childId, draft){
         <p class="small" id="irMsg" role="alert" style="color:var(--bad)"></p></form>` : `
       <form class="card stack" id="rpForm"><h2>Add a report</h2>
         <p class="small">A PDF, a Word document, or photos of each page. PDFs and Word documents with text are read in full (up to 30 pages); scans and photos up to ${REPORT_MAX_PAGES} pages. Speech, OT, psychology, paediatric, NDIS and school reports all work.</p>
+        <p class="small muted">If one report is split into several files, choose them all at once (on a phone, press and hold the first file, then tap the others). Add separate reports one at a time, so each gets its own summary.</p>
         <label class="f">Report <input type="file" id="rpFile" accept="application/pdf,.pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required></label>
         <div class="consent small stack" style="gap:6px"><b>Before you upload</b>
           <span>• The report is read once to write a summary, then thrown away. Only the lines you approve are saved, in Australia, and you can delete them any time.</span>
@@ -1704,7 +1707,7 @@ async function reportsView(childId, draft){
       const r = await db.readReport(c, prep);
       const label = [r.report_type || r.author_role || "Report", r.report_month ? mName(r.report_month) : ""].filter(Boolean).join(", ");
       const read = prep.pages.length ? (typeof r.pages_read === "number" ? r.pages_read : Math.min(prep.pages.length, 8)) : 0; // older reader takes 8
-      reportsView(childId, { label, month: r.report_month || null, items: r.items || [], read, skipped: (prep.skipped || 0) + prep.pages.length - read }); }
+      reportsView(childId, { label, month: r.report_month || null, items: r.items || [], read, skipped: (prep.skipped || 0) + prep.pages.length - read, textCut: !!prep.textCut }); }
     catch(err){ msg.textContent = /failed to send|failed to fetch|network|load failed/i.test(err.message || "") ? "We couldn't send the report to be read. Check your internet connection and try again. If it's a long scanned report, try photos of just the key pages (the summary and recommendations)." : (err.message || "Something went wrong reading the report."); $("rpGo").disabled = false; } };
   if ($("irForm")) {
     $("irCancel").onclick = () => { toast("Nothing was saved"); reportsView(childId); };
