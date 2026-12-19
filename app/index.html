@@ -207,6 +207,8 @@ button.cwd{cursor:pointer}.cwd.pat{background:color-mix(in srgb,var(--good) 18%,
 .cwkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.cwkey .cwd{width:22px;height:22px;font-size:11px;aspect-ratio:auto}
 .pdfmode{--bg:#fff;--surface:#fff;--ink:#16323a;--muted:#4e6870;--line:#d6e0df;--accent:#1f7a8c;--accent-ink:#fff;--tint:#e7f2f4;--h:#fbe1e6;--p:#fbf4d6;--i:#e3f3e9;--good:#2f7d4f;--warn:#a86b00;--bad:#b3263e;color-scheme:light;background:#fff;color:#16323a;width:690px;max-width:690px;padding:0;margin:0;font-size:14px}.pdfmode *{max-width:100%}
 .pdfmode .card{box-shadow:none;break-inside:avoid}.pdfmode .stack{gap:12px}
+/* The PDF copy is always A4 width, so on a phone it keeps the wider layout (stacked phone layout made it twice as tall, too tall for the browser to draw: blank PDFs on phones) */
+.pdfmode .grid2,.pdfmode .levels{grid-template-columns:repeat(2,minmax(0,1fr))}.pdfmode .lesson dl{grid-template-columns:130px 1fr}.pdfmode .lesson dt{margin-top:0}.pdfmode .cwday{grid-template-columns:52px 1fr;gap:10px}.pdfmode .sbtns{grid-template-columns:repeat(4,minmax(0,1fr))}.pdfmode .pfgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pdfbreak{break-before:page;page-break-before:always}
 .pkwait{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 92%,transparent);display:grid;place-items:center;padding:20px}
 .pkcover{min-height:40vh}
@@ -2497,9 +2499,13 @@ async function downloadPDF(btn){
   try {
     const h2p = await loadPdf(); const sy = window.scrollY; window.scrollTo(0, 0);
     const wrap = document.createElement("div"); wrap.className = "pdfmode"; wrap.appendChild(cleanCopy(view.firstElementChild || view));
+    const pw = Math.round((210 - 24) * 96 / 25.4);
     await h2p().set({ margin: [12, 12, 14, 12], filename: (t.replace(/[\\/:*?"<>|]+/g, "").slice(0, 80) || "Spectrum Home Ed") + ".pdf", image: { type: "jpeg", quality: 0.92 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 720, scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["css", "legacy"], avoid: [".card", ".lesson", "figure", "tr", "li", ".pcl", ".sypage", ".vcard"] } }).from(wrap).save();
+      // The copy is drawn in a window exactly the page's width (A4 less margins), from its top-left corner. html2pdf centres the page in the real window, so on a wide screen its offset there pushed everything off the page (blank PDFs on computers)
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: pw, x: 0, y: 0, scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"], avoid: [".card", ".lesson", "figure", "tr", "li", ".pcl", ".sypage", ".vcard"] } }).from(wrap).toContainer()
+      // Browsers can't draw a picture taller than 65,535 pixels (Firefox 32,767) and a too-tall one comes out blank, so a very long document (measured once laid out in pages) is drawn a little less sharp
+      .then(function(){ const tall = this.prop.container.scrollHeight || 1; this.opt.html2canvas.scale = Math.max(0.5, Math.min(2, (/Firefox\//.test(navigator.userAgent) ? 32000 : 64000) / tall)); }).save();
     window.scrollTo(0, sy); toast("PDF saved to your downloads");
   } catch(e){ toast(e.message || "Couldn't make the PDF. Try Print, then Save as PDF."); }
   btn.disabled = false; btn.textContent = old;
