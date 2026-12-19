@@ -2504,8 +2504,14 @@ async function downloadPDF(btn){
       // The copy is drawn in a window exactly the page's width (A4 less margins), from its top-left corner. html2pdf centres the page in the real window, so on a wide screen its offset there pushed everything off the page (blank PDFs on computers)
       html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: pw, x: 0, y: 0, scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       pagebreak: { mode: ["css", "legacy"], avoid: [".card", ".lesson", "figure", "tr", "li", ".pcl", ".sypage", ".vcard"] } }).from(wrap).toContainer()
-      // Browsers can't draw a picture taller than 65,535 pixels (Firefox 32,767) and a too-tall one comes out blank, so a very long document (measured once laid out in pages) is drawn a little less sharp
-      .then(function(){ const tall = this.prop.container.scrollHeight || 1; this.opt.html2canvas.scale = Math.max(0.5, Math.min(2, (/Firefox\//.test(navigator.userAgent) ? 32000 : 64000) / tall)); }).save();
+      // Drawn a few pages at a time: a browser can't draw one picture of the whole document if it's too big, and it comes out blank (Safari on iPhone and iPad: 16.7 million pixels, about 5 pages; Chrome: 65,535 pixels tall)
+      .then(async function(){ const c = this.prop.container, hc = this.opt.html2canvas, ps = this.prop.pageSize, W = Math.ceil(c.getBoundingClientRect().width), H = c.scrollHeight;
+        // pg: one page in picture pixels, as html2pdf cuts it; each part is a whole number of pages and starts where html2pdf's page breaks expect (ps.inner.px.height apart)
+        const cw = Math.floor(W * hc.scale), pg = Math.floor(cw * ps.inner.ratio), per = Math.max(1, Math.floor(16e6 / (cw * pg)));
+        for (let y = 0; H - y > 2; y += per * ps.inner.px.height) {
+          if (y) { document.body.appendChild(this.prop.overlay); this.prop.pdf.addPage(); }
+          Object.assign(hc, { width: W, height: Math.min(per * pg / hc.scale, H - y), y }); await this.toCanvas(); await this.toPdf();
+        } }).save();
     window.scrollTo(0, sy); toast("PDF saved to your downloads");
   } catch(e){ toast(e.message || "Couldn't make the PDF. Try Print, then Save as PDF."); }
   btn.disabled = false; btn.textContent = old;
