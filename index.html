@@ -146,6 +146,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media (max-width:560px){.toolgrid{grid-template-columns:1fr}}
 .tcard{background:var(--surface,#fff);border:1px solid var(--line,#dfe6e8);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .tcard h3{margin:0;font-size:19px}.tcard p{margin:0;font-size:15px;line-height:1.5}.tcard .ti{font-size:32px;line-height:1}
+.pricegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media (max-width:720px){.pricegrid{grid-template-columns:1fr}}.pricegrid ul{margin:0;padding-left:20px;font-size:16px;line-height:1.5}.pricegrid li{margin-top:6px}.pricegrid h3{font-size:22px}
 /* evidence */
 .evid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:e}
 .evid li{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:16px}
@@ -260,7 +261,7 @@ section[id],main{scroll-margin-top:72px}
         </dl>
         <p><a data-s="guidelink" href="home-education/wa/">Read the full guide for <span data-s="name">Western Australia</span></a></p>
         <p style="font-size:15px"><a href="home-education/">All state guides</a> · Full guides: <a href="home-education/wa/">Western Australia</a> · <a href="home-education/nsw/">New South Wales</a> · <a href="home-education/vic/">Victoria</a> · <a href="home-education/qld/">Queensland</a> · <a href="home-education/sa/">South Australia</a> · <a href="home-education/tas/">Tasmania</a> · <a href="home-education/act/">the ACT</a> · <a href="home-education/nt/">the Northern Territory</a></p>
-        <p class="small" style="font-size:14px;color:var(--muted)">Checked against official pages on <span data-s="verified"></span>. Rules change, so always confirm with your state.</p>
+        <p class="small" style="font-size:14px;color:var(--muted)">Checked against official pages on <span data-s="verified">28 October 2026</span>. Rules change, so always confirm with your state.</p>
       </div>
     </div>
   </section>
@@ -367,7 +368,7 @@ section[id],main{scroll-margin-top:72px}
         <div class="tcard"><span class="ti" aria-hidden="true">💬</span><h3>Core words and phrase sets</h3><p>Ready-made sets for the phrase board, including 24 core words. Add them to your board, or send them to another phone as a link.</p></div>
         <div class="tcard"><span class="ti" aria-hidden="true">🏡</span><h3>Home practice sheets</h3><p>With the Professional plan: after each session, a one-page sheet for the family: what to practise, words to use, how to help and a week of ticks.</p></div>
       </div>
-      <div class="ctas"><a class="btn primary" href="app/#/signup">Start free</a><a class="btn ghost" href="app/#/signup/pro">I'm a teacher or therapist</a></div>
+      <div class="ctas"><a class="btn primary" href="app/#/signup">Start free</a><a class="btn ghost" href="tools/">Free printables, no sign-up</a><a class="btn ghost" href="app/#/signup/pro">I'm a teacher or therapist</a></div>
     </div>
   </section>
 
@@ -396,23 +397,30 @@ section[id],main{scroll-margin-top:72px}
     <div class="wrap stack" style="gap:24px">
       <div class="stack"><p class="eyebrow">Money and support</p><h2>Help you may be entitled to</h2><p class="lead">Many families of children with disability can get government payments and vouchers, and most don't depend on going to school. The app lists everything for your state in your child's guide. Here's what's available Australia-wide.</p></div>
       <div class="stgrid" id="fedlist"></div>
-      <p style="font-size:14px;color:var(--muted)">Checked against official pages on <span id="fedchecked"></span>. Rules and amounts change, so check each link. General information, not financial advice.</p>
+      <p style="font-size:14px;color:var(--muted)">Checked against official pages on <span id="fedchecked">27 November 2026</span>. Rules and amounts change, so check each link. General information, not financial advice.</p>
     </div>
   </section>
 
   <section id="pricing">
     <div class="wrap stack" style="gap:28px">
-      <div class="stack"><p class="eyebrow">Pricing</p><h2>Simple pricing for families</h2><p class="lead">Start free: your first personalised AI plan, template plans and the Spectrum Talk phrase board cost nothing. When it's working for your child, subscribe.</p></div>
-      <ul class="evid">
-        <li><b>Family plan: A$24.99 a month, or A$229 a year</b> (save about A$70)</li>
-        <li>Unlimited personalised weekly plans, year plans and worksheets, under fair use</li>
-        <li>Your state's registration guide, written education program and progress reports</li>
-        <li>Photo and video evidence on every lesson, and learning time by curriculum area</li>
-        <li>Plus the free therapy and home tools: goal tracking, regulation tracker, visual schedules, fine motor and speech sheets</li>
-        <li>PDF downloads, read-only share links, and sharing with a partner or therapist</li>
-        <li>Up to 3 children on one plan</li>
-        <li>Cancel any time in the app. The phrase board and the support worker directory stay free for everyone.</li>
-      </ul>
+      <div class="stack"><p class="eyebrow">Pricing</p><h2>Simple pricing for families</h2><p class="lead">Start free, and keep the tools, your state's guide and the phrase board for as long as you like. When you want unlimited personalised plans and your registration paperwork drafted for you, subscribe.</p></div>
+      <div class="pricegrid">
+        <div class="tcard"><p class="eyebrow">Free for every family</p><h3>A$0, no card needed</h3>
+          <ul>
+            <li>Your first personalised AI plan, and template plans</li>
+            <li>Your state's step-by-step registration guide, with your dates</li>
+            <li>All seven therapy and home tools: goal tracking, words and phrases, regulation tracker, visual schedules, fine motor and speech sheets, phrase sets</li>
+            <li>Photo and video evidence, PDF downloads and private share links</li>
+            <li>The Spectrum Talk phrase board and the support worker directory</li>
+          </ul></div>
+        <div class="tcard"><p class="eyebrow">Family plan</p><h3>A$24.99 a month, or A$229 a year</h3><p>Save about A$70 with yearly. Everything that's free, plus:</p>
+          <ul>
+            <li>Unlimited personalised AI weekly plans, year plans and worksheets, under fair use</li>
+            <li>Your state's written education program, drafted for you</li>
+            <li>Progress reports for your moderator or review</li>
+          </ul></div>
+      </div>
+      <p style="font-size:15px;color:var(--muted);margin:0">Both include up to 3 children. Cancel any time in the app. <a href="tools/#free-or-paid">More on what's free</a>.</p>
       <p><a class="btn primary" href="app/#/signup">Start free</a></p>
     </div>
   </section>
@@ -483,7 +491,7 @@ section[id],main{scroll-margin-top:72px}
 <footer>
   <div class="wrap stack">
     <p><strong>Spectrum Home Ed</strong> is a parent-made resource. It is not affiliated with or endorsed by any state or territory education department, curriculum authority or the NDIS. It doesn't replace advice from your child's therapists or your state's home education authority.</p>
-    <p><a href="app/#/help">Help and feedback</a> · <a href="install/">Put the app on your phone</a> · <a href="home-education/">State registration guides</a> · <a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></p>
+    <p><a href="app/#/help">Help and feedback</a> · <a href="install/">Put the app on your phone</a> · <a href="home-education/">State registration guides</a> · <a href="tools/">Free printables and tools</a> · <a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy Policy</a> · <a href="mailto:hello@spectrumhomeed.com">hello@spectrumhomeed.com</a></p>
     <p>Follow us: <a href="https://www.facebook.com/profile.php?id=61597600710647" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.pinterest.com.au/spectrumhomeed/" target="_blank" rel="noopener">Pinterest</a> · <a href="https://www.instagram.com/spectrumhomeed/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.linkedin.com/company/spectrumhomeed" target="_blank" rel="noopener">LinkedIn</a></p>
     <p>Official home education information: <a href="https://www.education.wa.edu.au/home-schooling" target="_blank" rel="noopener">WA</a> · <a href="https://www.nsw.gov.au/education-and-training/home-schooling" target="_blank" rel="noopener">NSW</a> · <a href="https://www2.vrqa.vic.gov.au/register-home-educate" target="_blank" rel="noopener">VIC</a> · <a href="https://education.qld.gov.au/schools-educators/other-education/home-education" target="_blank" rel="noopener">QLD</a> · <a href="https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education" target="_blank" rel="noopener">SA</a> · <a href="https://oer.tas.gov.au/home-education-registration/" target="_blank" rel="noopener">TAS</a> · <a href="https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling" target="_blank" rel="noopener">ACT</a> · <a href="https://nt.gov.au/learning/primary-and-secondary-students/home-education" target="_blank" rel="noopener">NT</a> · <a href="https://www.australiancurriculum.edu.au/student-diversity/students-with-disability" target="_blank" rel="noopener">ACARA: students with disability</a></p>
   </div>
