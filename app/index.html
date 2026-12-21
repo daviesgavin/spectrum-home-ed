@@ -2335,7 +2335,8 @@ async function adminView(){
   let cwAdminHtml = ""; try { cwAdminHtml = await CW.adminSection(); } catch(e){}
   let shotUrls = {}; try { shotUrls = await db.feedbackShots(fb.flatMap(f => f.shots || [])); } catch(e){}
   const pd = t => nice(new Date(t).toLocaleDateString("en-CA", { timeZone: "Australia/Perth" }));
-  const typeTxt = (t, role) => t === "pro" ? `Professional${role ? ` · ${role}` : ""}` : "Parent";
+  const typeTxt = (t, role) => t === "pro" ? `Professional${role ? ` · ${role}` : ""}` : t === "worker" ? "Support worker" : "Parent";
+  const areaTxt = a => a && a.area ? `${esc(a.area)}<br><span class="small muted">${esc({ listing: "from their listing", request: "from a request", payment: "from their payment", child: "from child's profile" }[a.from] || "")}</span>` : `<span class="small muted">Not known yet</span>`;
   const compBy = {}; (x?.comp_status || []).forEach(c => compBy[c.email] = c);
   const gb = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
   const me = (user?.email || "").toLowerCase(), OWNER = "daviesgavin@hotmail.com";
@@ -2377,10 +2378,11 @@ async function adminView(){
       <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Space used", gb(st.bytes), `${Math.round(st.bytes / 1e9)}% of 100 GB`.replace(/^0%/, "Under 1%"))}${kpi("Photos", st.photos)}${kpi("Videos", st.videos)}${kpi("Families using it", st.families)}</div></div>` : ""}
 
     <div class="stack"><h2>Registrations</h2>
-      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Total accounts", g.total)}${kpi("Last 7 days", g.week)}${kpi("Last 30 days", g.month)}${x ? kpi("Parent accounts", x.types.family) + kpi("Professional accounts", x.types.pro, `${x.types.pro_month} in the last 30 days`) : ""}</div>
+      <div class="kids" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${kpi("Total accounts", g.total)}${kpi("Last 7 days", g.week)}${kpi("Last 30 days", g.month)}${x ? kpi("Parent accounts", x.types.family) + (x.types.worker != null ? kpi("Support worker accounts", x.types.worker) : "") + kpi("Professional accounts", x.types.pro, `${x.types.pro_month} in the last 30 days`) : ""}</div>
       ${x && x.roles.length ? `<div class="card stack"><h3>Professionals by role</h3>${tbl(["Role", "Accounts"], x.roles.map(r => [esc(r.role), r.n]))}</div>` : ""}
+      ${x && x.by_state?.length ? `<div class="card stack"><h3>Accounts by state</h3><p class="small muted">From what people have already told us: a support worker's listing, a family's request, their payment or their child's profile.</p>${tbl(["State", "Accounts", "Parents", "Professionals", "Support workers"], x.by_state.map(r => [esc(r.state), r.n, r.families, r.pros, r.workers]))}</div>` : ""}
       <div class="card stack"><h3>Sign-ups per day, last 30 days</h3>${bars(fillDays(g.by_day))}</div>
-      <div class="card stack"><h3>Newest accounts</h3>${x ? tbl(["Email", "Joined", "Type", "Access", "Children or students", "Plans", "Last signed in"], x.recent.map(u => [esc(u.email), pd(u.created_at), esc(typeTxt(u.type, u.role)) + (u.org ? `<br><span class="small muted">${esc(u.org)}</span>` : ""), esc(u.access === "free list" ? "Free list" : u.access === "paying" ? "Paying" : "Free"), u.children, u.plans, u.last_sign_in_at ? pd(u.last_sign_in_at) : "Never"]))
+      <div class="card stack"><h3>Newest accounts</h3>${x ? tbl(["Email", "Joined", "Area", "Type", "Access", "Children or students", "Plans", "Last signed in"], x.recent.map(u => [esc(u.email), pd(u.created_at), areaTxt(u.area), esc(typeTxt(u.type, u.role)) + (u.org ? `<br><span class="small muted">${esc(u.org)}</span>` : ""), esc(u.access === "free list" ? "Free list" : u.access === "paying" ? "Paying" : "Free"), u.children, u.plans, u.last_sign_in_at ? pd(u.last_sign_in_at) : "Never"]))
         : tbl(["Email", "Joined", "Children", "Plans"], (g.recent || []).map(u => [esc(u.email), pd(u.created_at), u.children, u.plans]))}</div>
 
     ${cwAdminHtml}
