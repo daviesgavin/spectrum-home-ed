@@ -1,4 +1,4 @@
--- Applied to the live database on 21 Dec 2026. The generate-plan and billing functions that use it are NOT deployed yet.
+-- Applied to the live database on 21 Dec 2026, used by the generate-plan and billing functions (deployed 21 Dec 2026).
 -- Spectrum Home Ed: stop the free personalised plan and the refer-a-friend free month being claimed again and again with new emails.
 -- We never store IP addresses: the edge functions keep only a one-way scrambled code (HMAC) of the IP and of a random device ID,
 -- deleted after 90 days, and used for nothing else.
