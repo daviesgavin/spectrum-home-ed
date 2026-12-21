@@ -386,6 +386,13 @@ let recoveryPending = /type=recovery/.test(location.hash);
 try { const rf = (location.search.match(/[?&]ref=([A-Za-z0-9]{6,12})/) || location.hash.match(/[?&]ref=([A-Za-z0-9]{6,12})/) || [])[1]; if (rf) localStorage.setItem("she-ref", rf.toUpperCase()); } catch(e){}
 if (LIVE) {
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
+  // A random ID for this device, sent only to the plan maker and billing so one person can't claim the free plan or free month again and again.
+  // It's scrambled on the server before it's stored, and isn't linked to anything else.
+  const DEV = (() => { try { let d = localStorage.getItem("she-dev"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); localStorage.setItem("she-dev", d); } return d; } catch(e){ return ""; } })();
+  try { const proto = Object.getPrototypeOf(sb.functions), inv = proto.invoke; // supabase-js makes a new functions client on every use, so wrap its shared invoke
+    if (!proto.__sheDev) { proto.__sheDev = true; proto.invoke = function(name, opts = {}) {
+      return (DEV && (name === "generate-plan" || name === "billing") && opts.body && typeof opts.body === "object" && !(opts.body instanceof FormData) && !(opts.body instanceof Blob))
+        ? inv.call(this, name, { ...opts, body: { ...opts.body, dev: DEV } }) : inv.call(this, name, opts); }; } } catch(e){}
   const must = r => { if (r.error) throw new Error(r.error.message); return r.data; };
   db = {
     sb,
