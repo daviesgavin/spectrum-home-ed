@@ -181,6 +181,19 @@ function clean(plan: any, areas: string[]) {
   };
 }
 
+// Abuse protection: a one-way scrambled code of the connection (IP) and of the device ID the app sends. Raw IPs are never stored.
+async function scramble(service: string, v: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("she-abuse:" + service), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(v));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+async function abuseCodes(req: Request, service: string, dev: unknown) {
+  let ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":"); // IPv6: one household's network, not one phone's changing address
+  const d = typeof dev === "string" && /^[A-Za-z0-9-]{8,64}$/.test(dev) ? dev : "";
+  return { ip: ip ? await scramble(service, "ip:" + ip) : null, dev: d ? await scramble(service, "dev:" + d) : null };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -222,6 +235,15 @@ Deno.serve(async (req) => {
   if (!unlimited && !isRead && Number(access?.ai_plans_used ?? 0) >= freeAllowance) {
     return json({ error: "Your free starter plan has been used. Subscribe for unlimited personalised plans, or create a free template plan.", code: "upgrade" }, 402);
   }
+
+  // One free starter plan per person, not per email: check the device, the connection and look-alike emails
+  const codes = await abuseCodes(req, service, (body as any)?.dev);
+  const freeUse = !unlimited && !isRead && Number(access?.ai_plans_used ?? 0) < freeAllowance;
+  if (freeUse) {
+    const { data: why } = await admin.rpc("free_plan_blocked", { p_user: user.id, p_ip: codes.ip, p_dev: codes.dev });
+    if (why) return json({ error: "It looks like a free starter plan has already been used on this device or internet connection, so this account can't have another. You can still create free template plans, or subscribe for unlimited personalised plans. If you think this is a mistake, tap Help and tell us.", code: "upgrade" }, 402);
+  }
+  try { await admin.rpc("record_mark", { p_user: user.id, p_kind: freeUse ? "free_plan" : "seen", p_ip: codes.ip, p_dev: codes.dev }); } catch { /* never block a plan over this */ }
 
   // Free-month trial (from refer a friend): genuinely useful, but limited so a trial can't be used to stock up months of plans
   if (access?.subscribed && !access?.comp && !access?.is_admin) {

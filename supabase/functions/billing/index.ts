@@ -16,6 +16,19 @@ function firstKey(name: string) {
   try { const v = JSON.parse(Deno.env.get(name) ?? "{}"); return (Array.isArray(v) ? v[0] : Object.values(v)[0]) as string | undefined; } catch { return undefined; }
 }
 
+// Abuse protection: a one-way scrambled code of the connection (IP) and of the device ID the app sends. Raw IPs are never stored.
+async function scramble(service: string, v: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("she-abuse:" + service), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(v));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+async function abuseCodes(req: Request, service: string, dev: unknown) {
+  let ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":"); // IPv6: one household's network, not one phone's changing address
+  const d = typeof dev === "string" && /^[A-Za-z0-9-]{8,64}$/.test(dev) ? dev : "";
+  return { ip: ip ? await scramble(service, "ip:" + ip) : null, dev: d ? await scramble(service, "dev:" + d) : null };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -37,6 +50,8 @@ Deno.serve(async (req) => {
 
   let body: any = {};
   try { body = await req.json(); } catch { /* empty */ }
+  const codes = await abuseCodes(req, service, body?.dev);
+  try { await admin.rpc("record_mark", { p_user: user.id, p_kind: "seen", p_ip: codes.ip, p_dev: codes.dev }); } catch { /* ignore */ }
   const { data: sub } = await admin.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle();
 
   try {
@@ -113,7 +128,12 @@ Deno.serve(async (req) => {
     let trialDays = 0;
     const { data: refOn } = await admin.from("app_settings").select("value").eq("key", "referrals_on").maybeSingle();
     if (refOn?.value === true && !sub) {
-      const { data: asFriend } = await admin.from("referrals").select("status").eq("friend_id", user.id).maybeSingle();
+      let { data: asFriend } = await admin.from("referrals").select("status").eq("friend_id", user.id).maybeSingle();
+      // Referring yourself with a new email: same device, same connection or the same mailbox written differently. No free month, no credit.
+      if (asFriend?.status === "signed_up") {
+        const { data: suspect } = await admin.rpc("referral_suspect", { p_friend: user.id, p_ip: codes.ip, p_dev: codes.dev });
+        if (suspect === true) { await admin.from("referrals").delete().eq("friend_id", user.id); asFriend = null; }
+      }
       const { data: pending } = await admin.from("referrals").select("friend_id").eq("referrer_id", user.id).eq("status", "reward_pending").limit(1);
       if (asFriend?.status === "signed_up" || pending?.length) trialDays = 30;
     }
