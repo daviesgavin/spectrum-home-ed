@@ -269,14 +269,16 @@ Rules:
 - 8 to 25 items. Each is one short, practical, plain-English sentence under 25 words, faithful to the report. Add nothing of your own.
 - Call the child ${child.name} or "they". NEVER include anyone's surname or full name, dates of birth, addresses, phone numbers, emails, Medicare, NDIS or other ID numbers, or the names of clinicians, clinics or schools.
 - Skip raw test scores unless one plain sentence makes them useful.
-- If this isn't a report about a child (for example a receipt or a blank page), return no items.`;
+- If this isn't a report about a child (for example a receipt or a blank page), return no items.
+
+Reply by calling the save_summary tool once with the complete result. Do not reply with text.`;
     let out: any;
     try {
       const resp = await claude({
         signal: AbortSignal.timeout(140_000),
         body: JSON.stringify({ model, max_tokens: 4000,
           system: "You summarise professional reports about children (diagnostic, therapy and school reports) for the people planning their learning in Australia. You are careful with privacy and write in plain, respectful, neuro-affirming language.",
-          tools: [{ name: "save_summary", description: "Save the summary.", input_schema: readSchema }], tool_choice: { type: "tool", name: "save_summary" },
+          tools: [{ name: "save_summary", description: "Save the summary. Always call this tool exactly once with the complete result.", input_schema: readSchema }], tool_choice: { type: "auto" }, // forcing one tool isn't supported by the current model
           messages: [{ role: "user", content: [...pages.map((d) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } })), { type: "text", text: readPrompt }] }] }),
       });
       if (!resp.ok) { console.error("Read report error", resp.status, (await resp.text()).slice(0, 300)); return json({ error: "The report reader had a problem. Please try again in a minute." }, 502); }
@@ -285,7 +287,10 @@ Rules:
       spent.input += i; spent.output += o; spent.usd += (i * pr[0] + o * pr[1]) / 1e6; spent.models.add(model);
     } catch (e) { console.error("Read report failed", String(e)); return json({ error: "Reading the report took too long. Try fewer pages." }, 504); }
     finally { await recordUsage(); }
-    const r = obj((out?.content ?? []).find((c: any) => c.type === "tool_use")?.input);
+    let found: any = (out?.content ?? []).find((c: any) => c.type === "tool_use")?.input;
+    if (!found) { try { found = extractJson((out?.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("")); } catch { /* none */ } }
+    if (!found) { console.error("Read report: no summary returned", "stop:", out?.stop_reason, JSON.stringify(out?.content ?? []).slice(0, 300)); return json({ error: "The report reader couldn't make a summary this time. Please try again." }, 502); }
+    const r = obj(found);
     // Belt and braces: drop anything that still looks like an ID number, email or phone number
     const scrub = (t: string) => t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[removed]").replace(/(\+?\d[\d\s-]{7,}\d)/g, "[removed]");
     const items = arr(r.items).map(obj).filter((x: any) => CATS.includes(x.category) && String(x.text ?? "").trim()).slice(0, 30).map((x: any) => ({ c: x.category, t: scrub(String(x.text).trim()).slice(0, 300) }));

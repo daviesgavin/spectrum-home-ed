@@ -123,13 +123,15 @@ Deno.serve(async (req) => {
         const resp = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(60_000),
           headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
           body: JSON.stringify({ model, max_tokens: 600, system: "You read Australian Working with Children Check documents to confirm the details typed into a form match the document. Report only what is visible. Do not guess.",
-            tools: [{ name: "save_reading", description: "Save what the document shows.", input_schema: schema }], tool_choice: { type: "tool", name: "save_reading" },
-            messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: media, data: btoa(bin) } }, { type: "text", text: "Read this document." }] }] }) });
+            tools: [{ name: "save_reading", description: "Save what the document shows. Always call this tool exactly once.", input_schema: schema }], tool_choice: { type: "auto" }, // forcing one tool isn't supported by the current model
+            messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: media, data: btoa(bin) } }, { type: "text", text: "Read this document. Reply by calling the save_reading tool once. Do not reply with text." }] }] }) });
         if (!resp.ok) throw new Error("ai " + resp.status);
         const out = await resp.json();
         ai = (out.content ?? []).find((c: any) => c.type === "tool_use")?.input ?? null;
+        if (!ai) { const t = (out.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(""); const m = t.match(/\{[\s\S]*\}/); if (m) { try { ai = JSON.parse(m[0]); } catch { /* none */ } } }
         const u = out.usage ?? {}, i = Number(u.input_tokens) || 0, o = Number(u.output_tokens) || 0;
         await admin.from("ai_usage").insert({ parent_id: user.id, kind: "wwc_check", model, input_tokens: i, output_tokens: o, cost_usd: (i * 2 + o * 10) / 1e6 });
+        if (!ai) throw new Error("ai gave no reading");
       } catch (e) { console.error("doc read failed", String(e)); flags.push("auto_check_failed"); }
     } else if (w.wwc_doc) flags.push("auto_check_failed");
 
