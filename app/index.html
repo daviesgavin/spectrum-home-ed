@@ -3136,10 +3136,10 @@ async function carerThreadView(id){
     ${iAmFamily ? `<div class="card stack" style="border-color:var(--accent);gap:10px" id="cwCheck"></div>`
       : `<p class="banner small">Families are asked to check your Working with Children Check on the official state website before you work with their child. Your check details are shared with a family once you reply to them. Keep early messages in the app, and never ask for or send bank details here.</p>`}
     <div class="card stack" id="cwMsgs" style="gap:10px;max-height:55vh;overflow-y:auto" aria-live="polite"></div>
-    ${t.blocked_by ? `<p class="banner">This conversation is closed.${t.blocked_by === user.id ? ` <button class="linkbtn" id="cwUnblock" type="button">Reopen it</button>` : ""}</p>`
+    ${t.blocked_by ? `<p class="banner">${t.blocked_by === user.id ? `You blocked ${esc(otherName)}. Neither of you can send messages here. <button class="linkbtn" id="cwUnblock" type="button">Unblock</button>` : "This conversation is closed."}</p>`
       : `<form class="card stack" id="cwReply"><label class="f">Reply <textarea id="cwText" rows="3" maxlength="2000" required></textarea></label>
         <div class="row" style="justify-content:space-between"><button class="btn primary" type="submit" id="cwGo">Send</button><span class="small muted">Meet somewhere public first. Never send bank or ID details here.</span></div><p class="small" id="cwErr" style="color:var(--bad)"></p></form>`}
-    <p class="small row"><button class="linkbtn" type="button" id="cwBlock">${t.blocked_by ? "" : "Close this conversation"}</button> <button class="linkbtn" type="button" id="cwRep">Report</button></p></div>`;
+    <p class="small row"><button class="linkbtn" type="button" id="cwBlock">${t.blocked_by ? "" : "Block this person"}</button> <button class="linkbtn" type="button" id="cwRep">Report</button></p></div>`;
   const draw = async () => { const msgs = CW.must(await db.sb.from("carer_messages").select("id,sender_id,body,created_at").eq("thread_id", id).order("created_at"));
     const box = $("cwMsgs"); if (!box) return; const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
     box.innerHTML = msgs.map(m => { const mine = m.sender_id === user.id;
@@ -3154,8 +3154,8 @@ async function carerThreadView(id){
     try { CW.must(await db.sb.from("carer_messages").insert({ thread_id: id, body })); $("cwText").value = "";
       db.sb.functions.invoke("carers", { body: { action: "notify", thread_id: id } }).catch(() => {}); await draw(); $("cwMsgs").scrollTop = $("cwMsgs").scrollHeight; }
     catch(ex){ $("cwErr").textContent = ex.message; } $("cwGo").disabled = false; };
-  if ($("cwBlock") && !t.blocked_by) $("cwBlock").onclick = async () => { await CW.rpc("block_carer_thread", { tid: id, on_off: true }); toast("Conversation closed"); carerThreadView(id); };
-  if ($("cwUnblock")) $("cwUnblock").onclick = async () => { await CW.rpc("block_carer_thread", { tid: id, on_off: false }); carerThreadView(id); };
+  if ($("cwBlock") && !t.blocked_by) $("cwBlock").onclick = async () => { if (!confirm(`Block ${otherName}? Neither of you will be able to send messages in this conversation. You can unblock them later.`)) return; await CW.rpc("block_carer_thread", { tid: id, on_off: true }); toast("Blocked. They can't message you here any more."); carerThreadView(id); };
+  if ($("cwUnblock")) $("cwUnblock").onclick = async () => { await CW.rpc("block_carer_thread", { tid: id, on_off: false }); toast("Unblocked"); carerThreadView(id); };
   $("cwRep").onclick = () => CW.reportDialog({ thread_id: id });
 }
 
@@ -3360,7 +3360,8 @@ CW.adminSection = async () => {
   let a; try { a = await CW.rpc("admin_carers"); } catch(e){ return ""; }
   const rev = (a.workers || []).filter(w => w.status === "review"), other = (a.workers || []).filter(w => w.status !== "review");
   const docs = {}; try { const p = rev.map(w => w.wwc_doc).filter(Boolean); if (p.length) { const { data } = await db.sb.storage.from("worker-docs").createSignedUrls(p, 3600); (data || []).forEach(u => docs[u.path] = u.signedUrl); } } catch(e){}
-  const openRep = (a.reports || []).filter(r => r.status === "open"), reqs = a.requests || [], thr = a.threads || [];
+  const openRep = (a.reports || []).filter(r => r.status === "open"), reqs = a.requests || [], thr = a.threads || [], frz = a.freezes || [];
+  const frzBtn = (uid, label, frozen) => uid ? (frozen ? `<span class="chip">❄️ ${esc(label)} frozen</span>` : `<button class="btn small danger" type="button" data-cwfreeze="${esc(uid)}" data-who="${esc(label)}">Freeze ${esc(label)}</button>`) : "";
   const wlink = (id, name) => `<a href="#/carers/worker/${esc(id)}" data-cwfrom="admin">${esc(name)}</a>`;
   const jump = (id, label, value) => `<div role="button" tabindex="0" data-cwjump="${id}" style="cursor:pointer" aria-label="${esc(label)}: ${esc(value)}. Show them">${kpi(label, value, Number(value) ? "Tap to see them" : "")}</div>`;
   return `<div class="stack" id="cwAdmin"><h2>Support worker directory${rev.length + openRep.length ? ` <span class="chip" style="background:var(--accent);color:var(--bg)">${rev.length + openRep.length} to look at</span>` : ""}</h2>
@@ -3372,21 +3373,42 @@ CW.adminSection = async () => {
       ${CW.CHECKERS[w.wwc_state] && !CW.CHECKERS[w.wwc_state].noOnline ? `<p class="small"><a href="${esc(CW.CHECKERS[w.wwc_state].url)}" target="_blank" rel="noopener">Open the ${esc(w.wwc_state)} checker ↗</a></p>` : ""}
       <div class="row"><button class="btn small primary" data-wset="${esc(w.user_id)}" data-st="live">Looks fine, make it live</button><button class="btn small danger" data-wset="${esc(w.user_id)}" data-st="hidden">Hide listing</button><a class="btn small quiet" href="#/carers/worker/${esc(w.user_id)}" data-cwfrom="admin">View full profile</a></div></div>`).join("")}${rev.length ? `</div>` : ""}
     ${openRep.length ? `<div class="card stack"><h3>Reports</h3>${openRep.map(r => `<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:8px"><b>${esc(r.reason)}</b> <span class="small muted">${esc(CW.niceD(r.created_at))} · from ${esc(r.reporter_email)}${r.worker_name ? ` · about ${esc(r.worker_name)}` : ""}${r.request_id ? " · about a family request" : ""}</span>
-      ${r.details ? `<p class="small" style="white-space:pre-wrap">${esc(r.details)}</p>` : ""}<div><button class="btn small quiet" data-rclose="${esc(r.id)}">Mark as dealt with</button></div></div>`).join("")}</div>` : ""}
-    ${other.length ? `<details class="card" id="cwAdmAll" style="scroll-margin-top:90px"><summary><b>All listings (${other.length})</b></summary><p class="small muted">Tap a name to see the full listing, as families see it.</p>${tbl(["Name", "Suburb", "Status", "Check expires", "Conversations", "Email"], other.map(w => [wlink(w.user_id, w.first_name), esc(`${w.suburb} ${w.state}`), esc(w.is_live ? "live" : w.status === "live" ? "check expired" : w.status), esc(CW.niceD(w.wwc_expiry)), esc(w.threads ?? 0), esc(w.email)]))}</details>` : ""}
+      ${r.details ? `<p class="small" style="white-space:pre-wrap">${esc(r.details)}</p>` : ""}
+      <div class="row" style="gap:8px;flex-wrap:wrap">${r.thread_id ? `<button class="btn small" type="button" data-cwread="${esc(r.id)}">Read this conversation</button>` : ""}${frzBtn(r.worker_uid, r.worker_name || "the worker", r.worker_frozen)}${frzBtn(r.family_uid, "the family", r.family_frozen)}<button class="btn small quiet" data-rclose="${esc(r.id)}">Mark as dealt with</button></div>
+      <div class="stack" id="cwRead-${esc(r.id)}" hidden style="gap:6px;background:var(--bg);border-radius:12px;padding:10px"></div></div>`).join("")}<p class="small muted">Opening a reported conversation is logged. You can only read conversations that have been reported.</p></div>` : ""}
+    ${other.length ? `<details class="card" id="cwAdmAll" style="scroll-margin-top:90px"><summary><b>All listings (${other.length})</b></summary><p class="small muted">Tap a name to see the full listing, as families see it.</p>${tbl(["Name", "Suburb", "Status", "Check expires", "Conversations", "Email", ""], other.map(w => [wlink(w.user_id, w.first_name), esc(`${w.suburb} ${w.state}`), esc(w.frozen ? "frozen" : w.is_live ? "live" : w.status === "live" ? "check expired" : w.status), esc(CW.niceD(w.wwc_expiry)), esc(w.threads ?? 0), esc(w.email), w.frozen ? "" : frzBtn(w.user_id, w.first_name, false)]))}</details>` : ""}
     ${reqs.length ? `<details class="card" id="cwAdmReq" style="scroll-margin-top:90px"><summary><b>Open family requests (${reqs.length})</b></summary>${reqs.map(r => `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
       <b>${esc(r.suburb)} ${esc(r.state)} ${esc(r.postcode)} <span class="small muted">· posted ${esc(CW.niceD(r.created_at))} · ends ${esc(CW.niceD(r.expires_at))}</span>${r.status === "review" ? ` <span class="chip">In review</span>` : ""}</b>
-      <span class="small muted">${esc(r.family_email)} · ${r.replies ? `${esc(r.replies)} ${r.replies === 1 ? "worker has" : "workers have"} replied` : "No replies yet"}</span>
+      <span class="small muted">${esc(r.family_email)} ${frzBtn(r.family_id, "this family", false)} · ${r.replies ? `${esc(r.replies)} ${r.replies === 1 ? "worker has" : "workers have"} replied` : "No replies yet"}</span>
       <div class="chips">${CW.chips(CW.SERVICES, r.services)}</div>
       <span class="small"><b>${esc(CW.reqWhen(r))}</b></span>
       <span class="small">${r.age_band ? `Child aged ${esc(CW.label(CW.AGES, r.age_band))}. ` : ""}${r.needs?.length ? `Helpful: ${esc(r.needs.map(k => CW.label(CW.EXPERIENCE, k)).join(", "))}.` : ""}</span>
       ${r.note ? `<p class="small" style="white-space:pre-wrap">${esc(r.note)}</p>` : ""}</div>`).join("")}</details>` : ""}
-    ${thr.length ? `<details class="card" id="cwAdmThr" style="scroll-margin-top:90px"><summary><b>Conversations (${thr.length})</b></summary><p class="small muted">Who is talking and when. Message text stays private between the family and the worker.</p>${tbl(["Support worker", "Family", "Started", "Last message", "Messages", "From a request", "Status"], thr.map(t => [t.worker_id ? wlink(t.worker_id, t.worker_name || t.worker_email) : esc(t.worker_email), esc(t.family_name ? `${t.family_name} (${t.family_email})` : t.family_email), esc(CW.niceD(t.created_at)), esc(CW.ago(t.last_at)), esc(t.messages), t.request_id ? "Yes" : "No", t.closed ? "Closed" : "Open"]))}</details>` : ""}</div>`;
+    ${thr.length ? `<details class="card" id="cwAdmThr" style="scroll-margin-top:90px"><summary><b>Conversations (${thr.length})</b></summary><p class="small muted">Who is talking and when. Message text stays private between the family and the worker, unless one of them reports it.</p>${tbl(["Support worker", "Family", "Started", "Last message", "Messages", "From a request", "Status"], thr.map(t => [t.worker_id ? wlink(t.worker_id, t.worker_name || t.worker_email) : esc(t.worker_email), esc(t.family_name ? `${t.family_name} (${t.family_email})` : t.family_email), esc(CW.niceD(t.created_at)), esc(CW.ago(t.last_at)), esc(t.messages), t.request_id ? "Yes" : "No", t.closed ? "Closed" : "Open"]))}</details>` : ""}
+    <details class="card" id="cwAdmFrz" style="scroll-margin-top:90px"><summary><b>Frozen accounts (${frz.length})</b></summary>
+      <p class="small muted">A frozen person can't list, post requests or message anyone in the support worker directory. Their listing is hidden and their requests and conversations are closed. The rest of the app still works for them. A new account with the same email, Working with Children Check number or ABN can't list either.</p>
+      <form class="stack" id="cwFrzForm" style="gap:8px"><div class="grid2"><label class="f">Email address <input type="email" id="cwFrzEmail" required maxlength="200" placeholder="name@example.com"></label><label class="f">Reason <small>Only you see this</small><input type="text" id="cwFrzWhy" maxlength="500"></label></div><div><button class="btn small danger" type="submit">Freeze this email</button></div></form>
+      ${frz.length ? tbl(["Email", "Check number", "ABN", "Reason", "Frozen", ""], frz.map(f => [esc(f.email || ""), esc(f.wwc_number || ""), esc(f.abn || ""), esc(f.reason || ""), esc(CW.niceD(f.created_at)), `<button class="btn small quiet" type="button" data-cwunfreeze="${esc(f.id)}">Lift</button>`])) : ""}</details></div>`;
 };
 CW.adminBind = () => {
   view.querySelectorAll("[data-cwjump]").forEach(k => { const go = () => { const el = $(k.dataset.cwjump);
       if (!el) { toast("Nothing to show here yet"); return; } if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); };
     k.onclick = go; k.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  view.querySelectorAll("[data-cwfreeze]").forEach(b => b.onclick = async e => { e.preventDefault(); e.stopPropagation();
+    const who = b.dataset.who || "this person"; const why = prompt(`Freeze ${who}? They won't be able to list, post requests or message anyone in the directory. Their listing is hidden and conversations closed.\n\nReason (only you see this):`);
+    if (why === null) return; b.disabled = true;
+    try { await CW.rpc("admin_freeze", { p_user: b.dataset.cwfreeze, p_email: null, p_reason: why }); toast("Frozen"); adminView(); } catch(ex){ toast(ex.message); b.disabled = false; } });
+  view.querySelectorAll("[data-cwunfreeze]").forEach(b => b.onclick = async () => {
+    if (!confirm("Lift this freeze? If they had a listing, it goes back to Waiting for you, so you can check it before it's live.")) return; b.disabled = true;
+    try { await CW.rpc("admin_unfreeze", { p_id: b.dataset.cwunfreeze }); toast("Freeze lifted"); adminView(); } catch(ex){ toast(ex.message); b.disabled = false; } });
+  if ($("cwFrzForm")) $("cwFrzForm").onsubmit = async e => { e.preventDefault(); const em = $("cwFrzEmail").value.trim(); if (!em) return;
+    if (!confirm(`Freeze ${em}? If they don't have an account yet, they won't be able to use the directory if they sign up with this email.`)) return;
+    try { await CW.rpc("admin_freeze", { p_user: null, p_email: em, p_reason: $("cwFrzWhy").value }); toast("Frozen"); adminView(); } catch(ex){ toast(ex.message); } };
+  view.querySelectorAll("[data-cwread]").forEach(b => b.onclick = async () => { const box = $("cwRead-" + b.dataset.cwread); if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; } box.hidden = false; box.innerHTML = `<p class="small muted">Loading…</p>`;
+    try { const msgs = await CW.rpc("admin_report_messages", { p_report: b.dataset.cwread });
+      box.innerHTML = msgs.length ? msgs.map(m => `<div class="stack" style="gap:2px"><span class="small muted"><b>${m.from === "worker" ? "Support worker" : "Family"}</b> · ${esc(new Date(m.at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</span><span style="white-space:pre-wrap">${esc(m.body)}</span></div>`).join("") : `<p class="small muted">No messages.</p>`; }
+    catch(ex){ box.innerHTML = `<p class="small" style="color:var(--bad)">${esc(ex.message)}</p>`; } });
   view.querySelectorAll("[data-cwfrom]").forEach(l => l.addEventListener("click", () => { try { sessionStorage.setItem("cw-from-admin", "1"); } catch(e){} }));
   view.querySelectorAll("[data-wset]").forEach(b => b.onclick = async () => { b.disabled = true; try { await CW.rpc("admin_set_worker", { p_id: b.dataset.wset, p_status: b.dataset.st }); toast("Updated"); adminView(); } catch(e){ toast(e.message); b.disabled = false; } });
   view.querySelectorAll("[data-rclose]").forEach(b => b.onclick = async () => { await CW.rpc("admin_close_report", { p_id: b.dataset.rclose }); adminView(); });

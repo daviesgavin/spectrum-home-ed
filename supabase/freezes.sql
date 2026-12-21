@@ -1,4 +1,4 @@
--- NOT YET APPLIED to the live database: waiting for Gavin's approval (Supabase approval prompt timed out on 21 Dec 2026).
+-- Applied to the live database on 21 Dec 2026 (drops rewritten as create or replace / alter policy).
 -- Spectrum Home Ed: admin can freeze someone out of the support worker directory, and read a conversation only once it's reported.
 -- A freeze is matched by account, email, Working with Children Check number and ABN, so a new account can't list again with the same check.
 -- Frozen people can't list, post requests, start conversations or send messages. Their listing is hidden, requests closed and conversations closed.
@@ -52,8 +52,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists workers_freeze_guard on public.workers;
-create trigger workers_freeze_guard before insert or update on public.workers for each row execute function public.workers_freeze_guard();
+create or replace trigger workers_freeze_guard before insert or update on public.workers for each row execute function public.workers_freeze_guard();
 
 create or replace function public.worker_submit() returns text language plpgsql security definer set search_path = public as $$
 declare s text;
@@ -77,8 +76,7 @@ begin
   if public.is_frozen(new.sender_id) then raise exception 'Your account can''t send messages right now. Email hello@spectrumhomeed.com if you think this is a mistake.'; end if;
   return new;
 end $$;
-drop trigger if exists messages_freeze_guard on public.carer_messages;
-create trigger messages_freeze_guard before insert on public.carer_messages for each row execute function public.messages_freeze_guard();
+create or replace trigger messages_freeze_guard before insert on public.carer_messages for each row execute function public.messages_freeze_guard();
 
 create or replace function public.start_carer_thread(p_worker uuid, p_request uuid, p_body text, p_ack boolean, p_name text DEFAULT NULL::text)
  returns uuid language plpgsql security definer set search_path = public as $$
@@ -122,8 +120,7 @@ create or replace function public.block_carer_thread(tid uuid, on_off boolean) r
     and (on_off or not public.is_frozen(auth.uid())) $$;
 
 -- Admins can read a conversation only if it has been reported.
-drop policy if exists "messages members read" on public.carer_messages;
-create policy "messages members read" on public.carer_messages for select to authenticated using (exists (
+alter policy "messages members read" on public.carer_messages using (exists (
   select 1 from carer_threads t where t.id = carer_messages.thread_id and (auth.uid() in (t.family_id, t.worker_id)
     or (public.is_admin() and exists (select 1 from carer_reports r where r.thread_id = t.id))))));
 
