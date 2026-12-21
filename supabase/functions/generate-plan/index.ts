@@ -1,215 +1,17 @@
 // Spectrum Home Ed: generate a personalised weekly lesson plan with Claude.
-// Deploy: Supabase dashboard > Edge Functions > Deploy a new function > name "generate-plan" > paste this file.
-// Secrets needed (Edge Functions > Secrets): ANTHROPIC_API_KEY. Optional: ANTHROPIC_MODEL, DAILY_PLAN_LIMIT.
-import { createClient } from "jsr:@supabase/supabase-js@2";
+// Deploy: Supabase dashboard > Edge Functions > generate-plan, with all three files: index.ts, shared.ts and env.ts.
+// Settings it needs are listed in env.ts.
+import { connect, setting } from "./env.ts";
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-// Learning areas by state. Keep in sync with app/frameworks.js.
-const FRAMEWORKS: Record<string, { name: string; regulator: string; areas: string[] }> = {
-  WA: { name: "Western Australian Curriculum", regulator: "Department of Education WA (home education moderator)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  NSW: { name: "NSW syllabuses (NESA)", regulator: "the NSW Department of Education Home Schooling Directorate", areas: ["English", "Mathematics", "Science and Technology", "HSIE", "Creative Arts", "PDHPE", "Languages"] },
-  VIC: { name: "Victorian Curriculum 2.0", regulator: "Victorian Registration and Qualifications Authority (VRQA)", areas: ["English", "Mathematics", "Science", "Humanities", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  QLD: { name: "Australian Curriculum v9 (as used in Queensland)", regulator: "Home Education Unit, Queensland Department of Education", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  SA: { name: "Australian Curriculum v9", regulator: "Department for Education SA (home education exemption)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  TAS: { name: "Australian Curriculum v9", regulator: "Office of the Education Registrar, Tasmania", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  ACT: { name: "Australian Curriculum v9", regulator: "ACT Education Directorate (home education liaison)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-  NT: { name: "Australian Curriculum v9", regulator: "the NT Department of Education and Training (Home Education unit)", areas: ["English", "Mathematics", "Science", "HASS", "Health and Physical Education", "The Arts", "Technologies", "Languages"] },
-};
-
-const SUPPORT: Record<string, string> = {
-  high: "High support needs: likely nonverbal or minimally speaking, may need hand-over-hand help, very short attention windows. Lessons 5-10 minutes, functional and sensory-friendly.",
-  moderate: "Moderate support needs: some functional communication, follows short visual routines. Lessons 10-15 minutes with visual supports.",
-  low: "Low support needs: communicates in sentences, can follow multi-step instructions with support. Lessons 15-25 minutes.",
-  advanced: "Advanced learner on the spectrum: may be working at or above year level in some areas, needs interest-led depth and social/emotional support. Lessons 20-40 minutes.",
-};
-
-// What each state's written program should contain. Researched from official pages, 28 Oct 2026 (see app/state-guides.js for sources).
-const COMMON_AREAS = "For each learning area: what we'll work on this year at the child's level, example activities linked to their interests, and specific resources.";
-const PROGRAM_DOCS: Record<string, { doc: string; sections: [string, string][] }> = {
-  WA: { doc: "education program", sections: [
-    ["About my child", "Strengths, interests, how they communicate and learn best, current level in literacy and numeracy (general terms)."],
-    ["Goals for this year", "3 to 5 observable goals."],
-    ["Learning areas", `Cover each Western Australian Curriculum learning area. ${COMMON_AREAS}`],
-    ["How learning is adjusted", "Adjustments for sensory, communication and regulation needs; how lessons are kept short and interest-led."],
-    ["Wellbeing, social interaction and physical activity", "Social and emotional support, social interaction and community involvement, physical activity and health."],
-    ["Learning routine and time", "Typical week, recommended learning time, where learning happens."],
-    ["Recording and evaluating progress", "How progress is recorded and reviewed, evidence kept for the moderator."]] },
-  NSW: { doc: "education plan", sections: [
-    ["My child's current strengths and needs", "Strengths, interests, how they communicate and learn, current learning needs in general terms, and how the plan meets them."],
-    ["Education plan by key learning area", `Based on the NESA syllabuses, choosing the parts that suit the child's needs, age or stage, so NESA syllabus learning is identifiable. K-6 key learning areas: English, Mathematics, Science and Technology, HSIE (including content about Australia), Creative Arts (art and music), PDHPE. Years 7-10: English, Mathematics, Science, one HSIE syllabus, plus two from Creative Arts, PDHPE, Languages or Technology. ${COMMON_AREAS}`],
-    ["Time allocated to learning", "Typical week and approximate share of time per key learning area. As a primary guide about half the time is English and Mathematics (Mathematics at least 20%), with Science and Technology, HSIE, PDHPE and Creative Arts about 8% each; explain any adjustment for the child's needs."],
-    ["Supervising and recording learning", "Who supervises learning, and the system for recording learning, progress and achievement (for example photos, journals, checklists, a digital portfolio)."],
-    ["Learning environment and resources", "Where learning happens, a space to concentrate when needed, community venues used, and the resources available."]] },
-  VIC: { doc: "learning plan", sections: [
-    ["Child details", "Name and date of birth (leave a [date of birth] placeholder)."],
-    ["Overview", "Where learning takes place, general schedule, how learning outcomes are recorded, any learning area exemptions being considered."],
-    ["Considering my child's needs", "Optional: a brief, general summary of needs, strengths and supports. No medical information."],
-    ["Learning plan by learning area", `Show how the program substantially addresses all 8 learning areas: English, Mathematics, Humanities and social sciences, Sciences, Health and physical education, The arts, Languages, ICT and design and technology. ${COMMON_AREAS}`]] },
-  QLD: { doc: "educational program summary", sections: [
-    ["My child's needs and background", "Strengths, interests, communication, learning history in general terms."],
-    ["Goals for the year", "3 to 5 goals."],
-    ["Planned learning activities", `${COMMON_AREAS}`],
-    ["How I will track progress", "Records, evidence and review."],
-    ["Learning environment and wellbeing", "How the learning environment supports wellbeing, regulation and social connection."]] },
-  SA: { doc: "12-month learning program", sections: [
-    ["About my child", "Strengths, interests, needs in general terms."],
-    ["Three learning goals", "Exactly 3 goals for the next 12 months, which can combine functional life skills, therapy and academic goals."],
-    ["Learning areas", `All 8 Australian Curriculum learning areas. ${COMMON_AREAS}`],
-    ["Monitoring and assessment", "How progress is monitored and assessed, with literacy and numeracy evidence."],
-    ["Learning environment", "Primarily at home; describe the space and routine."],
-    ["Social interaction", "Planned social interaction, adapted to the child."]] },
-  TAS: { doc: "Home Education Program (HEP)", sections: [
-    ["Diverse Learning Needs", "The child's learning needs (diagnosis only in general terms) and how the program responds to them."],
-    ["Research", "How the parent has researched home education approaches, resources and the child's needs, and how planning and evaluation will work."],
-    ["Pedagogy", "How the parent educates the child: approach, routine and why it suits this child."],
-    ["Literacy", "Literacy plan at the child's level, including communication (AAC, signs, symbols count) as a tool for learning and expression."],
-    ["Numeracy", "Numeracy plan at the child's level, using numbers and mathematical ideas in daily life."],
-    ["Range of Learning Areas", `Opportunities to explore interests, passions, curiosity and talents across learning areas. ${COMMON_AREAS}`],
-    ["Wellbeing", "Physical, emotional and sensory wellbeing, age-appropriate within the family's values."],
-    ["Interpersonal Skills", "Regular, adapted opportunities for social interaction."],
-    ["Future Directions", "Only if the child is 13 or over; otherwise write 'Not applicable (under 13)'."],
-    ["Evaluation", "How learning is recorded, assessed and evaluated, and how that informs the program."]] },
-  ACT: { doc: "Statement of Intent", sections: [
-    ["About my child", "Strengths, interests, aptitudes, how they communicate and learn, and their needs in general terms."],
-    ["Educational opportunities", `The learning opportunities offered, by learning area or theme. ${COMMON_AREAS}`],
-    ["Strategies to encourage learning", "The teaching strategies used to encourage this child to learn (for example interest-led activities, visual supports, play, real-life tasks)."],
-    ["Developing the whole child", "How the approach develops the child's spiritual, emotional, physical, social and intellectual needs and abilities, and values their individual needs, interests and aptitudes."],
-    ["Preparing for independence and citizenship", "How the approach prepares the child to become an independent and effective local and global citizen, pitched at their level (for example self-care, choice-making, community participation)."],
-    ["Records and reporting", "How learning is recorded through the year for the yearly Home Education Report (intellectual including literacy and numeracy, social and emotional, physical progress)."]] },
-  NT: { doc: "home education program draft", sections: [
-    ["About my child", "Strengths, interests, needs, and any learning adjustments recommended by a health practitioner (in general terms)."],
-    ["Program by subject", `For each Australian Curriculum learning area: the content to be covered, the assessment tasks, and the resources. ${COMMON_AREAS}`],
-    ["Assessment and evidence", "How each assessment task is done and recorded, matching the subjects above, and the evidence kept (work samples, photos, videos, audio, artwork)."],
-    ["Learning environment and routine", "The dedicated learning space, resources and weekly routine."]] },
-};
-
-// What each state's yearly report or renewal summary needs to show
-const REPORT_NOTES: Record<string, string> = {
-  NSW: "For NSW renewal, this is the progress overview: cover each key learning area, saying where progress was made and where it wasn't yet.",
-  ACT: "For the ACT Home Education Report, make sure it covers progress intellectually (including literacy and numeracy), socially and emotionally, and physically.",
-  TAS: "For a Tasmanian renewal HESP, this is the summary of the past registration year: what happened and what learning was achieved, with a short evaluation of how the program met the child's needs in Literacy, Numeracy, Range of Learning Areas and Wellbeing.",
-  QLD: "For the Queensland yearly report, describe the child's educational progress over the registration year.",
-  SA: "For the South Australian annual review, give literacy and numeracy evidence first.",
-};
-
-// Goal plan (IEP/ILP style) for professional accounts
-const GOAL_DOC: { doc: string; sections: [string, string][] } = { doc: "goal plan", sections: [
-  ["About the student", "Strengths, interests, how they communicate and learn best, current levels in general terms."],
-  ["Priority goals", "3 to 5 long-term goals for the period, each specific and observable, across communication, learning, social-emotional and independence as relevant."],
-  ["Short-term objectives", "For each priority goal, 2 or 3 measurable steps with the success criteria (for example 4 out of 5 opportunities, with a visual prompt)."],
-  ["Adjustments and supports", "Teaching, environment, communication, sensory and assessment adjustments, and how often they're needed."],
-  ["Strategies and responsibilities", "Key strategies for each goal and which role does what (teacher, education assistant, therapist, family)."],
-  ["Monitoring and review", "How progress data is collected, how often it's checked, and a review date placeholder."]] };
-
-// Recommended weekly learning time (keep in sync with app/planner-data.js). NSW guidance suggests about 15 hours a week for primary.
-const GROUP: Record<string, string> = { "English": "eng", "Mathematics": "math", "Languages": "lang" };
-function recommended(age: number | null, areas: string[]) {
-  let stage: string, weekly: number;
-  if (age != null && age <= 5) { stage = "Early years"; weekly = 600; }
-  else if (age == null || age <= 12) { stage = "Primary"; weekly = 900; }
-  else if (age <= 17) { stage = "Secondary"; weekly = 1200; }
-  else { stage = "Adult life skills"; weekly = 900; }
-  const w: Record<string, number> = {}; let rest = 1; const others: string[] = [];
-  for (const a of areas) { const g = GROUP[a]; if (g === "eng") { w[a] = .3; rest -= .3; } else if (g === "math") { w[a] = .2; rest -= .2; } else if (g === "lang") { w[a] = .03; rest -= .03; } else others.push(a); }
-  for (const a of others) w[a] = rest / others.length;
-  const targets = Object.fromEntries(areas.map((a) => [a, Math.round(weekly * w[a] / 5) * 5]));
-  return { stage, weekly, perDay: Math.round(weekly / 5), targets };
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
-}
-
-function ageFrom(birthYear?: number | null) {
-  if (!birthYear) return null;
-  return new Date().getFullYear() - birthYear;
-}
-
-function extractJson(text: string) {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end < 0) throw new Error("No JSON in model reply");
-  return JSON.parse(text.slice(start, end + 1));
-}
-
-// Models sometimes return arrays as JSON strings, or wrap the object in an extra key. Accept both.
-function arr(v: unknown): any[] {
-  if (Array.isArray(v)) return v;
-  if (typeof v === "string") {
-    const t = v.trim();
-    if (t.startsWith("[")) { try { const p = JSON.parse(t); if (Array.isArray(p)) return p; } catch { /* ignore */ } }
-    return t ? t.split(/\n+|;\s*/).map((x) => x.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean) : [];
-  }
-  return [];
-}
-function obj(v: any): any {
-  if (typeof v === "string") { try { v = JSON.parse(v); } catch { return {}; } }
-  if (v && typeof v === "object" && !Array.isArray(v) && !("lessons" in v) && !("title" in v) && Object.keys(v).length === 1) return obj(Object.values(v)[0]);
-  return v ?? {};
-}
-
-function clean(plan: any, areas: string[]) {
-  const asStr = (v: unknown, max = 600) => (typeof v === "string" ? v.slice(0, max) : "");
-  const days = arr(plan?.days).map(obj).slice(0, 7);
-  return {
-    title: asStr(plan?.title, 120) || "Weekly plan",
-    summary: asStr(plan?.summary, 800),
-    focus_goals: arr(plan?.focus_goals).map((g: unknown) => asStr(g, 200)).filter(Boolean).slice(0, 6),
-    days: days.map((d: any) => ({
-      day: asStr(d?.day, 20),
-      regulation: asStr(d?.regulation, 300),
-      lessons: arr(d?.lessons ?? d?.activities).map(obj).slice(0, 12).map((l: any) => ({
-        title: asStr(l?.title, 120),
-        areas: arr(l?.areas).filter((a: unknown) => typeof a === "string" && areas.includes(a)).slice(0, 3),
-        minutes: Math.max(3, Math.min(120, Number(l?.minutes) || 10)),
-        goal: asStr(l?.goal, 300),
-        hook: asStr(l?.hook, 300),
-        materials: asStr(l?.materials, 300),
-        steps: arr(l?.steps).map((s: unknown) => asStr(s, 300)).filter(Boolean).slice(0, 8),
-        communication: asStr(l?.communication, 300),
-        adjustments: asStr(l?.adjustments, 300),
-        evidence: asStr(l?.evidence, 200),
-        teach: asStr(l?.teach, 1200),
-        key_words: arr(l?.key_words).map((w: unknown) => asStr(w, 40)).filter(Boolean).slice(0, 6),
-      })),
-    })),
-  };
-}
-
-// Abuse protection: a one-way scrambled code of the connection (IP) and of the device ID the app sends. Raw IPs are never stored.
-async function scramble(service: string, v: string) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("she-abuse:" + service), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(v));
-  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
-}
-async function abuseCodes(req: Request, service: string, dev: unknown) {
-  let ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
-  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":"); // IPv6: one household's network, not one phone's changing address
-  const d = typeof dev === "string" && /^[A-Za-z0-9-]{8,64}$/.test(dev) ? dev : "";
-  return { ip: ip ? await scramble(service, "ip:" + ip) : null, dev: d ? await scramble(service, "dev:" + d) : null };
-}
+import { CORS, FRAMEWORKS, SUPPORT, COMMON_AREAS, PROGRAM_DOCS, REPORT_NOTES, GOAL_DOC, GROUP, recommended, json, ageFrom, extractJson, arr, obj, clean, scramble, abuseCodes } from "./shared.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) return json({ error: "The lesson planner isn't set up yet (missing ANTHROPIC_API_KEY secret)." }, 500);
-
-  const url = Deno.env.get("SUPABASE_URL")!;
-  // Works with both the legacy keys and the newer publishable/secret keys
-  const firstKey = (name: string) => { try { const v = JSON.parse(Deno.env.get(name) ?? "{}"); return Array.isArray(v) ? v[0] : Object.values(v)[0]; } catch { return undefined; } };
-  const anon = Deno.env.get("SUPABASE_ANON_KEY") || (firstKey("SUPABASE_PUBLISHABLE_KEYS") as string);
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || (firstKey("SUPABASE_SECRET_KEYS") as string);
-  if (!anon || !service) return json({ error: "Server keys are missing. Check the function's environment." }, 500);
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
-  const admin = createClient(url, service);
+  const conn = connect(req);
+  if ("error" in conn) return json({ error: conn.error }, 500);
+  const { userClient, admin, hk, claude } = conn;
 
   const { data: { user } } = await userClient.auth.getUser();
   if (!user) return json({ error: "Please sign in again." }, 401);
@@ -231,19 +33,21 @@ Deno.serve(async (req) => {
   // Access: free-list emails, admins and subscribers get unlimited AI plans; everyone else gets a free starter allowance
   const { data: access } = await userClient.rpc("my_access");
   const unlimited = !!(access?.comp || access?.subscribed || access?.is_admin);
-  const freeAllowance = Number(Deno.env.get("FREE_AI_PLANS") ?? "1");
+  const freeAllowance = Number(setting("FREE_AI_PLANS") ?? "1");
   if (!unlimited && !isRead && Number(access?.ai_plans_used ?? 0) >= freeAllowance) {
     return json({ error: "Your free starter plan has been used. Subscribe for unlimited personalised plans, or create a free template plan.", code: "upgrade" }, 402);
   }
 
   // One free starter plan per person, not per email: check the device, the connection and look-alike emails
-  const codes = await abuseCodes(req, service, (body as any)?.dev);
+  const codes = await abuseCodes(req, hk, (body as any)?.dev);
   const freeUse = !unlimited && !isRead && Number(access?.ai_plans_used ?? 0) < freeAllowance;
   if (freeUse) {
     const { data: why } = await admin.rpc("free_plan_blocked", { p_user: user.id, p_ip: codes.ip, p_dev: codes.dev });
     if (why) return json({ error: "It looks like a free starter plan has already been used on this device or internet connection, so this account can't have another. You can still create free template plans, or subscribe for unlimited personalised plans. If you think this is a mistake, tap Help and tell us.", code: "upgrade" }, 402);
   }
   try { await admin.rpc("record_mark", { p_user: user.id, p_kind: freeUse ? "free_plan" : "seen", p_ip: codes.ip, p_dev: codes.dev }); } catch { /* never block a plan over this */ }
+  // Keep the scrambled codes for 90 days only
+  if (Math.random() < 0.05) { try { await admin.from("abuse_marks").delete().lt("created_at", new Date(Date.now() - 90 * 864e5).toISOString()); } catch { /* ignore */ } }
 
   // Free-month trial (from refer a friend): genuinely useful, but limited so a trial can't be used to stock up months of plans
   if (access?.subscribed && !access?.comp && !access?.is_admin) {
@@ -251,7 +55,7 @@ Deno.serve(async (req) => {
     if (ts?.status === "trialing") {
       const trialEnd = ts.current_period_end ? new Date(ts.current_period_end) : new Date(Date.now() + 30 * 864e5);
       const trialStart = new Date(trialEnd.getTime() - 31 * 864e5).toISOString();
-      const TRIAL_CAP = Number(Deno.env.get("TRIAL_AI_LIMIT") ?? "12");
+      const TRIAL_CAP = Number(setting("TRIAL_AI_LIMIT") ?? "12");
       if (isYear) return json({ error: "Year plans unlock when your free month ends and your subscription starts. Weekly plans, session plans and all the free tools work during the free month.", code: "trial" }, 402);
       if (!isProgram && !isReport && !isSheet && !isStory && !isRead && typeof week_start === "string" && new Date(week_start + "T00:00:00Z") > trialEnd)
         return json({ error: `During your free month you can plan weeks up to ${trialEnd.toLocaleDateString("en-AU", { day: "numeric", month: "long" })}. Later weeks open when your subscription starts.`, code: "trial" }, 402);
@@ -264,7 +68,7 @@ Deno.serve(async (req) => {
 
   // Daily limits per kind of AI run
   const KIND = isRead ? "readreport" : isStory ? "story" : isProgram ? "program" : isYear ? "year" : isReport ? "report" : isSheet ? "worksheet" : "plan"; // sessions count as plans
-  const DAILY: Record<string, number> = { plan: Number(Deno.env.get("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(Deno.env.get("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 25, story: 20 };
+  const DAILY: Record<string, number> = { plan: Number(setting("DAILY_PLAN_LIMIT") ?? "10"), worksheet: Number(setting("DAILY_WORKSHEET_LIMIT") ?? "30"), program: 10, year: 10, report: 10, readreport: 25, story: 20 };
   const NOUN: Record<string, string> = { plan: "weekly plans", worksheet: "worksheets", program: "registration packs", year: "year plans", report: "report summaries", readreport: "report reads", story: "social stories" };
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await admin.from(isRead ? "ai_usage" : "generations").select("id", { count: "exact", head: true }).eq("parent_id", user.id).eq("kind", KIND).gte("created_at", since);
@@ -358,7 +162,7 @@ ${reportNote}`;
   const daySchema = { type: "object", properties: { lessons: { type: "array", items: lessonSchema, minItems: 2, description: "Every lesson and hands-on activity for the day, in order" }, regulation: { ...str, description: "One short sensory or movement suggestion for the day" } }, required: ["lessons", "regulation"] };
   const overviewSchema = { type: "object", properties: { title: str, summary: { ...str, description: "Two sentences" }, focus_goals: { type: "array", items: str, minItems: 3, maxItems: 5 } }, required: ["title", "summary", "focus_goals"] };
 
-  const model = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
+  const model = setting("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
   // Real cost of this run, from the token counts the API reports (US$ per million tokens: input, output)
   const PRICE: Record<string, [number, number]> = { "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.10, 0.50] };
   const spent = { input: 0, output: 0, usd: 0, models: new Set<string>() };
@@ -373,9 +177,8 @@ ${reportNote}`;
     for (let attempt = 0; attempt < 2; attempt++) {
       const plain = attempt === 1;
       let resp: Response;
-      try { resp = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST", signal: AbortSignal.timeout(150_000),
-        headers: { "x-api-key": apiKey!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      try { resp = await claude({
+        signal: AbortSignal.timeout(150_000),
         body: JSON.stringify({
           model: useModel, max_tokens: maxTokens, system,
           ...(plain ? {} : {
@@ -469,9 +272,8 @@ Rules:
 - If this isn't a report about a child (for example a receipt or a blank page), return no items.`;
     let out: any;
     try {
-      const resp = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST", signal: AbortSignal.timeout(140_000),
-        headers: { "x-api-key": apiKey!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      const resp = await claude({
+        signal: AbortSignal.timeout(140_000),
         body: JSON.stringify({ model, max_tokens: 4000,
           system: "You summarise professional reports about children (diagnostic, therapy and school reports) for the people planning their learning in Australia. You are careful with privacy and write in plain, respectful, neuro-affirming language.",
           tools: [{ name: "save_summary", description: "Save the summary.", input_schema: readSchema }], tool_choice: { type: "tool", name: "save_summary" },

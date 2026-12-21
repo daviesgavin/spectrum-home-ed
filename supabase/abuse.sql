@@ -1,4 +1,4 @@
--- NOT YET APPLIED: Supabase approval prompt timed out on 21 Dec 2026.
+-- Applied to the live database on 21 Dec 2026. The generate-plan and billing functions that use it are NOT deployed yet.
 -- Spectrum Home Ed: stop the free personalised plan and the refer-a-friend free month being claimed again and again with new emails.
 -- We never store IP addresses: the edge functions keep only a one-way scrambled code (HMAC) of the IP and of a random device ID,
 -- deleted after 90 days, and used for nothing else.
@@ -32,7 +32,6 @@ begin
       and dev_hash is not distinct from p_dev and created_at > now() - interval '1 day') then
     insert into abuse_marks (user_id, kind, ip_hash, dev_hash) values (p_user, p_kind, p_ip, p_dev);
   end if;
-  delete from abuse_marks where created_at < now() - interval '90 days';
 end $$;
 
 -- Why this account can't have the free personalised plan, or null if it can.
