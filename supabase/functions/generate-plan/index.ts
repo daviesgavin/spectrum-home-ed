@@ -171,6 +171,19 @@ ${reportNote}`;
     const { error } = await admin.from("ai_usage").insert({ parent_id: user!.id, child_id, kind: KIND, model: [...spent.models].join(","), input_tokens: spent.input, output_tokens: spent.output, cost_usd: Math.round(spent.usd * 1e5) / 1e5 });
     if (error) console.error("Usage record failed", error);
   };
+  // The model sometimes hands back the right content in the wrong wrapper: the list on its own (an array, or an object
+  // keyed "0","1","2"...) instead of { sections: [...] }, or a list written out as a JSON string. Put it back in shape.
+  function fixShape(r: any, schema: any) {
+    if (r && typeof r === "object" && !Array.isArray(r)) { const ks = Object.keys(r); if (ks.length && ks.every((k) => /^\d+$/.test(k))) r = ks.sort((a, b) => Number(a) - Number(b)).map((k) => r[k]); }
+    const props = Object.entries(schema?.properties ?? {}) as [string, any][];
+    const arrays = props.filter(([, v]) => v?.type === "array");
+    if (Array.isArray(r)) return arrays.length === 1 ? { [arrays[0][0]]: r } : r;
+    if (r && typeof r === "object") for (const [k, v] of props) {
+      if (v?.type === "array" && typeof r[k] === "string") { try { const p = JSON.parse(r[k]); if (Array.isArray(p)) r[k] = p; } catch { /* leave it */ } }
+      if (v?.type === "array" && r[k] && typeof r[k] === "object" && !Array.isArray(r[k])) { const ks = Object.keys(r[k]); if (ks.length && ks.every((x) => /^\d+$/.test(x))) r[k] = ks.sort((a, b) => Number(a) - Number(b)).map((x) => r[k][x]); }
+    }
+    return r;
+  }
   // Calls the model and checks the result. Tries the tool twice, then once more asking for plain JSON text with extra room.
   async function callTool(prompt: string, name: string, schema: unknown, maxTokens: number, ok: (v: any) => boolean = () => true, useModel: string = model) {
     let lastGood: any = null;
@@ -200,6 +213,7 @@ ${reportNote}`;
         const text = (out.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
         try { result = extractJson(text); } catch { /* none */ }
       }
+      result = fixShape(result, schema);
       if (result && ok(obj(result))) return result;
       if (result) lastGood = result;
       console.error(`Incomplete ${name} (attempt ${attempt + 1}${plain ? ", plain JSON" : ""})`, "stop:", out.stop_reason, "usage:", JSON.stringify(out.usage ?? {}),
