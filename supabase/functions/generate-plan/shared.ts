@@ -145,7 +145,8 @@ export function arr(v: unknown): any[] {
 }
 export function obj(v: any): any {
   if (typeof v === "string") { try { v = JSON.parse(v); } catch { return {}; } }
-  if (v && typeof v === "object" && !Array.isArray(v) && !("lessons" in v) && !("title" in v) && Object.keys(v).length === 1) return obj(Object.values(v)[0]);
+  // Unwrap a lone wrapper such as { plan: {...} }, but never a lone list such as { sections: [...] }: that's the real result
+  if (v && typeof v === "object" && !Array.isArray(v) && !("lessons" in v) && !("title" in v) && Object.keys(v).length === 1 && !Array.isArray(Object.values(v)[0])) return obj(Object.values(v)[0]);
   return v ?? {};
 }
 

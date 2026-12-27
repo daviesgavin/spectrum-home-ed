@@ -550,7 +550,7 @@ Rules:
     const setJob = (f: Record<string, unknown>) => admin.from("plan_jobs").update({ ...f, updated_at: new Date().toISOString() }).eq("id", job.id);
     const work = async () => {
       try {
-        const out = obj(await callTool(isPro ? goalPrompt : progPrompt, "save_program", progSchema, 12000, (d) => arr(d?.sections).length >= 3));
+        const out = obj(await callTool(isPro ? goalPrompt : progPrompt, "save_program", progSchema, 16000, (d) => arr(d?.sections).length >= 3));
         const sections = arr(out.sections).map(obj).map((x: any) => ({ heading: String(x.heading ?? "").slice(0, 120), body: String(x.body ?? "").slice(0, 6000) })).filter((x: any) => x.heading && x.body);
         if (!sections.length) { await setJob({ status: "failed", error: "The program came back empty. Please try again." }); return; }
         await admin.from("generations").insert({ parent_id: user!.id, kind: KIND });
