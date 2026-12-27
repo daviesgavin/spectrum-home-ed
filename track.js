@@ -3,6 +3,8 @@
 (function () {
   try {
     if (localStorage.getItem("she-no-track") === "1") return;
+    // Don't count automated tests or local copies of the site
+    if (navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:") return;
     var URL_ = "https://tisidhzgcntvsybzwhog.supabase.co/rest/v1/visits";
     var KEY = "sb_publishable_QouTA8MfAX-zLpK1xADbqQ_HIzL4LQK";
     var vid = localStorage.getItem("she-vid");

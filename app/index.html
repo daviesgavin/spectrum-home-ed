@@ -397,6 +397,7 @@ if (LIVE) {
   db = {
     sb,
     async session(){ const { data } = await sb.auth.getSession(); return data.session?.user || null; },
+    async resendConfirm(email){ const r = await sb.auth.resend({ type: "signup", email, options:{ emailRedirectTo: location.origin + location.pathname } }); if (r.error) throw r.error; },
     async signUp(email, password, meta){ const r = await sb.auth.signUp({ email, password, options:{ emailRedirectTo: location.origin + location.pathname, data: meta || {} } }); if (r.error) throw r.error; return r.data; },
     async setAccount(meta){ const r = await sb.auth.updateUser({ data: meta }); if (r.error) throw r.error; return r.data.user; },
     async signIn(email, password){ const r = await sb.auth.signInWithPassword({ email, password }); if (r.error) throw r.error; return r.data.user; },
@@ -677,12 +678,12 @@ function authView(mode = "in", preType = ""){
     try {
       if (mode === "up") { const at = document.querySelector("input[name=atype]:checked")?.value, pro = at === "pro";
         const meta = pro ? { account_type: "pro", role: $("aRole").value, organisation: $("aOrg").value.trim() || null } : at === "worker" ? { account_type: "worker" } : { account_type: "family" };
-        const r = await db.signUp(email, pass, meta); if (r.session) { user = r.user; location.hash = pro ? "#/" : at === "worker" ? "#/carers/me" : "#/child/new"; route(); } else { msg.style.color = "var(--good)"; msg.textContent = "Check your email and tap the link to confirm your account, then sign in."; } }
+        const r = await db.signUp(email, pass, meta); if (r.session) { user = r.user; location.hash = pro ? "#/" : at === "worker" ? "#/carers/me" : "#/child/new"; route(); } else { msg.style.color = "var(--good)"; msg.innerHTML = `Check your email (${esc(email)}) and tap the link to confirm your account, then sign in. It can take a few minutes, and sometimes lands in junk or spam.`; resendLink(msg, email); } }
       else if (mode === "reset") { await db.reset(email); msg.style.color = "var(--good)"; msg.textContent = "If that email has an account, a reset link is on its way. Check your inbox and junk folder, then tap the link to choose a new password."; }
       else { user = await db.signIn(email, pass); if (location.hash !== "#/admin") location.hash = "#/"; route(); }
     } catch(err) {
       if (err.message === "Invalid login credentials") { keepEmail(); msg.innerHTML = `That email and password don't match. Try again, or <a href="#/reset">reset your password</a> and we'll email you a link.`; }
-      else if (/email not confirmed/i.test(err.message)) msg.textContent = "Please confirm your email first: tap the link we sent when you signed up (check your junk folder).";
+      else if (/email not confirmed/i.test(err.message)) { msg.textContent = "Please confirm your email first: tap the link we sent when you signed up (check your junk or spam folder)."; resendLink(msg, email); }
       else msg.textContent = err.message; }
     $("aGo").disabled = false;
   };
@@ -772,6 +773,15 @@ function fillReferral(box, compact){
       try { if (navigator.share) { await navigator.share({ title: "Spectrum Home Ed", text: msg, url: link }); return; } } catch(e){ return; } copyText(msg + " " + link); };
     const x = box.querySelector("[data-refx]"); if (x) x.onclick = () => { try { localStorage.setItem("she-ref-hide", String(Date.now() + 60 * 864e5)); } catch(e){} box.remove(); toast("Hidden. It's on Account and billing any time."); };
   }).catch(() => {});
+}
+
+// "Didn't get the email?" link under the confirm-your-email message: sends the confirmation email again (once a minute at most)
+function resendLink(msg, email){
+  const b = document.createElement("button"); b.type = "button"; b.className = "linkbtn"; b.textContent = "Didn't get it? Send the email again";
+  const p = document.createElement("p"); p.className = "small"; p.style.marginTop = "6px"; p.appendChild(b); msg.appendChild(p);
+  b.onclick = async () => { b.disabled = true; b.textContent = "Sending…";
+    try { await db.resendConfirm(email); b.textContent = "Sent. Check your inbox and junk folder."; setTimeout(() => { b.disabled = false; b.textContent = "Send it again"; }, 60000); }
+    catch(e){ b.disabled = false; b.textContent = /seconds|rate|limit/i.test(e.message || "") ? "Please wait a minute, then try again" : "Couldn't send. Try again"; } };
 }
 
 async function homeView(){
