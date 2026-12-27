@@ -156,6 +156,8 @@ Deno.serve(async (req) => {
   const { data: members } = await admin.from("child_members").select("child_id,user_id");
   const { data: anyPlans } = await admin.from("plans").select("child_id");
   const planned = new Set((anyPlans ?? []).map((p: any) => p.child_id));
+  const { data: workerRows } = await admin.from("workers").select("user_id");
+  const hasWorkerProfile = new Set((workerRows ?? []).map((w: any) => w.user_id));
   const weekStart = (() => { const d = new Date(today); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return iso(d); })(); // next Monday
 
   const sent: any[] = [], errors: string[] = [];
@@ -180,6 +182,18 @@ Deno.serve(async (req) => {
     // Welcome series for new parent accounts: day 0 (sent at the next 4pm run), day 3 and day 7
     const atype = u.user_metadata?.account_type ?? "family";
     const made = new Date(u.created_at).getTime();
+    // Support workers who signed up but haven't finished their directory profile: one friendly nudge, 1 to 7 days after joining
+    if (prefs.welcome && atype === "worker" && !hasWorkerProfile.has(u.id) && (made >= WELCOME_FROM || test)) {
+      const madePerth = new Date(made + 8 * 3600 * 1000);
+      const age = test && typeof body?.welcome_day === "number" ? body.welcome_day
+        : Math.round((today.getTime() - Date.UTC(madePerth.getUTCFullYear(), madePerth.getUTCMonth(), madePerth.getUTCDate())) / 864e5);
+      if (age >= 1 && age <= 7) {
+        await send(u, "welcome", "wk1", "Finish your profile so families can find you", "Families can't see you yet", `<p>Thanks for signing up to the Spectrum Home Ed support worker directory. Your profile isn't finished yet, so families searching near you can't see you.</p>
+<p>It takes about five minutes: the suburbs you cover, when you're free, your experience with autistic and nonverbal people, and your checks (Working with Children, NDIS screening, first aid). You choose what to show, and families message you inside the app, so your phone number stays private until you decide to share it.</p>
+<p style="margin:18px 0 0"><a href="${SITE}/app/#/carers/me" style="color:#1f6f7a;font-weight:bold">Finish my profile →</a></p>
+<p>Listing yourself is free. If you get stuck, tap <b>Help</b> at the top of the app and it comes straight to me.</p><p>Gavin<br>Spectrum Home Ed</p>`, "getting-started email");
+      }
+    }
     if (prefs.welcome && atype === "family" && (made >= WELCOME_FROM || test)) {
       const madePerth = new Date(made + 8 * 3600 * 1000);
       const age = test && typeof body?.welcome_day === "number" ? body.welcome_day
