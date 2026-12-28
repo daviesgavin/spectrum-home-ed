@@ -496,7 +496,7 @@ if (LIVE) {
     async waitJob(jobId, onProgress){
       for (let i = 0; i < 120; i++) {
         await new Promise(res => setTimeout(res, 4000));
-        const { data: j } = await sb.from("plan_jobs").select("status,progress,plan_id,program_id,error").eq("id", jobId).maybeSingle();
+        const { data: j } = await sb.from("plan_jobs").select("status,progress,plan_id,program_id,year_plan_id,report_id,worksheet_id,error").eq("id", jobId).maybeSingle();
         if (!j) continue;
         if (typeof onProgress === "function") onProgress(j.progress || 0);
         if (j.status === "done" && (j.plan_id || j.program_id || j.year_plan_id || j.report_id || j.worksheet_id)) return j;
