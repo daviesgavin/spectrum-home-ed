@@ -190,3 +190,48 @@ export async function abuseCodes(req: Request, service: string, dev: unknown) {
   const d = typeof dev === "string" && /^[A-Za-z0-9-]{8,64}$/.test(dev) ? dev : "";
   return { ip: ip ? await scramble(service, "ip:" + ip) : null, dev: d ? await scramble(service, "dev:" + d) : null };
 }
+
+// ---------- Difficulty: how recent lessons went, by learning area ----------
+// plans: [{ id, content }]; logs: [{ plan_id, lesson_key: "day-lesson", rating: H|P|I|skipped }]
+export function areaResults(plans: any[], logs: any[]) {
+  const byId = new Map(plans.map((p) => [p.id, p]));
+  const out: Record<string, { H: number; P: number; I: number; S: number }> = {};
+  for (const l of logs) {
+    const p = byId.get(l.plan_id); if (!p || !l.rating) continue;
+    const [d, k] = String(l.lesson_key).split("-").map(Number);
+    const lesson = p.content?.days ? p.content.days?.[d]?.lessons?.[k] : p.content?.lessons?.[k];
+    for (const a of (Array.isArray(lesson?.areas) ? lesson.areas : [])) {
+      const r = (out[a] = out[a] || { H: 0, P: 0, I: 0, S: 0 });
+      if (l.rating === "H") r.H++; else if (l.rating === "P") r.P++; else if (l.rating === "I") r.I++; else if (l.rating === "skipped") r.S++;
+    }
+  }
+  return out;
+}
+// "up" when most lessons were done independently, "down" when most needed full help or were skipped
+export function areaTrend(r: { H: number; P: number; I: number; S: number }) {
+  const rated = r.H + r.P + r.I;
+  if (rated >= 3 && r.I / rated >= 0.7) return "up";
+  if ((rated >= 3 && r.H / rated >= 0.5) || (r.S >= 2 && r.S >= rated)) return "down";
+  return "same";
+}
+export const CHALLENGE: Record<string, string> = {
+  "-2": "much easier than their working level: smaller steps, more modelling and visual support, fewer demands",
+  "-1": "a little easier than their working level",
+  "1": "a little harder than their working level: extend the skill, fewer prompts",
+  "2": "noticeably harder than their working level: stretch tasks, more independence, deeper content",
+};
+export function difficultyNote(stats: ReturnType<typeof areaResults>, auto: boolean, challenge: number) {
+  const lines: string[] = [];
+  const c = Math.max(-2, Math.min(2, Math.round(Number(challenge) || 0)));
+  if (c) lines.push(`- Parent's difficulty setting: make the lessons ${CHALLENGE[String(c)]}.${auto ? " This takes priority over the results below." : ""}`);
+  if (auto) {
+    const parts = Object.entries(stats).map(([a, r]) => {
+      const t = areaTrend(r), rated = r.H + r.P + r.I;
+      if (t === "up") return `${a}: ${r.I} of ${rated} recent lessons done independently, so step up a little (harder task, fewer prompts, extend the skill)`;
+      if (t === "down") return `${a}: ${rated ? `${r.H} of ${rated} recent lessons needed full help${r.S ? ` and ${r.S} were skipped` : ""}` : `${r.S} recent lessons were skipped`}, so ease off a little (smaller steps, more modelling, shorter tasks)`;
+      return "";
+    }).filter(Boolean);
+    if (parts.length) lines.push(`- How recent lessons went (last 4 weeks), adjust these learning areas:\n  ${parts.join("\n  ")}\n  Keep other areas at the same level. Make changes gradual, one small step.`);
+  }
+  return lines.join("\n");
+}

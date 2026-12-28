@@ -3,7 +3,7 @@
 // Settings it needs are listed in env.ts.
 import { connect, setting } from "./env.ts";
 
-import { CORS, FRAMEWORKS, SUPPORT, COMMON_AREAS, PROGRAM_DOCS, REPORT_NOTES, GOAL_DOC, GROUP, recommended, json, ageFrom, extractJson, arr, obj, clean, scramble, abuseCodes } from "./shared.ts";
+import { CORS, FRAMEWORKS, SUPPORT, COMMON_AREAS, PROGRAM_DOCS, REPORT_NOTES, GOAL_DOC, GROUP, recommended, json, ageFrom, extractJson, arr, obj, clean, scramble, abuseCodes , areaResults, difficultyNote } from "./shared.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -124,6 +124,18 @@ Build this week's lessons around the term theme and goals.`;
         ins.map((r: any) => `  ${String(r.label || "Report").slice(0, 120)}: ` + arr(r.items).map((i: any) => `[${String(i?.c ?? "")}] ${String(i?.t ?? "")}`).join(" ")).join("\n").slice(0, 4500);
     }
   }
+  // Difficulty: the parent's setting, plus how recent lessons went in each learning area (weekly and session plans)
+  let diffNote = "";
+  if (!isProgram && !isYear && !isReport && !isSheet && !isRead && !isStory && week_start) {
+    try {
+      const since = new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10);
+      const { data: recent } = await userClient.from("plans").select("id,content").eq("child_id", child_id).gte("week_start", since).limit(12);
+      const ids = (recent ?? []).map((p: any) => p.id);
+      const { data: rlogs } = ids.length ? await userClient.from("lesson_logs").select("plan_id,lesson_key,rating").in("plan_id", ids) : { data: [] };
+      diffNote = difficultyNote(areaResults(recent ?? [], rlogs ?? []), child.auto_adjust !== false, child.challenge ?? 0);
+      if (diffNote) console.log("Difficulty note:", diffNote.replace(/\s+/g, " ").slice(0, 600));
+    } catch (e) { console.error("Difficulty note failed", e); }
+  }
   const profile = `${isPro ? `Student profile (planned by a ${user.user_metadata?.role || "teacher or therapist"}${child.setting ? `; setting: ${child.setting}` : ""})` : "Child profile"}
 - Name: ${child.name}
 - Age: ${age ?? "unknown"}
@@ -134,6 +146,7 @@ Build this week's lessons around the term theme and goals.`;
 - Sensory notes: ${child.sensory_notes || "none"}
 - Parent's goals: ${child.goals || "none"}
 - Working level by subject: ${Object.keys(child.levels ?? {}).length ? Object.entries(child.levels).map(([k, v]) => `${k}: ${v}`).join("; ") : "not set (judge from age and support level)"}
+${diffNote}
 - Learning time: about ${minutes} minutes a day${adjusted ? ` (reduced by the parent: ${child.time_reason || "no reason given"})` : ` (recommended for ${rec.stage.toLowerCase()} age)`}
 ${focus ? `- Focus this week: ${String(focus).slice(0, 300)}` : ""}
 ${extra ? `- Extra notes from parent: ${String(extra).slice(0, 500)}` : ""}

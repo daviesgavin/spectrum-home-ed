@@ -408,6 +408,8 @@ if (LIVE) {
     async child(id){ return must(await sb.from("children").select("*").eq("id", id).single()); },
     async saveChild(c){ const { id, ...rest } = c; return id ? must(await sb.from("children").update(rest).eq("id", id).select().single()) : must(await sb.from("children").insert(rest).select().single()); },
     async deleteChild(id){ await this.purgeEvidence("child_id", id); must(await sb.from("children").delete().eq("id", id)); },
+    async recentResults(childId){ const since = iso(new Date(Date.now() - 28 * 864e5)); const ps = must(await sb.from("plans").select("id,content").eq("child_id", childId).gte("week_start", since).limit(12));
+      const ids = ps.map(p => p.id); const logs = ids.length ? must(await sb.from("lesson_logs").select("plan_id,lesson_key,rating").in("plan_id", ids)) : []; return areaResults(ps, logs); },
     async plans(childId){ return must(await sb.from("plans").select("id,child_id,week_start,title,source,created_at,group_ids,kind:content->>kind").or(`child_id.eq.${childId},group_ids.cs.{${childId}}`).order("week_start", { ascending:false })); },
     async writeSession(child, date, focus, extra, groupIds){
       const r = await sb.functions.invoke("generate-plan", { body:{ kind: "session", child_id: child.id, week_start: date, focus, extra, group_ids: groupIds || [] } });
@@ -930,6 +932,39 @@ async function childFormView(id){
   };
 }
 
+// ---------- Difficulty: parent's easier/harder setting and automatic step-up/ease-off (same rules as the plan maker) ----------
+function areaResults(plans, logs){
+  const byId = new Map(plans.map(p => [p.id, p])), out = {};
+  for (const l of logs) { const p = byId.get(l.plan_id); if (!p || !l.rating) continue; const [d, k] = String(l.lesson_key).split("-").map(Number);
+    const lesson = p.content?.days ? p.content.days?.[d]?.lessons?.[k] : p.content?.lessons?.[k];
+    for (const a of (Array.isArray(lesson?.areas) ? lesson.areas : [])) { const r = (out[a] = out[a] || { H: 0, P: 0, I: 0, S: 0 }); if (l.rating === "H") r.H++; else if (l.rating === "P") r.P++; else if (l.rating === "I") r.I++; else if (l.rating === "skipped") r.S++; } }
+  return out;
+}
+function areaTrend(r){ const rated = r.H + r.P + r.I; if (rated >= 3 && r.I / rated >= 0.7) return "up"; if ((rated >= 3 && r.H / rated >= 0.5) || (r.S >= 2 && r.S >= rated)) return "down"; return "same"; }
+const DIFF_OPTS = [[-2, "Much easier"], [-1, "Easier"], [0, "Just right"], [1, "Harder"], [2, "Much harder"]];
+async function mountDifficulty(box, c, canEdit){
+  if (!box) return;
+  let challenge = Math.max(-2, Math.min(2, Number(c.challenge) || 0)), auto = c.auto_adjust !== false;
+  box.innerHTML = `<div class="card stack" style="gap:10px"><h2>How hard should plans be?</h2>
+    <p class="small muted" style="margin-top:-6px">Plans follow ${esc(c.name)}'s working level in each subject. Nudge the next plans easier or harder here.</p>
+    <div class="chips" role="radiogroup" aria-label="Difficulty for the next plans">${DIFF_OPTS.map(([v, t]) => `<label class="chip" style="cursor:pointer${v === challenge ? ";background:var(--accent);color:#fff;border-color:var(--accent)" : ""}"><input type="radio" name="dLvl" value="${v}" ${v === challenge ? "checked" : ""} ${canEdit ? "" : "disabled"} style="position:absolute;opacity:0;width:1px;height:1px"> ${t}</label>`).join("")}</div>
+    <label class="small" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="dAuto" ${auto ? "checked" : ""} ${canEdit ? "" : "disabled"} style="margin-top:3px"> <span>Step up or ease off automatically, subject by subject, from how lessons went (Full help, Prompted, Independent)</span></label>
+    <p class="small" id="dTrend"><span class="spinner"></span></p><p class="small muted" id="dMsg" role="status"></p></div>`;
+  const save = async (fields, note) => { if (!canEdit) return; try { await db.saveChild({ id: c.id, ...fields }); Object.assign(c, fields); $("dMsg").textContent = note; } catch(e){ $("dMsg").textContent = "Couldn't save that. Try again."; } };
+  box.querySelectorAll("input[name=dLvl]").forEach(r => r.onchange = async () => { challenge = Number(r.value);
+    box.querySelectorAll("input[name=dLvl]").forEach(x => { const lab = x.closest("label"); const on = Number(x.value) === challenge; lab.style.background = on ? "var(--accent)" : ""; lab.style.color = on ? "#fff" : ""; lab.style.borderColor = on ? "var(--accent)" : ""; });
+    await save({ challenge }, challenge ? `✓ Saved. ${esc(c.name)}'s next plans will be ${DIFF_OPTS.find(o => o[0] === challenge)[1].toLowerCase()}.` : `✓ Saved. Plans will match ${esc(c.name)}'s working level.`); });
+  const dA = $("dAuto"); if (dA) dA.onchange = async () => { auto = dA.checked; await save({ auto_adjust: auto }, auto ? "✓ Saved. Plans will adjust from lesson results." : "✓ Saved. Plans won't adjust automatically."); showTrend(); };
+  let stats = {};
+  try { stats = db.recentResults ? await db.recentResults(c.id) : {}; } catch(e){ stats = {}; }
+  function showTrend(){ const el = $("dTrend"); if (!el) return;
+    const ups = [], downs = []; Object.entries(stats).forEach(([a, r]) => { const t = areaTrend(r), n = r.H + r.P + r.I; if (t === "up") ups.push(`${esc(a)} (${r.I} of ${n} independent)`); if (t === "down") downs.push(n ? `${esc(a)} (${r.H} of ${n} needed full help)` : `${esc(a)} (${r.S} skipped)`); });
+    if (!auto) { el.innerHTML = `<span class="muted">Automatic adjusting is off.</span>`; return; }
+    el.innerHTML = ups.length || downs.length ? `From the last 4 weeks, the next plan will ${ups.length ? `<b>step up</b> in ${ups.join(", ")}` : ""}${ups.length && downs.length ? " and " : ""}${downs.length ? `<b>ease off</b> in ${downs.join(", ")}` : ""}. Everything else stays at the same level.`
+      : Object.keys(stats).length ? `<span class="muted">Lessons are going about right, so the next plan stays at the same level.</span>` : `<span class="muted">Tick how each lesson went (Full help, Prompted or Independent) and plans will start adjusting.</span>`; }
+  showTrend();
+}
+
 async function childView(id){
   const yr = new Date().getFullYear(), ti = termIndex(new Date());
   const pro = IS_PRO();
@@ -941,6 +976,7 @@ async function childView(id){
     <p class="small"><a href="#/">← ${pro ? "Your students" : "Your family"}</a></p>
     <div class="row" style="justify-content:space-between"><div class="stack" style="gap:4px"><h1>${esc(c.name)}</h1><p class="muted">${age(c.birth_year) ? `Age ${age(c.birth_year)} · ` : ""}${esc(SUP[c.support_level]?.label)} · ${esc(fw.name)}${pro && c.setting ? ` · ${esc(c.setting)}` : ""}</p>${!isOwner(c) ? `<p class="small" style="color:var(--accent);font-weight:700;margin:0">Shared with you</p>` : ""}</div><a class="btn quiet" href="#/child/${id}/edit" id="editLink">Edit profile</a></div>
     <div class="chips">${(c.interests||[]).map(i => `<span class="chip">${esc(i)}</span>`).join("") || `<span class="muted small">Add favourite things to their profile for better plans.</span>`}</div>
+    ${pro && LIVE ? `<div id="diffCard"></div>` : ""}
     ${pro && LIVE ? `<form class="card stack" id="sesForm" style="border-color:var(--accent)"><h2>Plan a session</h2><p class="small muted" style="margin-top:-6px">A ready-to-run plan built around ${esc(c.name)}'s interests and how they communicate: activities for your session length, what to record for each, and a home practice sheet for the family. Usually ready in under a minute.</p>
       <div class="grid2"><label class="f">Date <input type="date" id="sDate" value="${iso(new Date())}" required></label>
         <label class="f">Focus <small>Optional</small><input type="text" id="sFocus" maxlength="200" placeholder="e.g. requesting with AAC, turn-taking, place value"></label></div>
@@ -971,6 +1007,7 @@ async function childView(id){
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/worksheets"><h2>Worksheets</h2><p class="small muted">Printable practice for any subject and topic, at ${esc(c.name)}'s level and themed on their interests, with an answer key.</p><span class="small" style="color:var(--accent);font-weight:700">Make a worksheet →</span></a>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/report"><h2>Progress report</h2><p class="small muted">Everything you've recorded, organised by learning area with photos and a written summary, ready for ${pro ? "parents or your team" : `your ${c.state === "WA" ? "moderator" : "review or report"}`}.</p><span class="small" style="color:var(--accent);font-weight:700">Open the report →</span></a>` : ""}
     ${LIVE ? `<a class="card stack reqcard" href="#/child/${id}/portfolio"><h2>Evidence portfolio</h2><p class="small muted">${pro ? "A printable record of lessons, notes, photos and goal progress for any period, for reviews and team meetings." : `One printable record of lessons by learning area, your notes, photos and goal progress, for a ${c.state === "WA" ? "moderator visit" : "review, visit or renewal"}.`}</p><span class="small" style="color:var(--accent);font-weight:700">Build the portfolio →</span></a>` : ""}
+    ${!pro && LIVE ? `<div id="diffCard"></div>` : ""}
     <form class="card stack" id="genForm">
       <h2>Plan a week</h2>
       <div class="grid2">
@@ -990,6 +1027,7 @@ async function childView(id){
   </div>`;
   if ($("shareBox")) mountSharing($("shareBox"), c);
   mountNudge($("nudge"), plans).catch(() => {});
+  mountDifficulty($("diffCard"), c, isOwner(c)).catch(() => {});
   if ($("shBox")) mountShares($("shBox"), c);
   if (LIVE && !isOwner(c)) db.myMembership(c.id).then(m => { if (m && m.role !== "carer" && $("editLink")) $("editLink").remove(); }).catch(() => {});
   mountGoals($("goalBox"), c, null).catch(() => { $("goalBox").innerHTML = `<p class="small muted">Goal tracking isn't available yet.</p>`; });
