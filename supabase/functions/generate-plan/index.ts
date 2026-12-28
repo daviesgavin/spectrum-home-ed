@@ -261,7 +261,7 @@ Follow good social story practice:
 - Each page gets 1 to 3 emoji that clearly picture it.
 - Add brief tips for the adult reading it.`;
     try {
-      const out = obj(await callTool(storyPrompt, "save_story", storySchema, 3000, (d) => arr(d?.pages).length >= 3));
+      const out = obj(await callTool(storyPrompt, "save_story", storySchema, 6000, (d) => arr(d?.pages).length >= 3));
       const pages = arr(out.pages).map(obj).map((x: any) => ({ text: String(x.text ?? "").trim().slice(0, 400), picture: String(x.picture ?? "").trim().slice(0, 24) })).filter((x: any) => x.text).slice(0, 12);
       if (pages.length < 3) return json({ error: "The story came back too short. Please try again." }, 502);
       await admin.from("generations").insert({ parent_id: user!.id, kind: KIND });
@@ -303,7 +303,7 @@ Reply by calling the save_summary tool once with the complete result. Do not rep
     try {
       const resp = await claude({
         signal: AbortSignal.timeout(140_000),
-        body: JSON.stringify({ model, max_tokens: 4000,
+        body: JSON.stringify({ model, max_tokens: 8000,
           system: "You summarise professional reports about children (diagnostic, therapy and school reports) for the people planning their learning in Australia. You are careful with privacy and write in plain, respectful, neuro-affirming language.",
           tools: [{ name: "save_summary", description: "Save the summary. Always call this tool exactly once with the complete result.", input_schema: readSchema }], tool_choice: { type: "auto" }, // forcing one tool isn't supported by the current model
           messages: [{ role: "user", content: [...pages.map((d) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } })), { type: "text", text: readPrompt }] }] }),
@@ -344,7 +344,7 @@ Plan one ${mins}-minute ${groupKids.length ? "group " : ""}session for ${week_st
     const setJob = (f: Record<string, unknown>) => admin.from("plan_jobs").update({ ...f, updated_at: new Date().toISOString() }).eq("id", job.id);
     const work = async () => {
       try {
-        const out = obj(await callTool(sesPrompt, "save_session", sesSchema, 9000, (d) => arr(d?.lessons).length > 0));
+        const out = obj(await callTool(sesPrompt, "save_session", sesSchema, 12000, (d) => arr(d?.lessons).length > 0));
         const plan = clean({ title: out.title, summary: out.summary, focus_goals: out.focus_goals, days: [{ day: "Session", regulation: out.regulation, lessons: out.lessons }] }, fw.areas);
         if (!plan.days[0]?.lessons.length) { await setJob({ status: "failed", error: "The session came back empty. Please try again." }); return; }
         await admin.from("generations").insert({ parent_id: user!.id, kind: KIND });
