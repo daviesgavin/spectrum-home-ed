@@ -77,6 +77,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hero h1{font-size:clamp(38px,6vw,64px);font-weight:800}
 .hero h1 em{font-style:normal;color:var(--accent)}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hdrshare{display:inline-flex;align-items:center;gap:6px;background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:12px;padding:6px 10px;font:700 15px var(--body);cursor:pointer}.hdrshare:hover{color:var(--accent);border-color:var(--accent)}
+@media (max-width:640px){.hdrshare span{display:none}.hdrshare{padding:5px 7px}}
+@media (max-width:480px){.nav ul li.shli{display:none!important}}
+.heroshare{display:none}@media (max-width:480px){.heroshare{display:inline-flex;align-items:center;gap:8px;background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 14px;font:800 16px var(--body);cursor:pointer;width:fit-content}}
+.shareband{border-top:1px solid var(--line);padding:34px 0;text-align:center}.shareband h2{margin:0 0 6px;font-size:24px}.shareband p{margin:0 auto 16px;color:var(--muted);max-width:560px}
+.shareband .btn{display:inline-flex;gap:8px;align-items:center}
 .whoelse{margin:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px}.whoelse a{font-weight:800}.whoelse span{color:var(--muted)}
 .nav ul a.hdrgo{background:var(--accent);color:var(--accent-ink);padding:7px 14px;border-radius:12px;white-space:nowrap}.nav ul a.hdrgo:hover{color:var(--accent-ink);filter:brightness(1.08)}
 @media (max-width:640px){.nav ul a.hdrgo{padding:6px 10px;font-size:14px}}
@@ -212,6 +218,7 @@ section[id],main{scroll-margin-top:72px}
       <li class="mid"><a href="#pros">Professionals</a></li>
       <li class="mid"><a href="#faq">FAQ</a></li>
       <li class="wide"><a href="mailto:hello@spectrumhomeed.com">Contact</a></li>
+      <li class="keep shli"><button type="button" class="hdrshare" data-share data-share-url="/" aria-label="Share Spectrum Home Ed" title="Share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share</span></button></li>
       <li class="keep"><a href="app/" id="signinLink">Sign in</a></li>
       <li class="keep" id="startLi"><a class="hdrgo" href="app/#/signup">Start free</a></li>
       <li class="keep" id="adminLink" hidden><a href="app/#/admin" style="font-weight:800">Admin</a></li>
@@ -229,6 +236,7 @@ section[id],main{scroll-margin-top:72px}
         <div class="states" role="group" aria-label="Choose your state or territory"><span class="lbl">Your state:</span><button type="button" class="st" data-st="WA" aria-pressed="true">WA</button><button type="button" class="st" data-st="NSW" aria-pressed="false">NSW</button><button type="button" class="st" data-st="VIC" aria-pressed="false">VIC</button><button type="button" class="st" data-st="QLD" aria-pressed="false">QLD</button><button type="button" class="st" data-st="SA" aria-pressed="false">SA</button><button type="button" class="st" data-st="TAS" aria-pressed="false">TAS</button><button type="button" class="st" data-st="ACT" aria-pressed="false">ACT</button><button type="button" class="st" data-st="NT" aria-pressed="false">NT</button></div>
         <div class="ctas"><a class="btn primary" href="app/#/signup/family">Start free as a parent</a><a class="btn ghost" href="app/#/signup/pro">I'm a teacher or therapist</a><a class="btn ghost" href="board/">Open the free phrase board</a></div>
         <p class="whoelse"><a href="example/" class="seeex">👀 See a real week of lessons, no sign-up →</a><a href="#carers"><b>New:</b> find a support worker near you, free →</a><span>Support worker? <a href="support-workers/">Find clients near you, free</a></span></p>
+        <button type="button" class="heroshare" data-share data-share-url="/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> Share with a friend</button>
       </div>
       <div class="check" aria-label="Registration checklist">
         <div class="spectrum" aria-hidden="true"><i style="background:var(--a1)"></i><i style="background:var(--a2)"></i><i style="background:var(--a3)"></i><i style="background:var(--a4)"></i><i style="background:var(--a5)"></i><i style="background:var(--a6)"></i></div>
@@ -491,6 +499,14 @@ section[id],main{scroll-margin-top:72px}
   </section>
 </main>
 
+<section class="shareband" aria-label="Share">
+  <div class="wrap">
+    <h2>Know a family who'd find this useful?</h2>
+    <p>Share Spectrum Home Ed with a friend, your support group, or your child's therapist.</p>
+    <button type="button" class="btn primary" data-share data-share-url="/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> Share with a friend</button>
+  </div>
+</section>
+
 <footer>
   <div class="wrap stack">
     <p><strong>Spectrum Home Ed</strong> is a parent-made resource. It is not affiliated with or endorsed by any state or territory education department, curriculum authority or the NDIS. It doesn't replace advice from your child's therapists or your state's home education authority.</p>
@@ -517,6 +533,7 @@ document.querySelectorAll('.tile').forEach(b=>b.addEventListener('click',()=>{
       .then(function(r){return r.ok?r.json():null}).then(function(a){if(!a)return;li.hidden=!a.is_admin;try{a.is_admin?localStorage.setItem("she-admin","1"):localStorage.removeItem("she-admin")}catch(e){}}).catch(function(){});
   }catch(e){}})();
 </script>
+<script src="share.js"></script>
 <script src="app/state-guides.js"></script>
 <script src="app/support.js"></script>
 <script>

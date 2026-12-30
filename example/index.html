@@ -207,6 +207,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;font-size:14px;color
 </div>
 </main>
 <footer><div class="wrap stack" style="gap:8px"><p>Spectrum Home Ed is a parent-made resource. It isn't affiliated with or endorsed by any education department or the NDIS. Plans are a starting point: check them, change them, and follow your state's requirements and your child's therapists.</p>
+<p><button type="button" class="btn primary" data-share style="margin-bottom:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> Share this page</button></p>
 <p><a href="../">Home</a> · <a href="../app/#/help">Help</a> · <a href="../terms.html">Terms of Use</a> · <a href="../privacy.html">Privacy Policy</a></p></div></footer>
 <script>
 document.documentElement.classList.add("js");
@@ -216,4 +217,5 @@ if(scroll)document.querySelector(".tabs").scrollIntoView({block:"start"});}
 tabs.forEach(function(t,i){t.addEventListener("click",function(ev){ev.preventDefault();show(i,true);history.replaceState(null,"","#d"+i)})});
 var m=location.hash.match(/^#d(\d)$/);show(m?+m[1]:0,false);})();
 </script>
+<script src="../share.js"></script>
 </body></html>
