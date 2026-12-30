@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /app/
 Disallow: /supabase/
-Disallow: /tools/
+Disallow: /tools/*.py
+Disallow: /tools/*.js
+Disallow: /tools/*.json
 
 Sitemap: https://spectrumhomeed.com/sitemap.xml
