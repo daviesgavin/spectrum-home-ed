@@ -10,7 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SITE = "https://spectrumhomeed.com";
 const FROM = "Spectrum Home Ed <hello@spectrumhomeed.com>";
-const KINDS = ["weekly", "monthly", "renewal", "welcome"] as const;
+const KINDS = ["weekly", "monthly", "renewal", "welcome", "news"] as const;
 const WELCOME_FROM = Date.UTC(2026, 11, 16, 16); // 17 Dec 2026, midnight Perth: earlier accounts don't get the welcome series
 type Kind = typeof KINDS[number];
 
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     const prefs = { weekly: true, monthly: true, renewal: true, ...(u.user.user_metadata?.email_prefs ?? {}) };
     if (kind === "all") KINDS.forEach((k) => (prefs[k] = false)); else prefs[kind as Kind] = false;
     await admin.auth.admin.updateUserById(uid, { user_metadata: { ...u.user.user_metadata, email_prefs: prefs } });
-    return page("You're unsubscribed", `<p>You won't get ${kind === "all" ? "any reminder emails" : kind === "weekly" ? "weekly planning reminders" : kind === "monthly" ? "monthly summaries" : kind === "welcome" ? "getting-started emails" : "registration reminders"} from us any more.</p>`);
+    return page("You're unsubscribed", `<p>You won't get ${kind === "all" ? "any reminder emails" : kind === "weekly" ? "weekly planning reminders" : kind === "monthly" ? "monthly summaries" : kind === "welcome" ? "getting-started emails" : kind === "news" ? "news about new features" : "registration reminders"} from us any more.</p>`);
   }
 
   // ---------- Send one email from hello@ (admins in the dashboard, or the scheduled helper with the cron key) ----------
@@ -108,6 +108,35 @@ Deno.serve(async (req) => {
   if (body?.send) { // the scheduled helper replying to a family: copy every admin in
     const { data: adms } = body.send.copy_admins === false ? { data: [] } : await admin.from("admins").select("email");
     return sendOne(body.send, body.send.copy_admins === false ? "test" : "helper", [...new Set((adms ?? []).map((a: any) => String(a.email).toLowerCase()).filter(Boolean))]);
+  }
+
+  // ---------- News email to account holders (cron key only): {broadcast:{subject, heading, html, audience, dry_run, only}} ----------
+  // Skips anyone who has turned off news or all emails; every email has a one-click unsubscribe link and List-Unsubscribe header.
+  if (body?.broadcast) {
+    const bc = body.broadcast, rk = Deno.env.get("RESEND_API_KEY");
+    const subject = String(bc.subject ?? "").trim().slice(0, 150), heading = String(bc.heading ?? subject).trim().slice(0, 150), inner = String(bc.html ?? "");
+    if (!subject || !inner) return reply({ error: "Add a subject and html." }, 400);
+    const audience: string[] = Array.isArray(bc.audience) && bc.audience.length ? bc.audience : ["family", "pro"];
+    const only = bc.only ? String(bc.only).toLowerCase() : null;
+    const all: any[] = []; for (let page = 1; page < 50; page++) { const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 }); const list = data?.users ?? []; all.push(...list); if (list.length < 200) break; }
+    const { data: adms } = await admin.from("admins").select("email"); const adminSet = new Set((adms ?? []).map((a: any) => String(a.email).toLowerCase()));
+    const picked = all.filter((u) => u.email && u.email_confirmed_at && audience.includes(u.user_metadata?.account_type ?? "family"))
+      .filter((u) => (u.user_metadata?.email_prefs ?? {}).news !== false)
+      .filter((u) => only ? u.email.toLowerCase() === only : !adminSet.has(u.email.toLowerCase()) || bc.include_admins);
+    if (bc.dry_run) return reply({ dry_run: true, count: picked.length, types: picked.reduce((o: any, u) => { const t = u.user_metadata?.account_type ?? "family"; o[t] = (o[t] ?? 0) + 1; return o; }, {}) });
+    if (!rk) return reply({ error: "RESEND_API_KEY is not set" }, 500);
+    let sent = 0; const failed: string[] = [];
+    for (const u of picked) {
+      const unsubUrl = `${fnUrl}?unsub=${u.id}.news.${await sign(service, `${u.id}.news`)}`;
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${rk}`, "content-type": "application/json" },
+        body: JSON.stringify({ from: FROM, to: [u.email], subject: only ? `[Test] ${subject}` : subject, html: emailHtml(heading, inner, unsubUrl, "news email"),
+          headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }) });
+      const j: any = await r.json().catch(() => ({}));
+      if (r.ok) { sent++; await admin.from("admin_emails").insert({ sent_by: only ? "news-test" : "news", to_email: u.email, subject, body: inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 8000), resend_id: j?.id ?? null }); }
+      else failed.push(u.email.replace(/^(.).*@/, "$1***@"));
+      await new Promise((res) => setTimeout(res, 650)); // stay under the email service's rate limit
+    }
+    return reply({ sent, failed });
   }
 
   // ---------- Help or feedback message: email the admins ----------
