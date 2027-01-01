@@ -34,6 +34,7 @@ window.SHE_PLAY = (() => {
     count: { label: "How many?", icon: "🔢", blurb: "Count the pictures, tap the number", topics: false },
     steps: { label: "Steps in order", icon: "🪜", blurb: "Tap what comes next in a routine", topics: false }
   };
+  const register = (key, def) => { GAMES[key] = { topics: false, group: "count", ...def }; };
   const PRAISE = ["Yes!", "You got it!", "Great finding!", "Awesome!", "Well done!", "Brilliant!"];
 
   const css = `
@@ -291,17 +292,18 @@ window.SHE_PLAY = (() => {
     let hist = []; try { hist = (await db.list("play_sessions", childId, "created_at")).slice(0, 8); } catch(e){}
     let pics = []; try { pics = await db.list("play_pictures", childId, "created_at", true); } catch(e){}
     let scheds = []; try { scheds = (await db.list("visual_schedules", childId, "created_at")).filter(x => x.content?.type !== "ft" && (x.content?.steps || []).length >= 2).map(x => ({ id: "s-" + x.id, title: x.title || "Our routine", steps: x.content.steps.map(st => [st.e || "⭐", st.t || ""]).filter(st => st[1]) })).filter(x => x.steps.length >= 2); } catch(e){}
-    let routine = "mix";
+    let routine = "mix", by = 2;
     const mineItems = () => pics.map(p => [p.label, { img: p.image }]);
     const GN = { find: "Find it", match: "Match it", count: "How many?", steps: "Steps in order" };
     const draw = () => {
       view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
         <div class="stack" style="gap:6px"><h1>Play on screen</h1><p class="muted">Tap-and-learn games for a tablet or phone. No talking or reading needed: the app says each word out loud, and wrong taps just fade away. Pick a game, then hand over the tablet. To leave a game, hold the ✕ button for a second.</p></div>
-        <section class="card stack"><h2>1. Choose a game</h2><div class="plgames">${Object.entries(GAMES).map(([k, g]) => `<button type="button" class="plgame" data-g="${k}" aria-pressed="${k === kind}"><span class="e">${g.icon}</span><b>${g.label}</b><span class="small muted">${g.blurb}</span></button>`).join("")}</div></section>
+        <section class="card stack"><h2>1. Choose a game</h2>${[["", "Pictures and words"], ["count", "Skip counting and times tables"]].map(([grp, name]) => { const list = Object.entries(GAMES).filter(([, g]) => (g.group || "") === grp); return list.length ? `<h3 style="font-size:17px;margin-top:4px">${name}</h3><div class="plgames">${list.map(([k, g]) => `<button type="button" class="plgame" data-g="${k}" aria-pressed="${k === kind}"><span class="e">${g.icon}</span><b>${g.label}</b><span class="small muted">${g.blurb}</span></button>`).join("")}</div>` : ""; }).join("")}</section>
+        ${GAMES[kind].group === "count" ? `<section class="card stack"><h2>2. Count by</h2><div class="chips pick">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<label class="chip"><input type="radio" name="plby" value="${n}"${n === by ? " checked" : ""}> ${n}s</label>`).join("")}</div><p class="small muted">Easier levels count up to 5 lots (like 3, 6, 9, 12, 15). Harder levels go up to 10 lots and beyond.</p></section>` : ""}
         ${GAMES[kind].topics ? `<section class="card stack"><h2>2. Choose pictures</h2><div class="chips pick">${pics.length > 1 ? `<label class="chip"><input type="radio" name="pltopic" value="mine"${topic === "mine" ? " checked" : ""}> ⭐ ${esc(c.name)}'s favourite things</label>` : ""}${Object.entries(TOPICS).map(([k, t]) => `<label class="chip"><input type="radio" name="pltopic" value="${k}"${k === topic ? " checked" : ""}> ${t.icon} ${esc(t.label)}</label>`).join("")}</div>${pics.length > 1 ? "" : `<p class="small muted">Add 2 or more photos under <a href="#plPics">favourite things</a> below to play with ${esc(c.name)}'s own pictures.</p>`}</section>` : ""}
         ${kind === "steps" ? `<section class="card stack"><h2>2. Choose a routine</h2><div class="chips pick"><label class="chip"><input type="radio" name="plrt" value="mix"${routine === "mix" ? " checked" : ""}> 🔀 A mix of routines</label>${[...scheds, ...ROUTINES].map(x => `<label class="chip"><input type="radio" name="plrt" value="${esc(x.id)}"${routine === x.id ? " checked" : ""}> ${esc(x.steps[0][0])} ${esc(x.title)}</label>`).join("")}</div><p class="small muted">${scheds.length ? `Your saved visual schedules are here too.` : `Tip: routines you make under <a href="#/child/${childId}/schedules">Visual schedules</a> show up here as games.`}</p></section>` : ""}
-        <section class="card stack"><h2>${GAMES[kind].topics ? "3" : "2"}. Start</h2>
-          <div class="grid2"><label class="f">Pictures to choose from <small>Auto starts from ${esc(c.name)}'s difficulty setting, then adds a picture after 3 right in a row and takes one away if it gets hard</small>
+        <section class="card stack"><h2>${GAMES[kind].topics || kind === "steps" || GAMES[kind].group === "count" ? "3" : "2"}. Start</h2>
+          <div class="grid2"><label class="f">${GAMES[kind].group === "count" ? "Answers" : "Pictures"} to choose from <small>Auto starts from ${esc(c.name)}'s difficulty setting, then makes it harder after 3 right in a row and easier if it gets hard</small>
             <select id="plLv"><option value="auto"${lvPick === "auto" ? " selected" : ""}>Auto (start with ${auto})</option>${[1, 2, 3, 4, 6].map(n => `<option value="${n}"${String(n) === lvPick ? " selected" : ""}>${n}${n === 1 ? " (can't get it wrong)" : ""}</option>`).join("")}</select></label>
             <label class="f">${kind === "steps" ? "Routines" : "Turns"} <select id="plR">${(kind === "steps" ? [1, 2, 3, 5] : [5, 10, 15]).map(n => `<option${n === rounds ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
           <label class="row" style="gap:8px"><input type="checkbox" id="plSnd"${soundOn ? " checked" : ""}> Sound and talking</label>
@@ -311,11 +313,12 @@ window.SHE_PLAY = (() => {
           <div class="grid2"><label class="f">Photo <input type="file" id="plFile" accept="image/*,.heic,.heif"></label><label class="f">Name <small>Said out loud in the game</small><input type="text" id="plName" maxlength="40" placeholder="e.g. Bunnings"></label></div>
           <div class="row"><button type="button" class="btn" id="plAdd">Add photo</button><span class="small" id="plMsg" role="status"></span></div></section>
         ${LIVE ? `<section class="card stack"><h2>Read-aloud stories</h2>${stories.length ? `<p class="small muted">Your social stories, read out loud one page at a time. Swipe or tap the big buttons to turn the page.</p><div class="stack" style="gap:8px">${stories.map(s => `<div class="row" style="justify-content:space-between"><span>📖 ${esc(s.title)}</span><button type="button" class="btn small" data-story="${s.id}">▶ Read aloud</button></div>`).join("")}</div>` : `<p class="small muted">No stories yet. <a href="#/child/${childId}/stories">Make a social story</a> and it will show here, ready to read aloud.</p>`}</section>` : ""}
-        <section class="card stack"><h2>Recent games</h2>${hist.length ? `<table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">When</th><th align="left">Game</th><th align="left">Right first try</th><th align="left">Most pictures</th></tr></thead><tbody>${hist.map(h => `<tr><td>${new Date(h.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</td><td>${esc(GN[h.activity] || h.activity)}${h.topic ? ` · ${esc(h.topic === "mine" ? "Favourite things" : h.topic === "mix" ? "Mix of routines" : TOPICS[h.topic] ? TOPICS[h.topic].label : h.topic)}` : ""}</td><td>${h.first_try} of ${h.trials}</td><td>${h.level}</td></tr>`).join("")}</tbody></table>` : `<p class="small muted">Finished games show here, so you can see progress over time.</p>`}</section>
+        <section class="card stack"><h2>Recent games</h2>${hist.length ? `<table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">When</th><th align="left">Game</th><th align="left">Right first try</th><th align="left">Most pictures</th></tr></thead><tbody>${hist.map(h => `<tr><td>${new Date(h.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</td><td>${esc(GAMES[h.activity]?.label || GN[h.activity] || h.activity)}${h.topic ? ` · ${esc(h.topic === "mine" ? "Favourite things" : h.topic === "mix" ? "Mix of routines" : /^by \d+$/.test(h.topic) ? h.topic.replace("by ", "counting by ") + "s" : TOPICS[h.topic] ? TOPICS[h.topic].label : h.topic)}` : ""}</td><td>${h.first_try} of ${h.trials}</td><td>${h.level}</td></tr>`).join("")}</tbody></table>` : `<p class="small muted">Finished games show here, so you can see progress over time.</p>`}</section>
       </div>`;
       view.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const was = kind; kind = b.dataset.g; if ((kind === "steps") !== (was === "steps")) rounds = kind === "steps" ? 2 : 10; draw(); });
       view.querySelectorAll("input[name=pltopic]").forEach(r => r.onchange = () => { topic = r.value; });
       view.querySelectorAll("input[name=plrt]").forEach(x => x.onchange = () => { routine = x.value; });
+      view.querySelectorAll("input[name=plby]").forEach(x => x.onchange = () => { by = +x.value; });
       $("plAdd").onclick = async () => { const f = $("plFile").files[0], name = $("plName").value.trim(), msg = $("plMsg");
         if (!f) { msg.textContent = "Choose a photo first."; return; } if (!name) { msg.textContent = "Give it a name, so the game can say it."; $("plName").focus(); return; }
         if (pics.length >= 40) { msg.textContent = "That's the limit of 40 photos. Remove one to add another."; return; }
@@ -328,11 +331,14 @@ window.SHE_PLAY = (() => {
       $("plSnd").onchange = () => { soundOn = $("plSnd").checked; };
       $("plGo").onclick = () => { if (soundOn) try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch(e){}
         const level = lvPick === "auto" ? auto : +lvPick;
+        if (GAMES[kind].run) { GAMES[kind].run({ childId, by, level, rounds, onDone: () => hub(childId) }); return; }
         if (kind === "steps") { const all = [...scheds, ...ROUTINES]; const list = routine === "mix" ? ROUTINES : all.filter(x => x.id === routine); stepsGame({ childId, routines: list.length ? list : ROUTINES, level, rounds, onDone: () => hub(childId) }); return; }
         game({ childId, kind, topic, level, rounds, mine: mineItems(), onDone: () => hub(childId) }); };
       view.querySelectorAll("[data-story]").forEach(b => b.onclick = () => { const s = stories.find(x => x.id === b.dataset.story); story(s.title, s.content?.pages || []); });
     };
     draw();
   }
-  return { use, hub, story, game, stepsGame, TOPICS, ROUTINES };
+  const kit = { shell, say, hush, chime, burst, shuffle, get soundOn(){ return soundOn; }, get esc(){ return esc; },
+    save: rec => { try { db && db.addRow && db.addRow("play_sessions", rec).catch(() => {}); } catch(e){} } };
+  return { use, hub, story, game, stepsGame, register, kit, TOPICS, ROUTINES };
 })();
