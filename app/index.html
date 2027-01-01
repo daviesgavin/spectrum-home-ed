@@ -317,6 +317,7 @@ button.cwd{cursor:pointer}.cwd.pat{background:color-mix(in srgb,var(--good) 18%,
 <script src="state-guides.js"></script>
 <script src="support.js"></script>
 <script src="speech-words.js"></script>
+<script src="play.js"></script>
 <script src="../board/sets.js"></script>
 <script>
 (() => {
@@ -1352,6 +1353,7 @@ async function goalsView(childId, from, to){
 }
 /* ---------- Therapy and home tools ---------- */
 const TOOLS = [
+  ["play", "🎮", "Play on screen", "Tap-and-learn games and read-aloud stories for a tablet"],
   ["reports", "📄", "Reports and assessments", "Add a therapy or diagnostic report to tailor plans"],
   ["stories", "📖", "Social stories", "Picture stories for haircuts, the dentist, changes"],
   ["ndis", "🧩", "NDIS help", "Get ready for a check-in or plan review"],
@@ -1805,6 +1807,8 @@ async function storiesView(childId){
       location.hash = `#/child/${childId}/story/${row.id}`; }
     catch(err){ msg.textContent = err.message; $("stGo").disabled = false; if (err.code === "upgrade") msg.innerHTML += ` <a href="#/billing">See plans</a>`; } };
 }
+const playDeps = () => ({ db, esc, $, view, banner, backTo, LIVE });
+async function playView(childId){ SHE_PLAY.use(playDeps()); return SHE_PLAY.hub(childId); }
 async function storyView(childId, sid){
   const c = await db.child(childId); const row = (await db.list("social_stories", childId, "created_at")).find(r => r.id === sid);
   if (!row) throw new Error("Story not found");
@@ -1830,15 +1834,7 @@ async function storyView(childId, sid){
     $("syAdd").onclick = () => { sync(); S.pages.push({ text: "", picture: "⭐" }); draw(); };
     view.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { sync(); S.pages.splice(+b.dataset.rm, 1); draw(); });
     $("syDel").onclick = () => { $("syDelArea").innerHTML = `<span class="confirm">Delete this story?<button class="btn danger small" type="button" id="sydy">Delete</button><button class="btn quiet small" type="button" id="sydn">Keep</button></span>`; $("sydn").onclick = draw; $("sydy").onclick = async () => { try { await db.delRow("social_stories", row.id); toast("Deleted"); location.hash = `#/child/${childId}/stories`; } catch(err){ toast(err.message); } }; };
-    $("syRead").onclick = () => { sync(); const ps = S.pages.filter(p => p.text); if (!ps.length) return; let i = 0; const box = document.createElement("div"); box.className = "spplay"; document.body.appendChild(box);
-      const speak = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-AU"; u.rate = 0.9; speechSynthesis.speak(u); } catch(e){} };
-      const show = () => { box.innerHTML = `<div class="spcardbig syread" role="dialog" aria-modal="true" aria-label="${esc(title)}"><span>${esc(ps[i].picture)}</span><p class="sybig">${esc(ps[i].text)}</p><p class="small muted">${i + 1} of ${ps.length}</p>
-          <div class="row" style="justify-content:center"><button class="btn" type="button" data-p>◀ Back</button><button class="btn" type="button" data-s>🔊 Read aloud</button><button class="btn primary" type="button" data-n>${i < ps.length - 1 ? "Next ▶" : "The end"}</button></div><button class="btn quiet small" type="button" data-x>Close</button></div>`;
-        box.querySelector("[data-p]").onclick = () => { if (i > 0) { i--; show(); } };
-        box.querySelector("[data-s]").onclick = () => speak(ps[i].text);
-        box.querySelector("[data-n]").onclick = () => { if (i < ps.length - 1) { i++; show(); } else { try { speechSynthesis.cancel(); } catch(e){} box.remove(); } };
-        box.querySelector("[data-x]").onclick = () => { try { speechSynthesis.cancel(); } catch(e){} box.remove(); }; };
-      show(); };
+    $("syRead").onclick = () => { sync(); SHE_PLAY.use(playDeps()); SHE_PLAY.story(title, S.pages); };
   };
   draw();
 }
@@ -3522,6 +3518,7 @@ async function route(){
   if ((m = h.match(/^\/child\/([\w-]+)\/story\/([\w-]+)$/)) && LIVE) return guard(() => storyView(m[1], m[2]));
   if ((m = h.match(/^\/child\/([\w-]+)\/regulation$/))) return guard(() => regulationView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/schedules$/))) return guard(() => schedulesView(m[1]));
+  if ((m = h.match(/^\/child\/([\w-]+)\/play$/))) return guard(() => playView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/schedule\/([\w-]+)$/))) return guard(() => scheduleEditView(m[1], m[2]));
   if ((m = h.match(/^\/child\/([\w-]+)\/motor$/))) return guard(() => motorView(m[1]));
   if ((m = h.match(/^\/child\/([\w-]+)\/speech$/))) return guard(() => speechView(m[1]));
