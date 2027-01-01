@@ -48,7 +48,7 @@ window.SHE_PLAY = (() => {
 .pgq h2{margin:0;font:800 clamp(28px,5.5vmin,56px)/1.1 var(--display)}
 .pgsample{background:var(--surface);border-radius:28px;padding:clamp(10px,2vmin,20px) clamp(20px,4vmin,40px);box-shadow:0 4px 18px rgba(0,0,0,.08);font-size:clamp(64px,14vmin,150px);line-height:1;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:94vw}
 .pgsample.cnt{font-size:clamp(38px,8vmin,90px)}
-.pggrid{flex:1;display:grid;gap:clamp(12px,2.4vmin,28px);padding:clamp(10px,2vmin,24px) clamp(14px,3vmin,40px) max(18px,env(safe-area-inset-bottom));align-content:center;justify-content:center;grid-template-columns:repeat(var(--cols),minmax(0,var(--size)))}
+.pggrid{flex:1 1 0;min-height:0;display:grid;gap:clamp(12px,2.4vmin,28px);padding:clamp(10px,2vmin,24px) clamp(14px,3vmin,40px) max(18px,env(safe-area-inset-bottom));align-content:center;justify-content:center;grid-template-columns:repeat(var(--cols),minmax(0,var(--size)))}
 .pgc{aspect-ratio:1;border:4px solid transparent;background:var(--surface);border-radius:clamp(20px,3.5vmin,36px);box-shadow:0 4px 18px rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;font-size:calc(var(--size) * .55);line-height:1;padding:0;color:var(--ink);transition:transform .15s,opacity .35s,border-color .2s}
 .pgc:active{transform:scale(.96)}
 .pgc.num{font:800 calc(var(--size) * .5) var(--display)}
@@ -134,9 +134,10 @@ window.SHE_PLAY = (() => {
 
   /* choose grid columns so cards are as big as the screen allows, in portrait or landscape */
   function layout(box, n){
-    const g = box.querySelector(".pggrid"); if (!g) return; const W = g.clientWidth - 40, H = g.clientHeight - 30; let best = { s: 0, c: 1 };
-    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); const s = Math.min((W - (c - 1) * 20) / c, (H - (rows - 1) * 20) / rows, 300); if (s >= best.s - 0.5) best = { s, c }; }
-    g.style.setProperty("--cols", best.c); g.style.setProperty("--size", Math.max(90, Math.floor(best.s)) + "px");
+    const g = box.querySelector(".pggrid"); if (!g) return; g.style.setProperty("--size", "1px"); const cs = getComputedStyle(g), px = v => parseFloat(v) || 0, gap = px(cs.rowGap) || 20;
+    const W = g.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight) - 4, H = g.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom) - 4; let best = { s: 0, c: 1 };
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); const s = Math.floor(Math.min((W - (c - 1) * gap) / c, (H - (rows - 1) * gap) / rows, 300)); if (s >= best.s) best = { s, c }; }
+    g.style.setProperty("--cols", best.c); g.style.setProperty("--size", Math.max(80, best.s) + "px");
   }
 
   /* one round of a tapping game */
@@ -325,7 +326,7 @@ window.SHE_PLAY = (() => {
       $("plLv").onchange = () => { lvPick = $("plLv").value; };
       $("plR").onchange = () => { rounds = +$("plR").value; };
       $("plSnd").onchange = () => { soundOn = $("plSnd").checked; };
-      $("plGo").onclick = () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch(e){}
+      $("plGo").onclick = () => { if (soundOn) try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch(e){}
         const level = lvPick === "auto" ? auto : +lvPick;
         if (kind === "steps") { const all = [...scheds, ...ROUTINES]; const list = routine === "mix" ? ROUTINES : all.filter(x => x.id === routine); stepsGame({ childId, routines: list.length ? list : ROUTINES, level, rounds, onDone: () => hub(childId) }); return; }
         game({ childId, kind, topic, level, rounds, mine: mineItems(), onDone: () => hub(childId) }); };
