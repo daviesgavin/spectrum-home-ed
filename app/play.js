@@ -12,19 +12,19 @@ window.SHE_PLAY = (() => {
     food: { label: "Food and drink", icon: "🍎", art: "the ", items: [["apple","🍎"],["banana","🍌"],["grapes","🍇"],["strawberry","🍓"],["watermelon","🍉"],["bread","🍞"],["cheese","🧀"],["egg","🥚"],["pizza","🍕"],["chips","🍟"],["sausage","🌭"],["biscuit","🍪"],["ice cream","🍦"],["carrot","🥕"],["corn","🌽"],["milk","🥛"],["juice","🧃"],["water","💧"]] },
     vehicles: { label: "Things that go", icon: "🚗", art: "the ", items: [["car","🚗"],["bus","🚌"],["truck","🚚"],["train","🚆"],["plane","✈️"],["boat","⛵"],["bike","🚲"],["helicopter","🚁"],["tractor","🚜"],["fire truck","🚒"],["police car","🚓"],["ambulance","🚑"],["motorbike","🏍️"],["rocket","🚀"]] },
     things: { label: "Everyday things", icon: "🥤", art: "the ", items: [["ball","⚽"],["cup","🥤"],["spoon","🥄"],["book","📖"],["shoe","👟"],["hat","🧢"],["chair","🪑"],["bed","🛏️"],["phone","📱"],["key","🔑"],["toothbrush","🪥"],["bath","🛁"],["toilet","🚽"],["teddy","🧸"],["umbrella","☂️"],["glasses","👓"],["clock","🕐"],["scissors","✂️"]] },
-    body: { label: "My body", icon: "✋", art: "", items: [["hand","✋"],["foot","🦶"],["eye","👁️"],["ear","👂"],["nose","👃"],["mouth","👄"],["tooth","🦷"],["leg","🦵"],["arm","💪"],["brain","🧠"]] },
+    body: { label: "My body", icon: "✋", art: "the ", items: [["hand","✋"],["foot","🦶"],["eye","👁️"],["ear","👂"],["nose","👃"],["mouth","👄"],["tooth","🦷"],["leg","🦵"],["arm","💪"],["brain","🧠"]] },
     feelings: { label: "Feelings", icon: "😀", art: "", items: [["happy","😀"],["sad","😢"],["angry","😠"],["scared","😨"],["tired","😴"],["surprised","😮"],["sick","🤒"],["silly","🤪"],["loved","🥰"],["calm","😌"]] },
     colours: { label: "Colours", icon: "🎨", art: "", items: [["red",SWATCH("#e53935")],["blue",SWATCH("#1e63d6")],["yellow",SWATCH("#fdd835")],["green",SWATCH("#43a047")],["orange",SWATCH("#fb8c00")],["purple",SWATCH("#8e24aa")],["pink",SWATCH("#ec6fb0")],["black",SWATCH("#222")],["white",SWATCH("#fff")],["brown",SWATCH("#6d4c41")]] },
     shapes: { label: "Shapes", icon: "🔷", art: "the ", items: [["circle",SHAPE('<circle cx="50" cy="50" r="42"/>')],["square",SHAPE('<rect x="10" y="10" width="80" height="80" rx="4"/>')],["triangle",SHAPE('<polygon points="50,8 94,90 6,90"/>')],["star",SHAPE('<polygon points="50,5 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38"/>')],["heart",SHAPE('<path d="M50 88 C20 66 6 50 6 32 A22 22 0 0 1 50 24 A22 22 0 0 1 94 32 C94 50 80 66 50 88Z"/>')],["rectangle",SHAPE('<rect x="4" y="26" width="92" height="48" rx="4"/>')],["diamond",SHAPE('<polygon points="50,4 92,50 50,96 8,50"/>')],["oval",SHAPE('<ellipse cx="50" cy="50" rx="44" ry="30"/>')]] }
   };
   const ROUTINES = [
-    { id: "hands", title: "Wash my hands", steps: [["🚰","Turn on the tap"],["🧼","Soap"],["👐","Rub my hands"],["💧","Rinse"],["🧻","Dry my hands"]] },
+    { id: "hands", title: "Wash my hands", steps: [["🚰","Turn on the tap"],["🧼","Soap on my hands"],["👐","Rub my hands"],["💧","Rinse"],["🧻","Dry my hands"]] },
     { id: "teeth", title: "Brush my teeth", steps: [["🪥","Get my toothbrush"],["🧴","Toothpaste on"],["😁","Brush my teeth"],["💦","Rinse"],["✅","Put it away"]] },
-    { id: "dressed", title: "Get dressed", steps: [["🩲","Undies"],["👕","Shirt"],["👖","Pants"],["🧦","Socks"],["👟","Shoes"]] },
+    { id: "dressed", title: "Get dressed", steps: [["🩲","Underpants on"],["👕","T-shirt on"],["👖","Pants on"],["🧦","Socks on"],["👟","Shoes on"]] },
     { id: "toilet", title: "Go to the toilet", steps: [["🚽","Sit on the toilet"],["🧻","Wipe"],["💦","Flush"],["🧼","Wash my hands"]] },
     { id: "toast", title: "Make toast", steps: [["🍞","Bread in the toaster"],["⏳","Wait"],["🧈","Butter"],["🍽️","On a plate"],["😋","Eat"]] },
     { id: "bath", title: "Bath time", steps: [["🛁","Run the bath"],["👕","Clothes off"],["🧽","Wash"],["🚿","Rinse"],["🧻","Towel dry"],["👚","Pyjamas on"]] },
-    { id: "seed", title: "Plant a seed", steps: [["🪴","Get a pot"],["🌱","Plant the seed"],["💧","Water it"],["☀️","Sunshine"],["🌻","It grows"]] },
+    { id: "seed", title: "Plant a seed", steps: [["🪴","Get a flower pot"],["🌱","Plant the seed"],["💧","Water it"],["☀️","Sunshine"],["🌻","It grows"]] },
     { id: "out", title: "Going out", steps: [["👟","Shoes on"],["🎒","Get my bag"],["🚗","Get in the car"],["🔒","Seatbelt on"],["🏪","Arrive"]] }
   ];
   const COUNT_PICS = ["🍎","⭐","🐶","🚗","🍪","⚽","🦆","🍓"];
@@ -104,9 +104,9 @@ window.SHE_PLAY = (() => {
   let soundOn = true, voice = null, ac = null;
   const pickVoice = () => { try { const vs = speechSynthesis.getVoices(); voice = vs.find(v => v.lang === "en-AU") || vs.find(v => /^en-(GB|NZ)/.test(v.lang)) || vs.find(v => /^en/.test(v.lang)) || null; } catch(e){} };
   if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch(e){} }
-  const say = t => { if (!soundOn) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-AU"; if (voice) u.voice = voice; u.rate = 0.85; u.pitch = 1.05; speechSynthesis.speak(u); } catch(e){} };
-  const hush = () => { try { speechSynthesis.cancel(); } catch(e){} };
-  const chime = () => { if (!soundOn) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime;
+  const say = t => { if (!soundOn) return; if (window.SHE_VOICE) { SHE_VOICE.say(t); return; } try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-AU"; if (voice) u.voice = voice; u.rate = 0.85; u.pitch = 1.05; speechSynthesis.speak(u); } catch(e){} };
+  const hush = () => { if (window.SHE_VOICE) SHE_VOICE.stop(); try { speechSynthesis.cancel(); } catch(e){} };
+  const chime = () => { if (!soundOn) return; try { ac = ac || (window.SHE_VOICE && SHE_VOICE.ctx()) || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime;
     [[660, 0], [880, .12], [1320, .24]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + .35); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + .4); }); } catch(e){} };
   const burst = el => { const r = el.getBoundingClientRect(); for (let k = 0; k < 10; k++) { const s = document.createElement("span"); s.className = "pgburst"; s.textContent = ["⭐","🌟","✨","🎉"][k % 4];
     s.style.left = (r.left + r.width / 2 - 20) + "px"; s.style.top = (r.top + r.height / 2 - 20) + "px"; const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 160;
@@ -174,7 +174,7 @@ window.SHE_PLAY = (() => {
         if (done || b.classList.contains("no")) return;
         if (b === right) {
           done = true; clearTimeout(hintT); b.classList.remove("hint"); b.classList.add("ok"); burst(b); chime(); correct++; if (!missed) { first++; streak++; } else streak = 0;
-          say(`${PRAISE[Math.random() * PRAISE.length | 0]} ${kind === "count" ? target[0] : kind === "match" ? "Same!" : target[0]}!`);
+          say(`${PRAISE[Math.random() * PRAISE.length | 0]} ${kind === "count" ? target[0] + "!" : kind === "match" ? "Same!" : "That's " + T.art + target[0] + "!"}`);
           if (streak >= 3 && lv < 6) { lv++; streak = 0; maxLv = Math.max(maxLv, lv); } missRun = missed ? missRun + 1 : 0;
           if (missRun >= 2 && lv > 1) { lv--; missRun = 0; }
           i++; S.later(next, 1500);
@@ -262,7 +262,7 @@ window.SHE_PLAY = (() => {
     const ps = (pages || []).filter(p => p && p.text); if (!ps.length) return; let i = 0, auto = opts.auto !== false;
     const S = shell(opts.onExit); let x0 = null;
     const show = () => {
-      S.clearTimers(); hush(); const end = i >= ps.length, txt = end ? `The end. ${title}` : ps[i].text;
+      S.clearTimers(); hush(); const end = i >= ps.length, txt = end ? "The end!" : ps[i].text;
       S.box.innerHTML = `<div class="pgtop">${S.exitBtn()}<div class="pgdots" aria-hidden="true">${ps.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div><button type="button" class="pgsay" data-say aria-label="Read this page">🔊</button></div>
         ${end ? `<div class="pgend"><div class="big">⭐</div><h2>The end</h2><button type="button" class="pgbtn" data-again>Read it again</button><button type="button" class="pgbtn alt" data-fin>Finished</button></div>`
         : `<div class="pgstory"><button type="button" class="pic" data-say2 aria-label="Read this page">${esc(ps[i].picture || "📖")}</button><p>${esc(ps[i].text)}</p></div>
@@ -329,7 +329,7 @@ window.SHE_PLAY = (() => {
       $("plLv").onchange = () => { lvPick = $("plLv").value; };
       $("plR").onchange = () => { rounds = +$("plR").value; };
       $("plSnd").onchange = () => { soundOn = $("plSnd").checked; };
-      $("plGo").onclick = () => { if (soundOn) try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch(e){}
+      $("plGo").onclick = () => { if (soundOn) { try { const c = window.SHE_VOICE && SHE_VOICE.ctx(); c && c.resume && c.resume(); } catch(e){} }
         const level = lvPick === "auto" ? auto : +lvPick;
         if (GAMES[kind].run) { GAMES[kind].run({ childId, by, level, rounds, onDone: () => hub(childId) }); return; }
         if (kind === "steps") { const all = [...scheds, ...ROUTINES]; const list = routine === "mix" ? ROUTINES : all.filter(x => x.id === routine); stepsGame({ childId, routines: list.length ? list : ROUTINES, level, rounds, onDone: () => hub(childId) }); return; }

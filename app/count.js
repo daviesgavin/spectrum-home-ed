@@ -6,18 +6,21 @@
   const esc = s => K.esc(s), shuffle = K.shuffle, rnd = n => Math.random() * n | 0;
 
   /* ---------- sound effects (all switch off with the Sound setting) ---------- */
-  let ac = null; const A = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
+  let ac = null; const A = () => (ac = ac || (window.SHE_VOICE && SHE_VOICE.ctx()) || new (window.AudioContext || window.webkitAudioContext)());
   const tone = (f, d, len, type = "sine", vol = 0.15, f2) => { try { const a = A(), t = a.currentTime + d, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.05); } catch(e){} };
   const FX = {
-    tick(){ if (K.soundOn) tone(1050, 0, 0.07, "triangle", 0.12); },
+    tick(){ if (K.soundOn) tone(1050, 0, 0.07, "triangle", 0.18); },
     pop(){ if (!K.soundOn) return; try { const a = A(), t = a.currentTime, n = a.sampleRate * 0.12, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = "bandpass"; f.frequency.value = 1400; g.gain.value = 0.6; s.buffer = buf; s.connect(f).connect(g).connect(a.destination); s.start(t); } catch(e){} tone(600, 0, 0.12, "sine", 0.1, 1400); },
-    quack(){ if (!K.soundOn) return; tone(340, 0, 0.11, "sawtooth", 0.05, 220); tone(330, 0.15, 0.11, "sawtooth", 0.05, 210); },
-    whistle(){ if (!K.soundOn) return; tone(880, 0, 0.5, "sine", 0.09); tone(1108, 0, 0.5, "sine", 0.07); tone(880, 0.55, 0.35, "sine", 0.08); tone(1108, 0.55, 0.35, "sine", 0.06); },
-    boing(){ if (K.soundOn) tone(220, 0, 0.22, "sine", 0.12, 660); },
-    chug(){ if (K.soundOn) tone(140, 0, 0.09, "triangle", 0.08, 90); },
-    up(){ if (K.soundOn) tone(500, 0, 0.18, "sine", 0.08, 900); }
+    quack(){ if (!K.soundOn) return; try { const a = A(); [0, 0.17].forEach(d => { const t = a.currentTime + d, o = a.createOscillator(), f = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g = a.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(330, t + 0.13); f.type = "bandpass"; f.frequency.setValueAtTime(1300, t); f.frequency.linearRampToValueAtTime(800, t + 0.13); f.Q.value = 5;
+      f2.type = "lowpass"; f2.frequency.value = 2600; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.0, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.connect(f).connect(f2).connect(g).connect(a.destination); o.start(t); o.stop(t + 0.18); }); } catch(e){} },
+    whistle(){ if (!K.soundOn) return; tone(880, 0, 0.5, "sine", 0.16); tone(1108, 0, 0.5, "sine", 0.12); tone(880, 0.55, 0.35, "sine", 0.14); tone(1108, 0.55, 0.35, "sine", 0.1); },
+    boing(){ if (K.soundOn) tone(220, 0, 0.22, "sine", 0.16, 660); },
+    chug(){ if (K.soundOn) tone(140, 0, 0.09, "triangle", 0.18, 90); },
+    up(){ if (K.soundOn) tone(500, 0, 0.18, "sine", 0.12, 900); }
   };
   const say = t => K.say(t);
 
@@ -188,10 +191,11 @@
     style(); const t = tracker(opts.level); let relayout = () => {}, speakNow = "";
     const S = K.shell(() => { removeEventListener("resize", onR); opts.onDone && opts.onDone(); });
     const onR = () => relayout(); addEventListener("resize", onR);
+    if (window.SHE_VOICE) { const n = opts.by; SHE_VOICE.preload([...Array.from({ length: 13 }, (_, i) => String(i * n)), `Let's count by ${n}s!`, `Great counting by ${n}s!`, "All done!", "What comes next?", "Which number is missing?", "How many ducks?", "Here come the ducks!", "Where will it land?", "What comes after", "Yes!"]).catch(() => {}); }
     const G = { S, t, N: opts.by, rounds: opts.rounds,
       render(sceneClass, inner, bar){ S.box.innerHTML = frame(title, sceneClass, inner, bar !== false)(S); S.wireExit(); S.box.querySelector("[data-say]").onclick = () => say(speakNow); G.sc = S.box.querySelector(".sc"); G.bar = S.box.querySelector(".cbar"); },
       onLayout(f){ relayout = f; f(); },
-      prompt(text, spoken){ const q = S.box.querySelector(".cq"); if (q) q.textContent = text; speakNow = spoken || text; if (speakNow) S.later(() => say(speakNow), 200); },
+      prompt(text, spoken){ const q = S.box.querySelector(".cq"); if (q) q.textContent = text; speakNow = spoken === undefined ? text : spoken; if (speakNow) S.later(() => say(speakNow), 200); },
       ask(correct, onRight, { choices } = {}){
         const n = choices || Math.min(t.lv, 4), vals = shuffle([correct, ...distract(correct, G.N, n - 1)]); let missed = false, done = false;
         G.bar.innerHTML = vals.map(v => `<button type="button" class="cnum" data-v="${v}" aria-label="${v}">${v}</button>`).join("");
@@ -281,7 +285,7 @@
         rowsEl.appendChild(row); FX.quack(); if (talk) S.later(() => say(String(r * N)), 500); }, 1400 + r * 1700);
       S.later(() => { G.prompt("How many ducks?"); G.ask(R * N, () => {
         rowsEl.querySelectorAll(".rtag").forEach((x, i) => { x.textContent = (i + 1) * N; }); rowsEl.querySelectorAll(".crow").forEach((x, i) => S.later(() => x.classList.add("hop"), i * 150));
-        FX.quack(); G.prompt(`${R} rows of ${N} = ${R * N}`, ""); say(`${R * N} ducks! ${R} rows of ${N}.`);
+        FX.quack(); G.prompt(`${R} rows of ${N} = ${R * N}`, ""); say(`${R} rows of ${N}. That makes ${R * N}!`);
         S.later(() => G.done() ? G.finish() : q(), 4200); }); }, 1400 + R * 1700 + 1400);
     };
     G.start = q; q();
