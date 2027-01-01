@@ -3,8 +3,8 @@
    Based on practices with strong evidence for autistic learners: matching to sample, receptive picture identification,
    prompting with a time delay, errorless learning, immediate reinforcement and social narratives. No speaking needed. */
 window.SHE_PLAY = (() => {
-  let db, esc, $, view, banner, backTo, LIVE;
-  const use = d => ({ db, esc, $, view, banner, backTo, LIVE } = d);
+  let db, esc, $, view, banner, backTo, LIVE, openPhoto, toast;
+  const use = d => ({ db, esc, $, view, banner, backTo, LIVE, openPhoto, toast } = d);
   const SWATCH = c => ({ svg: `<span class="pgsw" style="background:${c}"></span>` });
   const SHAPE = d => ({ svg: `<svg viewBox="0 0 100 100" class="pgshape" aria-hidden="true">${d}</svg>` });
   const TOPICS = {
@@ -17,18 +17,29 @@ window.SHE_PLAY = (() => {
     colours: { label: "Colours", icon: "🎨", art: "", items: [["red",SWATCH("#e53935")],["blue",SWATCH("#1e63d6")],["yellow",SWATCH("#fdd835")],["green",SWATCH("#43a047")],["orange",SWATCH("#fb8c00")],["purple",SWATCH("#8e24aa")],["pink",SWATCH("#ec6fb0")],["black",SWATCH("#222")],["white",SWATCH("#fff")],["brown",SWATCH("#6d4c41")]] },
     shapes: { label: "Shapes", icon: "🔷", art: "the ", items: [["circle",SHAPE('<circle cx="50" cy="50" r="42"/>')],["square",SHAPE('<rect x="10" y="10" width="80" height="80" rx="4"/>')],["triangle",SHAPE('<polygon points="50,8 94,90 6,90"/>')],["star",SHAPE('<polygon points="50,5 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38"/>')],["heart",SHAPE('<path d="M50 88 C20 66 6 50 6 32 A22 22 0 0 1 50 24 A22 22 0 0 1 94 32 C94 50 80 66 50 88Z"/>')],["rectangle",SHAPE('<rect x="4" y="26" width="92" height="48" rx="4"/>')],["diamond",SHAPE('<polygon points="50,4 92,50 50,96 8,50"/>')],["oval",SHAPE('<ellipse cx="50" cy="50" rx="44" ry="30"/>')]] }
   };
+  const ROUTINES = [
+    { id: "hands", title: "Wash my hands", steps: [["🚰","Turn on the tap"],["🧼","Soap"],["👐","Rub my hands"],["💧","Rinse"],["🧻","Dry my hands"]] },
+    { id: "teeth", title: "Brush my teeth", steps: [["🪥","Get my toothbrush"],["🧴","Toothpaste on"],["😁","Brush my teeth"],["💦","Rinse"],["✅","Put it away"]] },
+    { id: "dressed", title: "Get dressed", steps: [["🩲","Undies"],["👕","Shirt"],["👖","Pants"],["🧦","Socks"],["👟","Shoes"]] },
+    { id: "toilet", title: "Go to the toilet", steps: [["🚽","Sit on the toilet"],["🧻","Wipe"],["💦","Flush"],["🧼","Wash my hands"]] },
+    { id: "toast", title: "Make toast", steps: [["🍞","Bread in the toaster"],["⏳","Wait"],["🧈","Butter"],["🍽️","On a plate"],["😋","Eat"]] },
+    { id: "bath", title: "Bath time", steps: [["🛁","Run the bath"],["👕","Clothes off"],["🧽","Wash"],["🚿","Rinse"],["🧻","Towel dry"],["👚","Pyjamas on"]] },
+    { id: "seed", title: "Plant a seed", steps: [["🪴","Get a pot"],["🌱","Plant the seed"],["💧","Water it"],["☀️","Sunshine"],["🌻","It grows"]] },
+    { id: "out", title: "Going out", steps: [["👟","Shoes on"],["🎒","Get my bag"],["🚗","Get in the car"],["🔒","Seatbelt on"],["🏪","Arrive"]] }
+  ];
   const COUNT_PICS = ["🍎","⭐","🐶","🚗","🍪","⚽","🦆","🍓"];
   const GAMES = {
     find: { label: "Find it", icon: "👆", blurb: "Hear a word, tap the picture", topics: true },
     match: { label: "Match it", icon: "🧩", blurb: "Tap the picture that's the same", topics: true },
-    count: { label: "How many?", icon: "🔢", blurb: "Count the pictures, tap the number", topics: false }
+    count: { label: "How many?", icon: "🔢", blurb: "Count the pictures, tap the number", topics: false },
+    steps: { label: "Steps in order", icon: "🪜", blurb: "Tap what comes next in a routine", topics: false }
   };
   const PRAISE = ["Yes!", "You got it!", "Great finding!", "Awesome!", "Well done!", "Brilliant!"];
 
   const css = `
 .pg{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
 .pgtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 6px}
-.pgexit{position:relative;display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:8px 14px;font:700 15px var(--body);overflow:hidden}
+.pgexit{position:relative;display:flex;white-space:nowrap;flex:none;align-items:center;gap:8px;border:2px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:8px 14px;font:700 15px var(--body);overflow:hidden}
 .pgexit i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(31,122,140,.25);transition:width .1s linear}
 .pgexit span{position:relative}
 .pgstars{font-size:clamp(18px,3vmin,28px);letter-spacing:2px;white-space:nowrap;overflow:hidden}
@@ -44,6 +55,22 @@ window.SHE_PLAY = (() => {
 .pgc.ok{border-color:#43a047;transform:scale(1.06);box-shadow:0 0 0 8px rgba(67,160,71,.25)}
 .pgc.no{opacity:.25;animation:pgshake .4s}
 .pgc.hint{animation:pgpulse 1s ease-in-out infinite}
+.pgimg{width:86%;height:86%;object-fit:cover;border-radius:calc(var(--size) * .12);pointer-events:none}
+.pgsample .pgimg{width:1.3em;height:1.3em;border-radius:20px}
+.pgslots{display:flex;gap:clamp(6px,1.4vmin,14px);justify-content:center;flex-wrap:wrap;padding:0 12px}
+.pgslot{width:clamp(64px,11vmin,120px);aspect-ratio:1;border-radius:18px;border:3px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(30px,6vmin,62px);line-height:1;position:relative;background:transparent}
+.pgslot.f{border-style:solid;border-color:#43a047;background:var(--surface)}
+.pgslot.now{border-color:var(--accent);box-shadow:0 0 0 4px rgba(31,122,140,.2)}
+.pgslots.done{margin-top:clamp(10px,4vmin,40px)}.pgslots.done .pgslot{width:clamp(84px,20vmin,170px);font-size:clamp(44px,10vmin,90px)}
+.pgslot.glow{animation:pgglow .6s}
+.pgslot small{position:absolute;top:4px;left:8px;font:800 clamp(12px,1.8vmin,16px) var(--body);color:var(--muted)}
+@keyframes pgglow{50%{transform:scale(1.12)}}
+.pgc.st{flex-direction:column;gap:6px;font-size:calc(var(--size) * .42)}
+.pgc.st em{font:700 clamp(13px,calc(var(--size) * .1),22px)/1.15 var(--body);font-style:normal;color:var(--muted);padding:0 6px;text-align:center}
+.plpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.plpic{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);text-align:center}
+.plpic img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.plpic span{display:block;padding:6px;font-weight:700;font-size:14px}
+.plpic button{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:30px;height:30px;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
 .pgsw{display:block;width:70%;height:70%;border-radius:50%;border:3px solid rgba(0,0,0,.15)}
 .pgshape{width:72%;height:72%;fill:#1f7a8c}
 .pgsample .pgsw{width:1em;height:1em}.pgsample .pgshape{width:1em;height:1em}
@@ -85,7 +112,7 @@ window.SHE_PLAY = (() => {
     s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d + "px"); s.style.setProperty("--r", (Math.random() * 360 | 0) + "deg"); document.body.appendChild(s); setTimeout(() => s.remove(), 1100); } };
 
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const pic = it => typeof it[1] === "string" ? esc(it[1]) : it[1].svg;
+  const pic = it => typeof it[1] === "string" ? esc(it[1]) : it[1].img ? (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(it[1].img) ? `<img class="pgimg" src="${it[1].img}" alt="">` : "🖼️") : it[1].svg;
 
   /* full-screen shell with a hold-to-exit button, so a child can't leave by accident */
   function shell(onExit){
@@ -108,13 +135,13 @@ window.SHE_PLAY = (() => {
   /* choose grid columns so cards are as big as the screen allows, in portrait or landscape */
   function layout(box, n){
     const g = box.querySelector(".pggrid"); if (!g) return; const W = g.clientWidth - 40, H = g.clientHeight - 30; let best = { s: 0, c: 1 };
-    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); const s = Math.min((W - (c - 1) * 20) / c, (H - (rows - 1) * 20) / rows, 300); if (s > best.s) best = { s, c }; }
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); const s = Math.min((W - (c - 1) * 20) / c, (H - (rows - 1) * 20) / rows, 300); if (s >= best.s - 0.5) best = { s, c }; }
     g.style.setProperty("--cols", best.c); g.style.setProperty("--size", Math.max(90, Math.floor(best.s)) + "px");
   }
 
   /* one round of a tapping game */
-  function game({ childId, kind, topic, level, rounds, onDone }){
-    const T = TOPICS[topic] || TOPICS.animals; let lv = Math.max(1, Math.min(6, level)), i = 0, correct = 0, first = 0, streak = 0, missRun = 0, lastTarget = null, maxLv = lv;
+  function game({ childId, kind, topic, level, rounds, onDone, mine }){
+    const T = topic === "mine" && mine && mine.length > 1 ? { label: "My favourite things", art: "", items: mine } : TOPICS[topic] || TOPICS.animals; let lv = Math.max(1, Math.min(6, level)), i = 0, correct = 0, first = 0, streak = 0, missRun = 0, lastTarget = null, maxLv = lv;
     const S = shell(() => onDone && onDone(null));
     const stars = () => "⭐".repeat(correct) + "☆".repeat(Math.max(0, rounds - i));
     let resize = null;
@@ -168,6 +195,66 @@ window.SHE_PLAY = (() => {
     next();
   }
 
+  /* Steps in order: tap what comes next. Builds the routine in slots at the top, then reads the whole routine back. */
+  function stepsGame({ childId, routines, level, rounds, onDone }){
+    let lv = Math.max(1, Math.min(6, level)), maxLv = lv, r = 0, trials = 0, first = 0, streak = 0, missRun = 0, order = shuffle(routines);
+    const S = shell(() => onDone && onDone(null));
+    const playRoutine = () => {
+      if (r >= rounds || !order.length) return finish();
+      const R = order[r % order.length], steps = R.steps.slice(0, 8); let k = 0;
+      const turn = () => {
+        const left = steps.slice(k), target = steps[k];
+        const choices = shuffle([target, ...shuffle(left.slice(1)).slice(0, Math.max(0, lv - 1))]);
+        const q = k === 0 ? "What comes first?" : "What comes next?";
+        let missed = false, done = false;
+        S.box.innerHTML = `<div class="pgtop">${S.exitBtn()}<div class="pgstars">${esc(R.title)}</div><button type="button" class="pgsay" data-say aria-label="Say it again">🔊</button></div>
+          <div class="pgq"><h2>${q}</h2><div class="pgslots">${steps.map((st, j) => `<div class="pgslot${j < k ? " f" : j === k ? " now" : ""}"><small>${j + 1}</small>${j < k ? esc(st[0]) : ""}</div>`).join("")}</div></div>
+          <div class="pggrid">${choices.map(c => `<button type="button" class="pgc st" data-v="${esc(c[1])}" aria-label="${esc(c[1])}"><span>${esc(c[0])}</span><em>${esc(c[1])}</em></button>`).join("")}</div>`;
+        S.wireExit(); layout(S.box, choices.length);
+        const speak = k === 0 ? `${R.title}. What comes first?` : "What comes next?";
+        S.box.querySelector("[data-say]").onclick = () => say(speak);
+        const right = [...S.box.querySelectorAll(".pgc")].find(b => b.dataset.v === target[1]);
+        S.later(() => say(speak), 250); const hintT = S.later(() => { if (!done) right.classList.add("hint"); }, lv === 1 ? 2500 : 6000);
+        S.box.querySelectorAll(".pgc").forEach(b => b.onclick = () => {
+          if (done || b.classList.contains("no")) return;
+          if (b === right) {
+            done = true; clearTimeout(hintT); b.classList.add("ok"); chime(); say(target[1]); trials++; if (!missed) { first++; streak++; } else streak = 0;
+            if (streak >= 3 && lv < 6) { lv++; streak = 0; maxLv = Math.max(maxLv, lv); } missRun = missed ? missRun + 1 : 0; if (missRun >= 2 && lv > 1) { lv--; missRun = 0; }
+            k++;
+            if (k < steps.length) S.later(turn, 1200);
+            else S.later(() => {
+              S.box.querySelector(".pggrid").innerHTML = ""; S.box.querySelector(".pgq h2").textContent = "You did it!"; S.box.querySelector(".pgslots").classList.add("done");
+              const slots = S.box.querySelectorAll(".pgslot"); slots.forEach((el, j) => { el.className = "pgslot f"; el.innerHTML = `<small>${j + 1}</small>${esc(steps[j][0])}`; });
+              burst(S.box.querySelector(".pgslots")); chime();
+              say(`You did it! ${steps.map((st, j) => (j === 0 ? "First, " : j === steps.length - 1 ? "Last, " : "Then, ") + st[1]).join(". ")}.`);
+              steps.forEach((_, j) => S.later(() => slots[j] && slots[j].classList.add("glow"), 700 + j * 900));
+              r++; S.later(playRoutine, 1800 + steps.length * 1300);
+            }, 900);
+          } else { missed = true; b.classList.add("no"); S.later(() => { b.classList.remove("no"); }, 900); right.classList.add("hint"); S.later(() => say(speak), 350); }
+        });
+      };
+      turn();
+    };
+    const finish = () => {
+      S.clearTimers(); if (db.addRow && trials) db.addRow("play_sessions", { child_id: childId, activity: "steps", topic: routines.length === 1 ? routines[0].title.slice(0, 40) : "mix", trials: Math.min(100, trials), correct: Math.min(100, trials), first_try: Math.min(100, first), level: maxLv }).catch(() => {});
+      S.box.innerHTML = `<div class="pgtop">${S.exitBtn()}<div></div><div></div></div><div class="pgend"><div class="big">🎉</div><h2>All done!</h2><div class="pgstars" style="font-size:clamp(30px,6vmin,56px)">${"⭐".repeat(Math.max(1, r))}</div>
+        <button type="button" class="pgbtn" data-again>Play again</button><button type="button" class="pgbtn alt" data-fin>Finished</button></div>`;
+      S.wireExit(); say("All done! Great playing!"); setTimeout(() => burst(S.box.querySelector(".big")), 200);
+      S.box.querySelector("[data-again]").onclick = () => { r = 0; trials = 0; first = 0; order = shuffle(routines); playRoutine(); };
+      S.box.querySelector("[data-fin]").onclick = () => S.close();
+    };
+    const resize = () => layout(S.box, S.box.querySelectorAll(".pgc").length); addEventListener("resize", resize);
+    const obs = new MutationObserver(() => { if (!document.body.contains(S.box)) { removeEventListener("resize", resize); obs.disconnect(); } }); obs.observe(document.body, { childList: true });
+    playRoutine();
+  }
+
+  /* shrink a photo to a square 360px JPEG, kept right in the database row */
+  async function squarePhoto(file){
+    const im = await openPhoto(file); const n = Math.min(im.naturalWidth, im.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 360;
+    cv.getContext("2d").drawImage(im, (im.naturalWidth - n) / 2, (im.naturalHeight - n) / 2, n, n, 0, 0, 360, 360);
+    let q = 0.82, url = cv.toDataURL("image/jpeg", q); while (url.length > 140000 && q > 0.4) { q -= 0.12; url = cv.toDataURL("image/jpeg", q); } return url;
+  }
+
   /* read-aloud social story: one page at a time, big picture, swipe or big buttons */
   function story(title, pages, opts = {}){
     const ps = (pages || []).filter(p => p && p.text); if (!ps.length) return; let i = 0, auto = opts.auto !== false;
@@ -201,31 +288,50 @@ window.SHE_PLAY = (() => {
     let kind = "find", topic = "animals", lvPick = "auto", rounds = 10;
     let stories = []; if (LIVE) { try { stories = await db.list("social_stories", childId, "created_at"); } catch(e){} }
     let hist = []; try { hist = (await db.list("play_sessions", childId, "created_at")).slice(0, 8); } catch(e){}
-    const GN = { find: "Find it", match: "Match it", count: "How many?" };
+    let pics = []; try { pics = await db.list("play_pictures", childId, "created_at", true); } catch(e){}
+    let scheds = []; try { scheds = (await db.list("visual_schedules", childId, "created_at")).filter(x => x.content?.type !== "ft" && (x.content?.steps || []).length >= 2).map(x => ({ id: "s-" + x.id, title: x.title || "Our routine", steps: x.content.steps.map(st => [st.e || "⭐", st.t || ""]).filter(st => st[1]) })).filter(x => x.steps.length >= 2); } catch(e){}
+    let routine = "mix";
+    const mineItems = () => pics.map(p => [p.label, { img: p.image }]);
+    const GN = { find: "Find it", match: "Match it", count: "How many?", steps: "Steps in order" };
     const draw = () => {
       view.innerHTML = `<div class="stack">${banner()}${backTo(c)}
         <div class="stack" style="gap:6px"><h1>Play on screen</h1><p class="muted">Tap-and-learn games for a tablet or phone. No talking or reading needed: the app says each word out loud, and wrong taps just fade away. Pick a game, then hand over the tablet. To leave a game, hold the ✕ button for a second.</p></div>
         <section class="card stack"><h2>1. Choose a game</h2><div class="plgames">${Object.entries(GAMES).map(([k, g]) => `<button type="button" class="plgame" data-g="${k}" aria-pressed="${k === kind}"><span class="e">${g.icon}</span><b>${g.label}</b><span class="small muted">${g.blurb}</span></button>`).join("")}</div></section>
-        ${GAMES[kind].topics ? `<section class="card stack"><h2>2. Choose pictures</h2><div class="chips pick">${Object.entries(TOPICS).map(([k, t]) => `<label class="chip"><input type="radio" name="pltopic" value="${k}"${k === topic ? " checked" : ""}> ${t.icon} ${esc(t.label)}</label>`).join("")}</div></section>` : ""}
+        ${GAMES[kind].topics ? `<section class="card stack"><h2>2. Choose pictures</h2><div class="chips pick">${pics.length > 1 ? `<label class="chip"><input type="radio" name="pltopic" value="mine"${topic === "mine" ? " checked" : ""}> ⭐ ${esc(c.name)}'s favourite things</label>` : ""}${Object.entries(TOPICS).map(([k, t]) => `<label class="chip"><input type="radio" name="pltopic" value="${k}"${k === topic ? " checked" : ""}> ${t.icon} ${esc(t.label)}</label>`).join("")}</div>${pics.length > 1 ? "" : `<p class="small muted">Add 2 or more photos under <a href="#plPics">favourite things</a> below to play with ${esc(c.name)}'s own pictures.</p>`}</section>` : ""}
+        ${kind === "steps" ? `<section class="card stack"><h2>2. Choose a routine</h2><div class="chips pick"><label class="chip"><input type="radio" name="plrt" value="mix"${routine === "mix" ? " checked" : ""}> 🔀 A mix of routines</label>${[...scheds, ...ROUTINES].map(x => `<label class="chip"><input type="radio" name="plrt" value="${esc(x.id)}"${routine === x.id ? " checked" : ""}> ${esc(x.steps[0][0])} ${esc(x.title)}</label>`).join("")}</div><p class="small muted">${scheds.length ? `Your saved visual schedules are here too.` : `Tip: routines you make under <a href="#/child/${childId}/schedules">Visual schedules</a> show up here as games.`}</p></section>` : ""}
         <section class="card stack"><h2>${GAMES[kind].topics ? "3" : "2"}. Start</h2>
           <div class="grid2"><label class="f">Pictures to choose from <small>Auto starts from ${esc(c.name)}'s difficulty setting, then adds a picture after 3 right in a row and takes one away if it gets hard</small>
             <select id="plLv"><option value="auto"${lvPick === "auto" ? " selected" : ""}>Auto (start with ${auto})</option>${[1, 2, 3, 4, 6].map(n => `<option value="${n}"${String(n) === lvPick ? " selected" : ""}>${n}${n === 1 ? " (can't get it wrong)" : ""}</option>`).join("")}</select></label>
-            <label class="f">Turns <select id="plR">${[5, 10, 15].map(n => `<option${n === rounds ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+            <label class="f">${kind === "steps" ? "Routines" : "Turns"} <select id="plR">${(kind === "steps" ? [1, 2, 3, 5] : [5, 10, 15]).map(n => `<option${n === rounds ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
           <label class="row" style="gap:8px"><input type="checkbox" id="plSnd"${soundOn ? " checked" : ""}> Sound and talking</label>
           <div><button type="button" class="btn primary" id="plGo" style="font-size:20px;padding:14px 28px">▶ Play ${esc(GAMES[kind].label)}</button></div></section>
+        <section class="card stack" id="plPics"><h2>${esc(c.name)}'s favourite things</h2><p class="small muted">Add photos of things ${esc(c.name)} loves, like a favourite shop sign, toy, show character, pet or person, and give each one a name. They become a picture set in Find it and Match it. Photos are shrunk on this device and kept private to ${esc(c.name)}'s records.</p>
+          ${pics.length ? `<div class="plpics">${pics.map(p => `<div class="plpic">${pic([p.label, { img: p.image }])}<span>${esc(p.label)}</span><button type="button" data-delpic="${p.id}" aria-label="Remove ${esc(p.label)}">✕</button></div>`).join("")}</div>` : ""}
+          <div class="grid2"><label class="f">Photo <input type="file" id="plFile" accept="image/*,.heic,.heif"></label><label class="f">Name <small>Said out loud in the game</small><input type="text" id="plName" maxlength="40" placeholder="e.g. Bunnings"></label></div>
+          <div class="row"><button type="button" class="btn" id="plAdd">Add photo</button><span class="small" id="plMsg" role="status"></span></div></section>
         ${LIVE ? `<section class="card stack"><h2>Read-aloud stories</h2>${stories.length ? `<p class="small muted">Your social stories, read out loud one page at a time. Swipe or tap the big buttons to turn the page.</p><div class="stack" style="gap:8px">${stories.map(s => `<div class="row" style="justify-content:space-between"><span>📖 ${esc(s.title)}</span><button type="button" class="btn small" data-story="${s.id}">▶ Read aloud</button></div>`).join("")}</div>` : `<p class="small muted">No stories yet. <a href="#/child/${childId}/stories">Make a social story</a> and it will show here, ready to read aloud.</p>`}</section>` : ""}
         <section class="card stack"><h2>Recent games</h2>${hist.length ? `<table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">When</th><th align="left">Game</th><th align="left">Right first try</th><th align="left">Most pictures</th></tr></thead><tbody>${hist.map(h => `<tr><td>${new Date(h.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</td><td>${esc(GN[h.activity] || h.activity)}${h.topic && TOPICS[h.topic] ? ` · ${esc(TOPICS[h.topic].label)}` : ""}</td><td>${h.first_try} of ${h.trials}</td><td>${h.level}</td></tr>`).join("")}</tbody></table>` : `<p class="small muted">Finished games show here, so you can see progress over time.</p>`}</section>
       </div>`;
-      view.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { kind = b.dataset.g; draw(); });
+      view.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const was = kind; kind = b.dataset.g; if ((kind === "steps") !== (was === "steps")) rounds = kind === "steps" ? 2 : 10; draw(); });
       view.querySelectorAll("input[name=pltopic]").forEach(r => r.onchange = () => { topic = r.value; });
+      view.querySelectorAll("input[name=plrt]").forEach(x => x.onchange = () => { routine = x.value; });
+      $("plAdd").onclick = async () => { const f = $("plFile").files[0], name = $("plName").value.trim(), msg = $("plMsg");
+        if (!f) { msg.textContent = "Choose a photo first."; return; } if (!name) { msg.textContent = "Give it a name, so the game can say it."; $("plName").focus(); return; }
+        if (pics.length >= 40) { msg.textContent = "That's the limit of 40 photos. Remove one to add another."; return; }
+        $("plAdd").disabled = true; msg.textContent = "Adding…";
+        try { const image = await squarePhoto(f); const row = await db.addRow("play_pictures", { child_id: childId, label: name, image }); pics.push(row); if (pics.length === 2 && GAMES[kind].topics) topic = "mine"; draw(); toast && toast("Photo added"); }
+        catch(err){ $("plAdd").disabled = false; msg.textContent = err.message || "Couldn't add that photo."; } };
+      view.querySelectorAll("[data-delpic]").forEach(b => b.onclick = async () => { try { await db.delRow("play_pictures", b.dataset.delpic); pics = pics.filter(p => p.id !== b.dataset.delpic); if (topic === "mine" && pics.length < 2) topic = "animals"; draw(); } catch(err){ $("plMsg").textContent = err.message; } });
       $("plLv").onchange = () => { lvPick = $("plLv").value; };
       $("plR").onchange = () => { rounds = +$("plR").value; };
       $("plSnd").onchange = () => { soundOn = $("plSnd").checked; };
       $("plGo").onclick = () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch(e){}
-        game({ childId, kind, topic, level: lvPick === "auto" ? auto : +lvPick, rounds, onDone: () => hub(childId) }); };
+        const level = lvPick === "auto" ? auto : +lvPick;
+        if (kind === "steps") { const all = [...scheds, ...ROUTINES]; const list = routine === "mix" ? ROUTINES : all.filter(x => x.id === routine); stepsGame({ childId, routines: list.length ? list : ROUTINES, level, rounds, onDone: () => hub(childId) }); return; }
+        game({ childId, kind, topic, level, rounds, mine: mineItems(), onDone: () => hub(childId) }); };
       view.querySelectorAll("[data-story]").forEach(b => b.onclick = () => { const s = stories.find(x => x.id === b.dataset.story); story(s.title, s.content?.pages || []); });
     };
     draw();
   }
-  return { use, hub, story, game, TOPICS };
+  return { use, hub, story, game, stepsGame, TOPICS, ROUTINES };
 })();

@@ -1807,7 +1807,7 @@ async function storiesView(childId){
       location.hash = `#/child/${childId}/story/${row.id}`; }
     catch(err){ msg.textContent = err.message; $("stGo").disabled = false; if (err.code === "upgrade") msg.innerHTML += ` <a href="#/billing">See plans</a>`; } };
 }
-const playDeps = () => ({ db, esc, $, view, banner, backTo, LIVE });
+const playDeps = () => ({ db, esc, $, view, banner, backTo, LIVE, openPhoto, toast });
 async function playView(childId){ SHE_PLAY.use(playDeps()); return SHE_PLAY.hub(childId); }
 async function storyView(childId, sid){
   const c = await db.child(childId); const row = (await db.list("social_stories", childId, "created_at")).find(r => r.id === sid);
